@@ -21,29 +21,39 @@ Memória (min.) & 4 GB \\ \hline
 
 Memória (ajánlott) & 8 GB vagy több \\ \hline
 
-GPU (min.)  & OpenGL-kompatibilis integrált grafikus kártya \\ \hline
+GPU (min.)  & OpenGL-kompatibilis integrált GPU \\ \hline
 
-GPU (ajánlott) & OpenGL-kompatibilis dedikált grafikus kártya \\ \hline
+GPU (ajánlott) & OpenGL-kompatibilis dedikált GPU \\ \hline
 
 Operációs rendszer & Linux, Windows, macOS \\ \hline
 
 Kijelző & A könyvtár használatához szükséges egy kijelző \\ \hline
 
-Perifériák & Egér és billentyűzet ajánlott a színterek navigálásához \\ \hline
+Perifériák & Egér és billentyűzet szükséges a színterek navigálásához, és az azzal történő interakcióhoz \\ \hline
 
 \end{tabular}
 \caption{A Juliagebra rendszerkövetelményei}
 \end{table}
 
-A könyvtár természetéből adódóan a rendszerkövetelmények jelentősen változhatnak a felhasználástól függően. Ha a végfelhasználó komplex színterek megjelenítésére használja a könyvtárat, vagy költséges kiértékelő függvényekkel definiál geometriákat, akkor megnövekedhet a CPU, GPU és memóriaigénye a könyvtárnak.
+A könyvtár természetéből adódóan a rendszerkövetelmények jelentősen változhatnak a felhasználástól függően.
+Ha a végfelhasználó komplex színterek megjelenítésére használja a könyvtárat, vagy költséges kiértékelő függvényekkel definiál geometriákat, akkor jelentősen megnövekedhet a CPU, GPU és memóriaigénye a könyvtárnak.
 
-A dolgozat írásakor a könyvtár legstabilabb hardverként az NVIDIA videókártyákat jelöli meg, Debian 12/13, vagy Ubuntu 24.04 LTS operációs rendszerek mellett. Megjelenítésre pedig az Xorg-ot és GNOME-ot ajánlja. \cite{Juliagebra}
+A dolgozat írásakor a könyvtár legstabilabb hardverként az NVIDIA videókártyákat jelöli meg, Debian 12/13, vagy Ubuntu 24.04 LTS operációs rendszerek mellett.
+Megjelenítésre pedig az Xorg-ot és GNOME-ot ajánlja.\cite{Juliagebra}
 
 \subsubsection{Telepítés}
 
-A Juliagebra használatához szükséges a Julia telepítése. Ez egyszerűen megtehető a Julia weboldaláról\footnote{\url{https://julialang.org/}}, ahol elérhetőek csomagkezelőkön keresztüli letöltési instrukciók, illetve telepítők is manuális installációhoz. Érdemes a \texttt{juliaup} szoftverrel együtt letölteni, ez szolgál a Julia verziókezelő felületeként. A stabilitás érdekében érdemes minél újabb verziót letölteni, de a könyvtár nem határoz meg expliciten támogatott verziókat. A fejlesztés során 1.11 és 1.12-es kiadásokkal is probléma nélkül működött a könyvtár egésze.
+A Juliagebra használatához szükséges a Julia telepítése.
+Ez egyszerűen megtehető a Julia weboldalán keresztül\footnote{\url{https://julialang.org/}}, amely bemutatja a csomagkezőkön keresztül történő, illetve a manuális telepítés lépéseit.
+Érdemes a \texttt{juliaup} szoftverrel együtt letölteni, amely a Julia verziókezelő felületeként szolgál.
+A stabilitás érdekében továbbá érdemes minél újabb verziót letölteni, azonban a Juliagebra nem jelöl ki explicit módon támogatott verziókat.
+A fejlesztés során 1.11 és 1.12-es kiadásokkal is hiba nélkül működött a könyvtár.
 
-A Juliagebra telepítéséhez szükséges a függőségek letöltése a felhasználó rendszerére. Ez egy paranccsal megtehető a Julia Pkg felületén keresztül. Ennek interaktív környezete a \texttt{]} gomb lenyomásával érhető el a Julia REPL-ből. A függőségek letöltéséhez először szükséges a Juliagebra gyökérkönyvtárát megnyitni egy terminálból, amelyből elérhető a Julia. A következő parancsok kiadása szükséges:\footnote{Ezek az instrukciók a dolgozatként leadott verzióhoz érvényesek. Ha a felhasználó külön GitHub-ról tölti le a Juliagebrát, az ottani telepítési instrukciók a mérvadóak.}
+A Juliagebra telepítéséhez szükséges még a függőségek letöltése a felhasználó rendszerére.
+Ez egyetlen paranccsal megtehető a Julia Pkg felületén keresztül.
+Ennek interaktív környezete a \texttt{]} gomb lenyomásával érhető el a Julia REPL-ből.
+A függőségek letöltéséhez először szükséges a Juliagebra gyökérkönyvtárát megnyitni egy olyan terminálból, amelyből elérhető a Julia.
+A következő parancsok kiadása szükséges:\footnote{Ezek az instrukciók a dolgozatként leadott könyvtár verzióra vonatkoznak, de a könyvtár README dokumentuma tartalmaz pontos instrukciókat változások során.}
 
 \begin{lstlisting}[language=bash]
 $ julia
@@ -52,7 +62,8 @@ pkg> activate .
 pkg> up
 \end{lstlisting}
 
-Ha ezek hiba nélkül lefutnak, a könyvtár használatra kész. Ha probléma merül fel a JuliaGLM automatikus letöltésével, szükséges lehet azt külön felkonfigurálni. Ez a JuliaGLM gyökérkönyvtárából a következő parancsokon keresztül lehetséges:
+Ha ezek hiba nélkül lefutnak, a könyvtár használatra kész. Ha probléma merül fel a JuliaGLM \cite{JuliaGLM} automatikus letöltésével, szükséges lehet azt külön felkonfigurálni.
+Ez a JuliaGLM gyökérkönyvtárából a következő parancsokon keresztül lehetséges:
 \begin{lstlisting}[language=bash]
 $ julia
 julia> ]
@@ -61,12 +72,12 @@ pkg> dev .
 
 Ezután szükséges megismételni a korábban kiadott parancsokat a Juliagebra mappában.
 
-Ezután a következő paranccsal nyitható meg egy Juliagebra-t használó szkript:
+Végül a Juliagebra gyökértkönyvtárából a következő paranccsal futtatható le egy, a könyvtárat használó szkriptfájl:
 \begin{lstlisting}[language=bash]
 $ julia --project=. my_juliagebra_scene.jl
 \end{lstlisting}
 
-A telepítés könnyen ellenőrizhető a következő rövid szkript fent bemutatott formátumban történő futtatásával:
+A telepítés könnyen ellenőrizhető a következő rövid szkript fent bemutatott módon történő futtatásával:\todo{outdated}
 
 \begin{listing}[H]
 \centering
@@ -85,13 +96,64 @@ play!()
 \label{src:install-example}
 \end{listing}
 
-Ha a képernyőn megjelenik egy ablak egy mozgatható ponttal a közepén, akkor a telepítés sikeres volt. Ha hiba történt esetleg a függőségek telepítése során, azt a Julia részletes hibaüzenettel jelzi.
+Ha a képernyőn megjelenik egy ablak egy mozgatható ponttal a közepén, akkor a telepítés sikeres volt.
+Amennyiben hiba merült fel a függőségek telepítése során, azt a Julia részletes hibaüzenettel jelzi.
 
 \subsection{Parametrikus geometriák használata}
 
-A dolgozat szempontjából a Juliagebra által kínált funkciók közül a parametrikus módon megadott geometriák a legfontosabbak. Ezek megadása egy függvényen keresztül történik, amely görbék esetén egy, felületek esetén kettő paraméter segítségével visszaadja a leírt geometria ponthalmazát. A következő bekezdések ezek Juliagebra-beli használatát kívánják bemutatni. A parametrikus reprezentáció elmélete részletesebben a \ref{sec:param-theory}. fejezetben kerül kifejtésre.
+A dolgozat szempontjából a Juliagebra által kínált funkciók közül a parametrikus módon megadott geometriák a legfontosabbak.
+Ezek megadása egy függvényen keresztül történik, amely görbék esetén egy, felületek esetén kettő paraméter segítségével visszaadja a leírt geometria ponthalmazát.
+A következő bekezdések ezek Juliagebra-beli használatát mutatják be.
+A parametrikus reprezentáció elmélete részletesebben a \ref{sec:param-theory}. fejezetben kerül kifejtésre.
 
 A Juliagebra a következő felületet biztosítja CPU-n tesszellált parametrikus görbék létrehozására:
+\begin{listing}[H]
+\centering
+\begin{minipage}{\textwidth}
+\begin{minted}{julia}
+using Juliagebra
+using JuliaGLM
+App()
+
+center = Point(0,0,0)
+
+@ParametricCurve(range(0, 2pi, 100)) do t
+    return center + vec3(sin(t), 0, cos(t))
+end
+
+play!()
+\end{minted}
+\end{minipage}
+\caption[CPU-n tesszellált kör]{Példa szkript, mely megjelenít egy CPU-n tesszellált kört}
+\label{src:cpu-example}
+\end{listing}
+
+A fenti kód elhelyez a színtérben egy pontot, valamint egy aköré írt, $1$ egység sugarú kört.
+A felhasználó az egérrel való kattintás után változtathatja a pont pozícióját, ekkor a kör is automatikusan frissül a változást reflektáló alakjára.
+
+GPU-n tesszellált parametrikus görbék használatához csupán az \texttt{enable\_gpu\_tessellation} kapcsoló beállítására van szükség:
+\begin{listing}[H]
+\centering
+\begin{minipage}{\textwidth}
+\begin{minted}{julia}
+using Juliagebra
+using JuliaGLM
+App()
+
+center = Point(0,0,0)
+
+@ParametricCurve(range(0, 2pi, 100), enable_gpu_tessellation=true) do t
+    return center + vec3(sin(t), 0, cos(t))
+end
+
+play!()
+\end{minted}
+\end{minipage}
+\caption[GPU-n tesszellált kör]{Példa szkript, mely megjelenít egy GPU-n tesszellált kört}
+\label{src:gpu-example}
+\end{listing}
+
+Érdemes megjegyezni, hogy a CPU-n tesszellált parametrikus görbék a \texttt{@ParametricCurve} makró helyett a \texttt{ParametricCurve} függvénnyel is létrehozhatóak, ekkor azonban szükséges explicit módon megadnia a felhasználónak a geometriákra vonatkozó függőségeket.
 \begin{listing}[H]
 \centering
 \begin{minipage}{\textwidth}
@@ -109,33 +171,21 @@ end
 play!()
 \end{minted}
 \end{minipage}
-\caption[CPU tesszellált kör]{Példa szkript, egy CPU-n tesszellált körre}
-\label{src:cpu-example}
+\caption[CPU-n tesszellált kör makró használat nélkül]{Példa szkript, mely megjelenít egy CPU-n tesszellált kört, a hagyományos függvényalapú konstruktor segítségével}
+\label{src:cpu-nomacro-example}
 \end{listing}
 
-Ahhoz, hogy a felhasználó egy GPU-n tesszellált parametrikus görbét definiáljon, csupán le kell hogy cserélje a \texttt{ParametricCurve} konstruktorát a makróval definiált megfelelőjére. Ez lehetővé teszi azt is, hogy elhagyja a \texttt{p}-re való függőség feltüntetését, ha név szerint hivatkozik rá:
-\begin{listing}[H]
-\centering
-\begin{minipage}{\textwidth}
-\begin{minted}{julia}
-using Juliagebra
-using JuliaGLM
-App()
+Ekkor a középpontra való függőség a kiértékelő függvény argumentumaként jelenik meg.
+GPU-n tesszellált görbék esetén erre nincs lehetőség, mivel a módszer a függvény absztrakt szintaxisfájának (AST) lekérésén alapszik, melyre a felhasználók számára legergonomikusabb megoldást a Julia makrók formájában nyútjja.
 
-p = Point(0,0,0)
+Parametrikus felületek esetén a felület többnyire megegyezik a görbékkel, ezek a \texttt{@ParametricSurface} makrón, illetve a \texttt{ParametricSurface} függvényen keresztül definiálhatóak.
+Ekkor egy helyett kettő paraméterrel dolgozik a kiértékelő függvény, és így kettő felosztás megadása szükséges.
 
-@ParametricCurve(range(0, 2pi, 100)) do t
-    return p + vec3(sin(t), 0, cos(t))
-end
+\todo{example code for CPU and GPU surface (can go into one snippet)}
 
-play!()
-\end{minted}
-\end{minipage}
-\caption[GPU tesszellált kör]{Példa szkript, egy GPU-n tesszellált körre}
-\label{src:gpu-example}
-\end{listing}
+GPU-n történő tesszelláció során értelemszerűen felületek esetén sincs lehetőség a függvényalapú konstruktorok használatára. 
 
-A \texttt{demos} mappában található példakód a következő ábrákon látható parametrikus görbék és felületekhez.
+A \texttt{demos} mappában megtalálható a példakód a következő ábrákon látható parametrikus görbékhez és felületekhez.
 
 \begin{figure}
     \centering
@@ -146,50 +196,40 @@ A \texttt{demos} mappában található példakód a következő ábrákon látha
 
 \begin{figure}
     \centering
-    \includegraphics[width=0.8\linewidth]{images/user/torus_perf.png}
-    \caption{CPU-n (kék) és GPU-n (zöld) tesszellált tórusz csomók átlag tesszellálási ideje}
-    \label{fig:torus-knot-perf}
-\end{figure}
-
-
-\begin{figure}
-    \centering
     \includegraphics[width=0.8\linewidth]{images/user/dupin.png}
     \caption{CPU-n és GPU-n tesszellált parametrikus felület}
     \label{fig:dupin-knot}
 \end{figure}
 
-\begin{figure}
-    \centering
-    \includegraphics[width=0.8\linewidth]{images/user/dupin_perf.png}
-    \caption{CPU-n és GPU-n tesszellált parametrikus felületek átlag tesszellálási ideje}
-    \label{fig:dupin-knot-perf}
-\end{figure}
-
-
 \section{Command Line Interface}
 
-A fordító használatához elérhető egy CLI (command line interface, azaz parancsorból használható felület) is. A fordító felhasználásának eredetéből adódóan ez inkább fejlesztői eszközként szolgál, mint tényleges felhasználói felületként, azonban a fordító funkcióihoz teljes hozzáférést nyújt, így annak esetleges egyéb alkalmazásai során hasznossá válhat.
+\todo{A fordító alapvetően egy Julia-oldali API-t nyújt, stb.}
+A fordító használatához továbbá elérhető egy CLI (command line interface, vagyis parancsorból használható felület) is.
+A fordító felhasználásának eredetéből adódóan ez inkább fejlesztői eszközként szolgál, mint tényleges felhasználói felületként, azonban a fordító funkcióihoz teljes hozzáférést nyújt, így annak esetleges egyéb alkalmazásai során hasznossá válhat.
 
 \subsection{Telepítés}
 
-A CLI könnyen elérhető egy Pkg App-ként, ami a Julia által biztosított környezet programok egyszerű disztribúciójára. Ennek következtében szükséges a Julia telepítése is, ami ezután a program egysoros letöltésére nyújt lehetőséget. Fontos, hogy a Pkg App-ok Julia 1.12-ben kerültek bevezetésre, így bár a könyvtár az 1.11-es kiadásokat is támogatja, a CLI egyszerű telepítésére kizárólag 1.12-es verzió mellett van lehetőség.
+A CLI könnyen elérhető egy Pkg App-ként, ami a Julia által biztosított környezet programok egyszerű disztribúciójára.
+Ennek következtében szükséges a Julia telepítése is, ami ezután a program egysoros letöltésére nyújt lehetőséget.
+Fontos kiemelni, hogy a Pkg App-ok Julia 1.12-ben kerültek bevezetésre, így bár a könyvtár az 1.11-es kiadásokat is támogatja, a CLI egyszerű telepítésére kizárólag 1.12-es verzió mellett van lehetőség.
 
-A telepítésre a Julia REPL-ből van lehetőség, azon belül is a Pkg felületen keresztül. Ez indítás után a \texttt{]} gomb lenyomásával érhető el, ekkor a terminál aktuális sorának színe kékre vált, és a Julia verzió szám jelenik meg. Innentől már az \texttt{app add} parancs kiadásával a könyvtár GitHub oldaláról egyenesen telepíthető a program.
+A telepítésre a Julia REPL-ből van lehetőség, azon belül is a Pkg felületen keresztül.
+Ez indítás után a \texttt{]} gomb lenyomásával érhető el, ekkor a terminál aktuális sorának színe kékre vált, és a Julia verziója jelenik meg.
+Innentől már az \texttt{app add} parancs kiadásával a könyvtár GitHub oldaláról egyenesen telepíthető a program.
 
 A telepítés tehát csupán a következő parancsok kiadását igényli:
-
 \begin{lstlisting}[language=bash]
 $ julia
 julia> ]
 pkg> app add https://github.com/ShaderTranspiler/ShaderTranspiler.jl
 \end{lstlisting}
 
-Fontos az \texttt{app} kulcsszó megléte, különben a Julia könyvtár fog telepítésre kerülni az aktuális környezetben a program helyett.
+Fontos az \texttt{app} kulcsszó megléte, különben a Julia könyvtár csomag fog telepítésre kerülni az aktuális környezetben a CLI program helyett.
 
-A fenti parancs létrehoz egy \texttt{stc} nevű szkriptet a felhasználó \texttt{\~\/\.julia\/bin} mappájában, aminek futtatása meghívja a CLI futtatható állományát Julia-n keresztül. Fontos megjegyezni, hogy a Julia nem adja automatikusan hozzá \texttt{\~\/\.julia\/bin} mappát a felhasználó \texttt{PATH} környezeti változójához, így ha bárhonnan elérhetővé kívánjuk tenni, szükséges ezt manuálisan megtennünk.
+A fenti parancs létrehoz egy \texttt{stc} (Shader Transpiler Core) nevű szkriptet a felhasználó \texttt{\~\/\.julia\/bin} mappájában, aminek futtatása meghívja a CLI futtatható állományát Julia-n keresztül.
+A Julia nem adja automatikusan hozzá a \texttt{\~\/\.julia\/bin} mappát a felhasználó \texttt{PATH} környezeti változójához, így ha bárhonnan elérhetővé kívánjuk tenni, szükséges ezt manuálisan megtennünk.
 
-Az \texttt{stc} elnevezés a könyvtár rövidítésére utal (Shader Transpiler Core), mivel a CLI többnyire a könyvtár funkcióihoz kíván gyors hozzáférést biztosítani fejlesztés során.
+\todo{manuális build említése}
 
 \subsection{A CLI használata}
 
@@ -198,14 +238,16 @@ Egy egyszerű fordítás elvégzése a következő módon történik:
 $ stc my_file.jl
 \end{lstlisting}
 
-Ekkor a fordító betölti a \texttt{my\_file.jl} relatív útvonalon található fájl tartalmát, majd továbbítja azt a fordító könyvtárnak. A standard kimenetre ezután kiírásra kerül egyrészt az egyes fordítási lépések sebessége, illetve a fordítás eredményeként kapott GLSL kód.
+Ekkor a fordító betölti a \texttt{my\_file.jl} relatív útvonalon található fájl tartalmát, majd továbbítja azt a fordító könyvtárnak.
+A standard kimenetre ezután kiírásra kerül egyrészt az egyes fordítási lépések sebessége, valamint a fordítás eredményeként kapott GLSL kód.
 
-A CLI a fordítóprogramoktól megszokott módon különböző kapcsolókat fogad el a fordítási folyamat, illetve a kimenet irányításához. A \texttt{-h} és a \texttt{-{}-help} kapcsolók ezek összegyűjtésére szolgálnak, rövid leírásokkal kiegészítve őket.
+A CLI a fordítóprogramoktól megszokott módon különböző kapcsolókat fogad el a fordítási folyamat, illetve a kimenet irányításához.
+A \texttt{-h} és a \texttt{-{}-help} kapcsolók ezek összegyűjtésére szolgálnak, rövid leírásokkal kiegészítve őket.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/cli/cli_help.png}
-  \caption[A CLI súgó menüje]{A súgó menüből elérhető a kapcsolók teljes listája, illetve azok rövid leírása.}
+  \caption[A CLI súgója]{A súgó menüből elérhető a kapcsolók teljes listája, illetve azok rövid leírása.}
 \end{figure}
 
 A CLI által használt fordító könyvtár verziószáma, illetve annak további paraméterei a \texttt{-v} és \texttt{-{}-version} kapcsolókon keresztül érhetőek el.
@@ -216,7 +258,7 @@ A CLI által használt fordító könyvtár verziószáma, illetve annak tovább
   \caption[A CLI verzióinformáció menüje]{A verzió menü információt nyújt fejlesztőknek a pontos build információk kiírásával, de felhasználók számára is hasznos lehet, mivel itt található a Julia kompatibilitást jelölő verziószám is.}
 \end{figure}
 
-Természetesen a program támogatja a generált shader fájlba írását is, ezt például a \texttt{-o out.frag} opció megadásával tehetjük meg, ekkor a kimenet az aktív munkakönyvtárban, egy \texttt{out.frag} nevű fájlba lesz elmentve.
+Természetesen a program támogatja a generált shader fájlba írását is, ezt például a \texttt{-o out.frag} opció megadásával tehetjük meg, ekkor a kimenet az aktív munkakönyvtárban, egy \texttt{out.frag} nevű fájlba kerül elmentésre.
 
 A legtöbb kapcsoló egyes fordítási lépéseket irányít, egy részük tesztelésre szolgál, de találhatóak köztük a fordító szigorúságát, illetve viselkedését befolyásoló beállítások is. A \texttt{-{}-no-uniform-capture} például egy hasznos opció lehet, ez megtiltja a fordítónak, hogy az aktív Julia környezetben megtalálható globális változókra tett hivatkozást \texttt{uniform} deklarációként elhelyezze a kimenetben akkor is, ha nem szerepel hozzá tartozó deklaráció a bemeneti kódban.
 

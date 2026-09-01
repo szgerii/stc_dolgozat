@@ -1,37 +1,69 @@
 \chapter{Bevezetés}
 \label{ch:intro}
 
-Görbék és felületek geometriájának modellezésére egy gyakran használt megközelítés a parametrikus reprezentáció. Ezen során a modellt egy $\mathbb R^3$\nomenclature{$\mathbb{R}^3$}{A tér pontjainak halmaza} értékű függvény adja, amely értékkészlete megegyezik a görbe vagy felület pontjainak halmazával. A parametrikus alak így tulajdonképpen egzakt módon képes tárolni a geometriát, amelyből ezután mintavételezéssel előállítható egy diszkrét, megjelenítésre alkalmas közelítő alak is. Ezt a folyamatot nevezzük tesszellációnak.
+Görbék és felületek geometriájának modellezésére egy gyakran használt megközelítés a parametrikus reprezentáció.
+Ezen során a modellt egy $\mathbb R^3$ értékű függvény adja, amely értékkészlete megegyezik a görbe vagy felület pontjainak halmazával.
+A parametrikus alak így egzakt módon képes tárolni a geometriát, amelyből ezután mintavételezéssel előállítható egy diszkrét, megjelenítésre alkalmas közelítő alak is.
+Ezt a folyamatot nevezzük tesszellációnak.
 
-A Juliagebra \cite{Juliagebra} egy interaktív geometriai vizualizációk készítésére fejlesztett Julia könyvtár, amely támogatja a parametrikus görbék és felületek használatát is. A felhasználó definiálhat görbék esetén egy $\mathbb{R} \to \mathbb{R}^3$, felületek esetén egy \mbox{$\mathbb{R}^2 \to \mathbb{R}^3$} Julia függvényt, amelyből a könyvtár később tesszelláción keresztül előállítja egy diszkretizált, megjelenítésre alkalmas alakját a geometriának. Fontos megjegyezni, hogy mivel a megjelenített színtér interaktív, így később szükséges lehet a tesszellációt újra elvégezni, akár képkockánként is. Ez azonban jelentős terhelés alá rakhatja a processzort (CPU), mivel folyamatosan ki kell értékelnie a felhasználó függvényét adott számú pontban.\footnote{A pontok számát a felhasználó által megadott felosztások döntik el, ezzel lehet befolyásolni a megjelenítés pontosságát} Ráadásul, mivel a felületek két paramétert használnak bemenetként, a pontosság növelése négyzetesen növelheti a CPU által elvégzendő kiértékelések számát. Ha a tesszelláció során történő kiértékelések száma túl nagyra nő, vagy a felhasználó által megadott függvény kiértékelése költséges, könnyen válhat irreálissá a valós idejű tesszelláció szekvenciálisan végrehajtva, még modern CPU-kon is.
+A Juliagebra \cite{Juliagebra} egy interaktív geometriai vizualizációk készítésére fejlesztett Julia könyvtár, amely támogatja a parametrikus görbék és felületek használatát is.
+A felhasználó definiálhat görbék esetén egy $\mathbb{R} \to \mathbb{R}^3$, felületek esetén egy \mbox{$\mathbb{R}^2 \to \mathbb{R}^3$} Julia függvényt, amelyből a könyvtár később tesszelláción keresztül előállítja egy diszkretizált, megjelenítésre alkalmas alakját a geometriának.
+Fontos megjegyezni, hogy mivel a megjelenített színtér interaktív és alkalmas geometriák közötti függőségek kezelésére, így később szükséges lehet a tesszellációt újra elvégezni, akár képkockánként is.
+Ez azonban jelentős terhelés alá rakhatja a processzort (CPU), mivel folyamatosan ki kell értékelnie a felhasználó függvényét adott számú pontban. A pontok számot a felhasználó által megadott felosztások döntik el, ezzel lehetséges befolyásolni a megjelenítés pontosságát.
+Továbbá, mivel a felületek két paramétert használnak bemenetként, a pontosság növelése négyzetesen növelheti a CPU által elvégezendő függvénykiértékelések számát.
+Ha a tesszelláció során történő kiértékelések száma túl nagyra nő, vagy a felhasználó által megadott függvény kiértékelése költséges, könnyen a tesszelláció válhat a valós idejű megjelenítés akadályozó tényezőjének.
 
 \section{Feladat}
 
-Hatékony megoldást kínál a videokártyák (GPU) kihasználása, amik a \emph{single instruction, multiple data} (SIMD) feldolgozásuknak köszönhetően tökéletesen illenek a problémához. Ha a függvények kiértékelése a CPU helyett a GPU-n történik, a függvényértékek tömbösítve kerülnek kiszámításra, ezzel jelentősen párhuzamosítva a tesszellációs folyamatot.
+Alternatív megoldást kínál a videókártyák (GPU) használata, melyek a \emph{single instruction, multiple data} (SIMD) adatfeldolgozásuknak köszönhetően tökéletesen illenek a problémához.
+Ha a függvények kiértékelése a CPU helyett a GPU-n történik, a függvényértékek tömbösítve kerülnek kiszámításra, ezzel jelentősen párhuzamosítva a tesszellációs folyamatot.
 
-Azonban, mivel a függvények a felhasználótól érkeznek, ezekből nem írható előre olyan GPU-n futtatható shader, amely ezek kiszámítását végezné. A könyvtárnak az alkalmazás indulása során kell a futtatott szkriptben megadott parametrikus függvényekből valahogyan GPU-n futtatható kódot generálnia. Bár léteznek Julia könyvtárak, amik használhatóak Julia kód GPU-n való futtatására \cite{JuliaGPUHiLvl, JuliaGPUEffExtProg}, a felvezetett problémára csupán kedvezőtlen körülmények között tudnak megoldást biztosítani.
+Azonban, mivel a függvények a felhasználótól érkeznek, ezekből nem írható előre olyan GPU-n futtatható kód, amely ezek kiszámítását végezné.
+A könyvtárnak az alkalmazás indulása során kell a futtatott szkriptben megadott parametrikus függvényekből valahogyan GPU-n futtatható programot generálnia.
+Bár léteznek Julia könyvtárak, amelyek használhatóak Julia kód GPU-n való futtatására \cite{JuliaGPUHiLvl, JuliaGPUEffExtProg}, a felvezetett problémára csupán kedvezőtlen körülmények között tudnak megoldást biztosítani.
 
-Egyrész, az API (application programming interface) amit biztosítanak elvárja, hogy a felhasználó eleve GPU környezetben gondolkozzon a kód írása során. A legtöbb felhasználás során persze ez a megközelítés nyújta a legnagyobb rugalmasságot, azonban itt fontos, hogy egy GPU-n kiértékelt parametrikus függvény ugyanúgy nézzen ki, mintha CPU-ra írták volna. A Juliagebra célközönségébe tartozhatnak olyan matematikusok, akik nem feltétlen rendelkeznek olyan mélyre menő szoftverfejlesztési ismeretekkel, amit a GPU programozás néha megkövetel. Egy ideális megoldásnak tehát nem szabad növelnie a felhasználó által elvégzendő programozás komplexitását.
+Egyrészt, az általuk biztosított API (application programming interface) elvárja, hogy a felhasználó eleve GPU környezetben gondolkozzon a kód írása során.
+A legtöbb felhasználás során persze ez a megközelítés nyújta a legnagyobb rugalmasságot, azonban itt fontos, hogy egy GPU-n kiértékelt parametrikus függvény a felhasználó szemszögéből ne térjen el a hagyományos, CPU-n végrehajtott függvényektől.
+A Juliagebra célközönségébe tartozhatnak olyan matematikusok, akik nem feltétlen rendelkeznek olyan mélyre menő szoftverfejlesztési ismeretekkel melyet a GPU programozás esetenként megkövetel.
+Egy ideális megoldásnak tehát nem szabad növelnie a felhasználó által írt programkód komplexitását.
 
-Egy másik felmerülő probléma, hogy a Juliagebra könyvtár OpenGL (Open Graphics Library) alapú, viszont a Julia GPU programozásra szánt, aktívan fenntartott könyvtárai általánosabb célú célplatformokkal dolgoznak, például CUDA, OpenCL, oneAPI vagy ROCm. Ezek használata megtörné a Juliagebra jelenlegi, egységes architektúráját a GPU backend szempontjából. Bár sokszor lehetséges a különböző GPU API-k közötti kommunikáció, ez könnyen nehézkessé teheti fejlesztés szempontjából a könyvtár bizonyos részeinek interakcióit. Továbbá, jelentősen nehezíti a későbbi optimalizációs lehetőségeket a GPU-oldali tesszelláció, és a renderelési pipeline további részei között.
+Egy másik felmerülő probléma, hogy a Juliagebra könyvtár OpenGL (Open Graphics Library) \cite{OGLManual} alapú, viszont a Julia GPU programozásra szánt, aktívan fenntartott könyvtárai általánosabb célú célplatformokkal dolgoznak (ilyenek például a CUDA, OpenCL, oneAPI vagy ROCm).
+Ezek használata megtörné a Juliagebra jelenlegi, egységes architektúráját a videókártya API szempontjából.
+Bár sokszor lehetséges a különböző API-k közötti kommunikáció, ez könnyen nehézkessé teheti fejlesztés szempontjából a könyvtár különböző moduljainak interakcióját.
+Továbbá jelentősen nehezíti a későbbi optimalizációs lehetőségeket a GPU-oldali tesszelláció és a megjelenítési szerelőszalag között, míg az API-k közötti kontextusváltás feleslegesen lassítaná ezt a teljesítménykritikus kódrészt.
 
-Egy alternatív megoldást kínál egy forráskódok közötti fordítóprogram implementálása. A program indulás során alkalmazhatja a fordítót a parametrikus függvényből történő shader kód generálására, melyet a tesszellációs lépés során OpenGL-en keresztül egyszerűen tud a GPU-n párhuzamosítva végrehajtani.
+Egy alternatív megoldást kínál egy forráskódok közötti fordítóprogram implementálása.
+A program indulás során alkalmazhatja a fordítót a parametrikus függvény alapján shader kód generálására, melyet a tesszellációs lépés során hagyományosan tud OpenGL-en keresztül a GPU-n végrehajtani.
 
 \section{Célkitűzések}
 
-A dolgozat célja az imént felvezetett feladat megoldására alkalmas fordítóprogram elkészítése. Emellett már a tervezés kezdetétől cél volt, hogy a fordító moduláris felépítésű legyen, később könnyű legyen új célnyelvekkel kibővíteni. A fordítóra vonatkozó pontos követelmények, és a fejlesztés során követett irányelvek a következő listában olvashatóak:
+A dolgozat célja az imént felvezetett feladat megoldására alkalmas fordítóprogram elkészítése.
+Emellett már a tervezés kezdetétől cél volt, hogy a fordító moduláris felépítésű legyen, tehát később könnyű legyen új célnyelvekkel kibővíteni.
+A fordítóra vonatkozó pontos követelmények, és a fejlesztés során követett irányelvek a következő listában olvashatóak:
 \begin{enumerate}
-    \item Képes a Julia nyelv egy korlátozott verzióján írt függvényekből GLSL (OpenGL Shading Language)  kódot generálni. A korlátozások részletes kifejtésére a \ref{sec:lang-subset}. fejezetben kerül sor.
-    \item Gyors, így minimális késleltetést jelent az alkalmazás indulása során, ha \mbox{GPU-n} tesszellált geometriákkal dolgozik a felhasználó.
-    \item A forráskód nem igényli GPU specifikus írásmód használatát. Egy Julia függvény (amennyiben a kiszabott korlátozásokat betartja) anélkül fordítható kell legyen GLSL-re, hogy a felhasználónak változtatnia kell rajta.
-    \item Emellett viszont megadja a lehetőséget GPU-oldali lehetőségek kihasználására is (például puffer struktúrák leírása, konkrét layout beállítások megadásával). Továbbá, ezekre olyan API-t nyújt, amit a Julia metaprogramozási lehetőségein keresztül könnyen lehet automatikusan beszúrni a végfelhasználótól érkező ``nyers'' Julia kódba.
-    \item A fordítási folyamat önálló, elkülönített fázisokból épül fel, így később kiegészíthető új célnyelvekkel, vagy akár forrásnyelvekkel is a fordító. Ez egy olyan köztes reprezentáció megtervezését is igényli, ami képes többnyire célnyelvtől függetlenül tárolni shader kódot.
-    \item A fordító könnyen használató és integrálható más Julia projektekbe is. Tehát a fordítóprogram általános shader generálást végez, a tesszellációra történő alkalmazáshoz köthető részletek mind a Juliagebra-ban kerülnek implementálásra.
+    \item Képes a Julia nyelv írt függvényekből, bizonyos korlátozások teljesülése mellett GLSL (OpenGL Shading Language) \cite{GLSLManual} kódot generálni.
+    Ezen korlátozások részletes kifejtésére a \ref{sec:lang-subset}. fejezetben kerül sor.
+    \item Gyors, így kevés késleltetést jelent az alkalmazás indulása során, ha \mbox{GPU-n} tesszellált geometriákkal dolgozik a felhasználó.
+    \item A forráskód nem igényli GPU specifikus írásmód használatát.
+    Egy Julia függvény (amennyiben a kiszabott korlátozásokat betartja) anélkül fordítható kell legyen GLSL-re, hogy a felhasználónak változtatnia kell rajta.
+    \item Emellett viszont nyújt lehetőséget GPU-specifikus programkonstrukciók kihasználására is (például GPU puffer struktúrák leírása, uniform változók használatára).
+    Továbbá, ezekre olyan API-t nyújt, amit a Julia metaprogramozási lehetőségein keresztül könnyen lehet automatikusan beszúrni a végfelhasználótól érkező ``nyers'' Julia kódba.
+    \item A fordítási folyamat önálló, elkülönített fázisokból épül fel, így később kiegészíthető új célnyelvekkel, vagy akár forrásnyelvekkel is a fordító.
+    Ez egy olyan köztes reprezentáció megtervezését is igényli, amely képes célnyelvtől függetlenül tárolni shader kódot.
+    \item A fordító könnyen integrálható tetszőleges Julia projektbe, egy, a beépített csomagkezelőn \cite{Pkg} keresztül használható könyvtárként.
 \end{enumerate}
 
 \section{Dolgozat felépítése}
 
-Az \ref{ch:intro}. fejezet felvezeti a szakdolgozat témáját és bemutatja a megoldott feladatot. A \ref{ch:user}. fejezet bemutatja a fordítóprogramot felhasználói szemszögből, részletezi a használati lehetőségeket. Ezután bemutatásra kerülnek a Juliagebra könyvtárba behozott új funkciók egy példaprogramon keresztül. A \ref{ch:impl1}. fejezet bevezeti a parametrikus reprezentáció elméletét, illetve a tesszelláció feladatát. Ezt követően az implementáció során használt algoritmusok kerülnek bemutatásra. Az implementáció részleteit, a könyvtár struktúráját, valamint a Juliagebra-ba való integrációt a \ref{ch:impl2}. fejezet tárgyalja. Itt találhatók a könyvtár osztálydiagramjai, illetve kifejtésre kerülnek a kódban használt tervezési minták, kitérve azok teljesítményre való kihatásaikra. Végül az \ref{ch:sum}. fejezet összefoglalja a dolgozat eredményeit, és kiindulópontot ad további fejlesztési lehetőségekhez.
+Az \ref{ch:intro}. fejezet felvezeti a szakdolgozat témáját és bemutatja a megoldott feladatot.
+A \ref{ch:user}. fejezet bemutatja a fordítóprogramot felhasználói szemszögből, részletezi a használati lehetőségeket és a hibakezelést.
+Ezután bemutatásra kerülnek a Juliagebra könyvtárba behozott új funkciók pár példaprogramon keresztül.
+A \ref{ch:impl1}. fejezet bevezeti a parametrikus reprezentáció elméletét, illetve a tesszelláció feladatát.
+Ezt követően az implementáció során használt módszerek elmélete és az algoritmusok kerülnek bemutatásra.\todo{awkward wording}
+Az implementáció részleteit, a könyvtár struktúráját, valamint a Juliagebra-ba való integrációt a \ref{ch:impl2}. fejezet tárgyalja.
+Itt kerülnek a kódban használt tervezési minták, kitérve azok teljesítményre való kihatására.
+Az \ref{ch:perf}. fejezet tartalmazza a fordító, és az új Juliagebra tesszellációs módszer teljesítményének méréseit, a korábbi módszerrel összehasonlítva.
+Végül az \ref{ch:sum}. fejezet összefoglalja a dolgozat eredményeit, és kiindulópontot nyújt a fordító továbbfejlesztéséhez.
 
 \todo{Átnézni, ha már jobban látszik a fejezetek belső felépítése.}
 
@@ -40,8 +72,9 @@ Az \ref{ch:intro}. fejezet felvezeti a szakdolgozat témáját és bemutatja a m
 
 A továbbiakban bemutatott fordítóprogram teljes egészében a szakdolgozathoz lett fejlesztve, így csak általam írt kódot tartalmaz; a forráskód egésze a dolgozat részét képezi.
 
-A Juliagebra azonban egy, a kari modellalkotó labor keretein belül, folyamatos fejlesztés alatt álló könyvtár. Ennek köszönhetően a könyvtár forráskódjának jelentős része nem az én munkám. Az általam írt hozzájárulások az alábbi listában kerültek összegyűjtésre:
-
+A Juliagebra azonban egy, a kari modellalkotó labor keretein belül, folyamatos fejlesztés alatt álló könyvtár.
+Ennek köszönhetően a könyvtár forráskódjának jelentős része nem az én munkám.
+Az általam írt hozzájárulások az alábbi listában kerültek összegyűjtésre:
 \begin{description}
     \item[Segédfüggvények a fordítóprogramhoz] A fordítóprogram könyvtár használatának absztrahálásához és a generált kód egységesítéséhez tartalmaz pár segédfüggvényt a \texttt{src/Helpers/gpu\_tessellation\_codegen.jl} fájl. 
     \item[GPU-oldali tesszelláció] A fordítóprogram tesszellációra való alkalmazásának jelentős része a \texttt{src/Dependents}-beli \texttt{parametric\_dependent.jl}, \texttt{curve.jl} és \texttt{surface.jl} fájlokban került implementálásra.
@@ -49,3 +82,5 @@ A Juliagebra azonban egy, a kari modellalkotó labor keretein belül, folyamatos
     \item[Tesztek, példák] A \texttt{tests/} mappában találhatóak az új funkciókhoz írt tesztesetek. Továbbá az \texttt{examples/} mappa tartalmaz pár példakódot, amik az új funkciók használatát mutatják be.
     \item[Wiki] A ``Macro Constructors'' wiki oldal a könyvtár GitHub-ján a \ref{sec:macro-ctors}. fejezetben bemutatott funkciókhoz tartozó, általam megírt fejlesztői segédlet.
 \end{description}
+
+\todo{lista véglegesítése}

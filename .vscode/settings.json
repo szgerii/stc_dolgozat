@@ -16,9 +16,5 @@
       "env": {}
     }
   ],
-  "latex-workshop.latex.recipes": [{ "name": "latexmk", "tools": ["latexmk"] }],
-  "latex-workshop.latex.autoBuild.run": "onFileChange",
-  "latex-workshop.view.pdf.viewer": "tab",
-  "latex-workshop.latex.rootFile.doNotPrompt": true,
-  "latex-workshop.message.badbox.show": "both"
+  "latex-workshop.latex.recipes": [{ "name": "latexmk", "tools": ["latexmk"] }]
 }
