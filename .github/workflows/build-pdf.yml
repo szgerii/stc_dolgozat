@@ -28,7 +28,7 @@ jobs:
         with:
           tag_name: "latest"
           name: "Latest PDF"
-          body: "PDF produced from the latest Overleaf sync."
-          files: thesis.pdf
+          body: "PDF produced from the latest push to main."
+          files: "Szűcs_Gergely_thesis.pdf"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
