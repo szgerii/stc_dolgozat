@@ -4,5 +4,5 @@
 
 **Témavezető:** Bálint Csaba
 
-**Utolsó Overleaf push-ból generált PDF:**
-[![Compile PDF](https://github.com/szgerii/szakdolgozat/actions/workflows/build-pdf.yml/badge.svg)](https://github.com/szgerii/szakdolgozat/actions/workflows/build-pdf.yml)
+**Jelenlegi PDF (main branch):**
+[![Compiled PDF](https://github.com/szgerii/szakdolgozat/actions/workflows/build-pdf.yml/badge.svg)](https://github.com/szgerii/szakdolgozat/releases/tag/latest)
