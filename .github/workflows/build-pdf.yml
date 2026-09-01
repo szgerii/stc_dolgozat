@@ -20,7 +20,8 @@ jobs:
         uses: xu-cheng/latex-action@v4
         with:
           root_file: thesis.tex
-          texlive_version: 2024
+          texlive_version: 2025
+          latexmk_shell_escape: true
 
       - name: Update Latest Release
         uses: softprops/action-gh-release@v2
