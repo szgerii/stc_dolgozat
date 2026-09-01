@@ -1,0 +1,154 @@
+@misc{JuliaGPUHiLvl,
+      title={High-level GPU programming in Julia}, 
+      author={Tim Besard and Pieter Verstraete and Bjorn De Sutter},
+      year={2016},
+      eprint={1604.03410},
+      archivePrefix={arXiv},
+      primaryClass={cs.DC},
+      url={https://arxiv.org/abs/1604.03410}, 
+}
+
+@article{JuliaGPUEffExtProg,
+   title={Effective Extensible Programming: Unleashing Julia on GPUs},
+   volume={30},
+   ISSN={2161-9883},
+   url={http://dx.doi.org/10.1109/TPDS.2018.2872064},
+   DOI={10.1109/tpds.2018.2872064},
+   number={4},
+   journal={IEEE Transactions on Parallel and Distributed Systems},
+   publisher={Institute of Electrical and Electronics Engineers (IEEE)},
+   author={Besard, Tim and Foket, Christophe and De Sutter, Bjorn},
+   year={2019},
+   month=apr, pages={827–841}
+}
+
+@article{DunfieldBidirTyping,
+author = {Dunfield, Jana and Krishnaswami, Neel},
+title = {Bidirectional Typing},
+year = {2021},
+issue_date = {June 2022},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {54},
+number = {5},
+issn = {0360-0300},
+url = {https://doi.org/10.1145/3450952},
+doi = {10.1145/3450952},
+abstract = {Bidirectional typing combines two modes of typing: type checking, which checks that a program satisfies a known type, and type synthesis, which determines a type from the program. Using checking enables bidirectional typing to support features for which inference is undecidable; using synthesis enables bidirectional typing to avoid the large annotation burden of explicitly typed languages. In addition, bidirectional typing improves error locality. We highlight the design principles that underlie bidirectional type systems, survey the development of bidirectional typing from the prehistoric period before Pierce and Turner’s local type inference to the present day, and provide guidance for future investigations.},
+journal = {ACM Comput. Surv.},
+month = may,
+articleno = {98},
+numpages = {38},
+keywords = {type inference, Type checking}
+}
+
+@article{PierceLocalTypeInf,
+author = {Pierce, Benjamin C. and Turner, David N.},
+title = {Local type inference},
+year = {2000},
+issue_date = {Jan. 2000},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {22},
+number = {1},
+issn = {0164-0925},
+url = {https://doi.org/10.1145/345099.345100},
+doi = {10.1145/345099.345100},
+abstract = {We study two partial type inference methods for a language combining subtyping and impredicative polymorphism. Both methods are local in the sense that missing annotations are recovered using only information from adjacent nodes in the syntax tree, without long-distance constraints such as unification variables. One method infers type arguments in polymorphic applications using a local constraint solver. The other infers annotations on bound variables in function abstractions by propagating type constraints downward from enclosing application nodes. We motivate our design choices by a statistical analysis of the uses of type inference in a sizable body of existing ML code.},
+journal = {ACM Trans. Program. Lang. Syst.},
+month = jan,
+pages = {1–44},
+numpages = {44},
+keywords = {type inference, subtyping, polymorphism}
+}
+
+@online{Juliagebra,
+  title   = {{Juliagebra}},
+  key     = {Juliagebra},
+  url     = {https://github.com/Csabix/Juliagebra},
+  urldate = {2026-03-22}, 
+}
+
+@online{JuliaGLM,
+  title   = {{JuliaGLM}},
+  key     = {JuliaGLM},
+  url     = {https://github.com/Csabix/JuliaGLM},
+  urldate = {2026-04-30}, 
+}
+
+@online{GLSLTranspiler,
+  title   = {{GLSLTranspiler.jl}},
+  key     = {GLSLTranspiler},
+  url     = {https://github.com/szgerii/GLSLTranspiler.jl},
+  urldate = {2026-03-28}
+}
+
+@online{JuliaMicrobenchmarks,
+  title   = {{Julia Microbenchmarks}},
+  key     = {JuliaMicrobenchmarks},
+  url     = {https://julialang.github.io/Microbenchmarks/dev/benchmarks/},
+  urldate = {2026-04-12}
+}
+
+@online{LlvmRtti,
+    title   = {{How to set up LLVM-style RTTI for your class hierarchy}},
+    key     = {LlvmRtti},
+    url     = {https://llvm.org/docs/HowToSetUpLLVMStyleRTTI.html},
+    urldate = {2026-04-14}
+}
+
+@online{JuliaAST,
+    title   = {{Julia ASTs (Julia fejlesztői dokumentáció)}},
+    key     = {JuliaAST},
+    url     = {https://docs.julialang.org/en/v1/devdocs/ast/},
+    urldate = {2026-04-14}
+}
+
+@online{JuliaScopes,
+    title = {{Scope of Variables (Julia dokumentáció)}},
+    key = {JuliaScopes},
+    url   = {https://docs.julialang.org/en/v1/manual/variables-and-scoping/},
+    urldate = {2026-04-30}
+}
+
+@online{BinaryBuilder,
+    title={{BinaryBuilder.jl dokumentáció}},
+    key={BinaryBuilder},
+    url={https://docs.binarybuilder.org/stable/},
+    urldate={2026-05-01}
+}
+
+@online{Catch2,
+    title={{Catch2}},
+    key={Catch2},
+    url={https://github.com/catchorg/Catch2},
+    urldate={2026-05-01}
+}
+
+@inproceedings{balint_geomatplot_2024,
+   author =     {Bálint, Csaba and Bán, Róbert},
+   title =      {Geomatplot: Interactive Geometric Plotting Library},
+   date =       {2024-05-09},
+   url =        {http://cad-conference.net/files/CAD24/CAD24-eger.html},
+   doi =        {10.14733/cadconfP.2024.222-226},
+   shorttitle = {Geomatplot},
+   eventtitle = {{CAD}'24},
+   booktitle =  {{CAD}'24},
+   publisher =  {U-turn Press {LLC}},
+}
+
+@arrticle{transpilers,
+author = {Bastidas Fuertes, Andrés and Pérez, María and Meza Hormaza, Jaime},
+title = {Transpilers: A Systematic Mapping Review of Their Usage in Research and Industry},
+journal = {Applied Sciences},
+volume = {13},
+year = {2023},
+number = {6},
+article-number = {3667},
+url = {https://www.mdpi.com/2076-3417/13/6/3667},
+issn = {2076-3417},
+abstract = {Transpilers refer to a special type of compilation that takes source code and translates it into target source code. This type of technique has been used for different types of implementations in scientific studies. A review of the research areas related to the use of transpilers allows the understanding of the direction in this branch of knowledge. The objective was to carry out an exhaustive and extended mapping of the usage and implementation of transpilers in research studies in the last 10 years. A systematic mapping review was carried out for answering the 5 research questions proposed. The PSALSAR method is used as a guide to the steps needed for the review. In total, from 1181 articles collected, 683 primary studies were selected, reviewed, and analyzed. Proposals from the industry were also analyzed. A new method for automatic data tabulation has been proposed for the mapping objective, using a relational database and SQL language. It was identified that the most common uses of transpilers are related to performance optimizations, parallel programming, embedded systems, compilers, testing, AI, graphics, and software development. In conclusion, it was possible to determine the extent and identification of research sub-areas and their impact on the usage of the transpilers. Future research could be considered about the usage of transpilers in transactional software, migration strategies for legacy systems, AI, math, multiplatform games and apps, automatic source code generation, and networking.},
+DOI = {10.3390/app13063667}
+}
+
+

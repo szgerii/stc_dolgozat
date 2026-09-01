@@ -1,0 +1,763 @@
+\chapter{Elmélet és algoritmusok}
+\label{ch:impl1}
+
+A korábbiakban bemutatásra került a fordítóprogram használata, valamint annak alkalmazása a Juliagebra könyvtárban görbék és felületek hatékony GPU-oldali tesszellálásához. Ebben a fejezetben bevezetésre kerül a parametrikus reprezentáció elmélete és a tesszelláció feladata. Bemutatom a fordító által használt típuskikövetkeztetési algoritmust, valamint egyéb algoritmusokat, amelyek alapvető építőkövei a fordítóprogramnak. Ezután bemutatásra kerül a módszer, amely a parametrikus geometriák GPU-oldali tesszellációjáért felel a Juliagebra könyvtárban. Végül kitérek az algoritmusra, amely az objektumok közötti függőségeket állapítja meg automatikusan, nyelvi alapon, ezzel lehetővé téve, hogy a felhasználó az egyértelműen kikövetkeztethető függőségek explicit megadása nélkül használhassa a könyvtárat. 
+
+\section{Parametrikus reprezentáció}
+\label{sec:param-theory}
+
+Görbék és felületek reprezentálására több alapvető, feldolgozásukban jelentősen eltérő módszer létezik. Geometriai modellezés során általában olyan függvényként adjuk meg őket, ami leírja az őket képező ponthalmazt valamilyen módon, leggyakrabban implicit vagy parametrikus alakban. Ez egyrészt kézenfekvő módszer a geometriák matematikai leírására, másrészt így azok egy pontos alakját tároljuk, mely független a megjelenített diszkretizált alaktól. A dolgozat és a Juliagebra könyvtár szempontjából kizárólag a parametrikus alak, és ennek tesszellációja relevánsak a görbék és felületek modellezésének eszközei közül. Ezek bemutatására szolgálnak a következő definíciók.
+
+\subsection{Parametrikus görbék és felületek}
+
+\begin{definition}[parametrikus görbe]
+Legyen $C \subset \mathbb{R}^3$ egy görbe pontjainak halmaza a térben.
+Legyen továbbá $I \subseteq \mathbb{R}$ egy intervallum és $\gamma_x, \gamma_y, \gamma_z : I \to \mathbb{R}$ függvények.
+Ezek $C$ egy parametrikus alakját adják, ha
+\[
+C = \{(\gamma_x(t), \gamma_y(t), \gamma_z(t)) \mid t \in I\}
+\]
+teljesül.
+
+A komponensfüggvények helyett használható egyetlen $\gamma \in \mathbb{R} \to \mathbb{R}^3$ vektorfüggvény is, ekkor
+\[
+C = \mathcal R_\gamma = \{\gamma(t) \mid t \in \mathcal D_\gamma\}
+\]
+teljesülése esetén adja $\gamma$ a $C$ görbe parametrikus alakját. Mondható az is, hogy $\gamma$ a $C$ görbe egy paraméterezése.
+
+A két megadási mód ekvivalens egymással, mivel a $\gamma(t) = (\gamma_x(t), \gamma_y(t), \gamma_z(t))$ egyenlőség átjárást ad a két forma között.
+\end{definition}
+
+Ezzel analóg módon adható meg a parametrikus felületek definíciója, egy paraméter helyett kettőt használva:
+
+\begin{definition}[parametrikus felület]
+Legyen $S \subset \mathbb{R}^3$ egy felület pontjainak halmaza a térben.
+Legyenek továbbá $I, J \subseteq \mathbb{R}$ intervallumok és $\sigma_x, \sigma_y, \sigma_z : I \times J \to \mathbb{R}$ függvények.
+Ezek $S$ egy parametrikus alakját adják, ha
+\[
+S = \{(\sigma_x(u, v), \sigma_y(u, v), \sigma_z(u, v)) \mid u \in I, v \in J\}
+\]
+teljesül. Ekkor $\sigma$ egy paraméterezése az $S$ felületnek.
+
+A komponensfüggvények helyett itt is használható egyetlen $\sigma \in \mathbb{R}^2 \to \mathbb{R}^3$ többváltozós vektorfüggvény is, ekkor
+\[
+S = \mathcal R_\sigma = \{\sigma(u, v) \mid (u, v) \in \mathcal D_\sigma\}
+\]
+teljesülése esetén adja $\sigma$ az $S$ felület parametrikus alakját.
+
+A görbékhez hasonlóan, a $\sigma = (\sigma_x, \sigma_y, \sigma_z)$ felbontást véve átjárás adható a két forma között.
+\end{definition}
+
+Egy adott görbe vagy felület több különböző paraméterezéssel is megadható. Például a $[0,2\pi) \ni t \mapsto (\sin t, \cos t, 0)$ és $ [0,2\pi) \ni t \mapsto (\cos t, \sin t, 0)$ leképezések mindketten az egységkört írják le, de a bejárási irányuk ellenkező.
+Tehát, amíg a $\gamma, \sigma$ függvények egyértelműen meghatározzák rendre $C$-t és $S$-et, fordítva ez nem állítható.
+
+Általánosan a görbék és felületek differenciálgeometriai értelmezéséből adódóan egy $f$ paraméterezésre általában további alapfeltevéseket is szokás adni, például
+$f \in C^1$
+\nomenclature{$f \in C^1$}{$f$ folytonosan differenciálható $\mathcal D_f$ minden pontjában},
+azaz a függvény folytonosan differenciálható. Azonban a folytonos differenciálhatóság, illetve a görbék és felületek egyéb matematikai tulajdonságai nem befolyásolják érdemben az itt tárgyalt algoritmusokat, így ezek bemutatása nem célja a dolgozatnak.\footnote{Megjegyzendő, hogy ez szigorúan az itt bemutatott fordítóra és tesszellációs folyamatra érvényes. Általános esetben persze a tesszelláció során gyakran alkalmaznak olyan numerikus algoritmusokat, amelyek kihasználják ezeket a feltételezéseket.}
+
+\subsection{Tesszelláció}
+\label{sec:tess-theory}
+
+A parametrikus alak tehát tulajdonképpen egy függvény, amelynek értékkészlete meghatározza az eredeti geometriát. A számítógépes grafika területén fontos kérdés, hogy milyen módokon lehet egy így eltárolt egzakt reprezentációból előállítani egy olyan megjelenítésre alkalmas, véges alakot, amely megfelelően közelíti a modellezett ponthalmazt. Ezen feladat megoldását nevezzük tesszellációnak, amelyre természetesen rengeteg különböző algoritmus létezik.
+A görbék tesszellációja például történhet a beírt töröttvonal használatával, a Juliagebra könyvtár is ezt a megközelítést használja jelenleg. Az ehhez tartozó alapfogalmak a következő definíciókban olvashatóak.
+
+\begin{definition}[töröttvonal]
+A töröttvonalakat csatlakozó szakaszok uniójaként értelmezzük. Legyen tehát $2 \le n \in \mathbb{N}$\nomenclature{$\mathbb{N}$}{A természetes számok halmaza, beleértve a nullát.}, ekkor ha adottak az $a_0, \ldots, a_n \in \mathbb{R}^3$ pontok, akkor az ezeket összekötő töröttvonal a következő szakaszok pontjainak uniójaként értelmezendő:
+\[
+[a_0,a_1], [a_1, a_2], \ldots, [a_{n-1},a_n]
+\]
+\end{definition}
+
+\begin{definition}[felosztás]
+Legyen $a,b \in \mathbb{R}$ és $I := [a,b] \subseteq \mathbb {R}$ intervallum. Ekkor a
+\[
+\tau = \{a = t_0 < t_1 < \ldots < t_m = b\} \qquad (m \in \mathbb{N}^+)
+\]
+halmaz $I$ egy felosztása.
+\end{definition}
+
+\begin{definition}[görbe beírt töröttvonala]
+Legyen $a,b \in \mathbb{R}$ úgy, hogy $a < b$ teljesül, és $I := [a,b] \subseteq \mathbb{R}$. Legyen továbbá $\gamma : I \to \mathbb{R}^3$ egy térbeli görbe egy paraméterezése, illetve valamely $m \in \mathbb{N}$ mellett  $\tau := \{a = t_0 < t_1 < \ldots < t_m = b\}$ az $I$ egy felosztása.
+
+Ekkor a görbe egy beírt töröttvonala a következő pontokat összekötő töröttvonal:
+\[
+\gamma(t_0), \gamma(t_1), \ldots, \gamma(t_m)
+\]
+\end{definition}
+
+A legtöbb görbe esetén a beírt töröttvonal megfelelő közelítését nyújtja az eredeti görbének, így a görbe megjelenítés során közelíthető kizárólag szakaszok használatával. A szakaszok meghatározásához pedig elegendő a $\gamma$ függvényt kiértékelni $m$ számú pontban.
+
+Fontos kérdés a felosztás $t_i$ pontjainak meghatározása. A Juliagebra jelenleg egyenletes felosztást használ, tehát bármely $i,j = 1,\ldots,m$ számok mellett $t_i - t_{i-1} = t_j - t_{j-1}$. Ebből következően az új tesszellációs módszer is eszerint a logika szerint került implementálásra. Persze a módszer kiterjeszthető később nem-egyenletes felosztásokra is, viszont az egyenletesség jelentősen csökkenti a feldolgozás előtt CPU-ról GPU-ra másolandó adat mennyiségét.
+
+Gyakran az is igaz, hogy $m$ növelése elegendő egy pontosabb közelítő alak előállításához, vagyis a pontosság könnyen szabályozható a felhasználó által is, az algoritmus egyetlen bemenetén keresztül.
+
+\section{Szemantikus analízis, típuskikövetkeztetés}
+\label{sec:sema-algo}
+
+A fordítási folyamat legösszetettebb része a szemantikai elemzés. A fordító ebben a lépésben dönti el, hogy a bemeneti kód megfelel-e a Julia nyelvi szabályainak a szintaktikán felül is, illetve ellenőrzi, hogy be lettek-e tartva a shader kódba fordításhoz szükséges, Julia nyelvre kiszabott korlátozások (ezeket a \ref{sec:lang-subset}. fejezet részletezi).
+
+A fázis bemenete a Julia kód absztrakt szintaxisfája (abstract syntax tree, AST). Ez azon fastruktúra neve, ami a felhasználótól érkező kódot kívánja reprezentálni hierarchikusan. A csúcsok a fában az egyes nyelvi konstrukcióknak felelnek meg, és a szülő-gyerek kapcsolaton keresztül állnak össze belőlük teljes kifejezések és utasítások.
+
+A szemantikus elemző két feladattal rendelkezik. Egyrészt el kell döntenie, hogy az adott AST szemantikailag is helyes-e, és jelezni a felhasználónak, amennyiben nem az. Másrészt rezolválnia is kell a fát, ami a csúcsok típusának eldöntését, a deklarációk és azokra tett hivatkozások feloldását jelenti. Fontos kiemelni, hogy mivel Julia-ban minden nyelvi elem egy kifejezés\footnote{Érdemes megemlíteni, hogy a vezérlést megtörő elemek, azaz a \texttt{return}, \texttt{break} és \texttt{continue} is rendelkeznek típussal, hiába nem adhatnak vissza természetükből adódóan soha értéket. A Julia erre a \texttt{Union\{\}} típust, azaz az üres uniót használja, ami megfeleltethető a típuselméletből ismert nulla elemű bottom típusnak.}, ezért minden csúcsnak rendelkeznie kell egy típussal rezolválás után.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[
+  every node/.style={draw, rectangle, rounded corners, align=center},
+  edge label/.style={draw=none, fill=white, inner sep=1pt}
+]
+    \node {+}
+    child { node {0.5} }
+    child {
+        node {-}
+        child {node {2}}
+        child {node {1}}
+    }
+    ;
+\end{tikzpicture}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[
+  sibling distance=2cm,
+  every node/.style={draw, rectangle, rounded corners, align=center},
+  edge label/.style={draw=none, fill=white, inner sep=1pt}
+]
+    \node {float \\ +}
+    child { node {float \\ 0.5} }
+    child {
+        node {int \\ -}
+        child {node {int \\ 2}}
+        child {node {int \\ 1}}
+    }
+    ;
+\end{tikzpicture}
+\end{subfigure}
+\caption[Példa egy egyszerű AST-re]{Példa egy egyszerű aritmetikai kifejezés AST-jére típusmeghatározás előtt és után. Az első kizárólag a szintaktika szintjén írja le a kifejezést, míg a második már annak szemantikájával is foglalkozik.}
+\end{figure}
+
+\subsection{A Julia nyelvre kiszabott korlátozások}
+\label{sec:lang-subset}
+
+A Julia egy dinamikusan típusozott nyelv, vagyis a változók típusa a futási idő során változhat. Ezzel szemben a shader nyelvek, és így a GLSL is, statikus típusozásra épülnek, ahol fordításnál ismert minden változó típusa. Ez jelentősen megnehezíti a szemantikus elemző feladatát, mivel egy olyan nyelv kódjából kell statikus típusozású kódot generálnia, amely típusrendszere a futtatási környezetre hagyatkozik.
+
+A dolgozat célkitűzései közé nem tartozott bele olyan statikus analízist végző algoritmus tervezése és implementálása, amely megvizsgálja a kódot, és megpróbálja a dinamikus típusozást feloldani. Ez általánosan nézve egy eldönthetetlen probléma, mivel bizonyos kifejezések típusa már önmagukban, a természetükből következően eldönthetetlenek (pl. \mintinline{julia}{x = eval(some_string)}). Azonban vezérlésfolyamgráfokon (control flow graph, CFG) és hasonló komplex statikus analízis eszközökön keresztül bizonyos kifejezések eldönthetőek, vagy átalakítható a kód statikus típusozást használó formába.
+
+Mivel ezek megvalósítása már önmagában jelentős kihívást nyújtott volna, így az implementált fordítóban egy egyszerűbb megközelítést választottam. Ahhoz, hogy egy kód shader-re fordítható legyen, be kell tartania a Julia típusrendszerének szabályai mellett a következőket is:
+
+\begin{description}
+    \item[GLSL-kötött típusok] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. A tömböknek az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{JuliaGLM} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok. Egy $T$ típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza.
+    \item[Statikus típusozás] A deklarációkhoz tartozó típusok nem változhatnak a kód végrehajtása során.
+    \item[Deklarációkor ismert típusok] Egy deklaráció pillanatában az ahhoz tartozó típusnak vagy explicit jelen kell lennie a deklarációban, vagy kikövetkeztethetőnek kell lennie anélkül, hogy az AST-ben vissza kelljen lépnie az elemzőnek a szülőcsúcsra. Tehát egy deklaráció típusa vagy explicit módon jelölt, vagy kikövetkeztethető a gyerekcsúcsokból.
+\end{description}
+
+Ha egy program ezeknek nem felel meg, a fordító típushibával jelzi a problémát. A \ref{fig:lang-subset-examples}. ábra az utolsó szabályra ad néhány jellegzetes példát.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}{0.48\textwidth}
+        \begin{minted}[fontsize=\small, breaklines]{julia}
+x = 2
+        \end{minted}
+        \caption{Helyes, az elemző az értékadás jobb oldali gyerekcsúcsából kikövetkezteti a változó típusát}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.48\textwidth}
+        \begin{minted}[fontsize=\small, breaklines]{julia}
+function f(x::Int32)
+    return x
+end
+        \end{minted}
+        \caption{Helyes, a paraméterdeklarációkból és a függvénytörzsből kikövetkeztethető \texttt{f} visszatérési típusa}
+    \end{subfigure}
+    
+    \vspace{1em} % Térköz a sorok között
+    \begin{subfigure}{0.48\textwidth}
+        \begin{minted}[fontsize=\small, breaklines]{julia}
+local x::Int32
+x = 2
+        \end{minted}
+        \caption{Helyes, a változók lehetnek inicializálatlan állapotban, amíg a típusuk ismert}
+    \end{subfigure}
+    \begin{subfigure}{0.48\textwidth}
+        \begin{minted}[fontsize=\small, breaklines]{julia}
+local x
+x = 2
+        \end{minted}
+        \caption{Helytelen, az elemző csak a következő testvércsúcsot elemezve tudná meg \texttt{x} változó típusát (ehhez át kell haladjon a szülőcsúcson)}
+    \end{subfigure}\hfill
+
+    \caption[Nyelvi korlátozások néhány jellegzetes példája]{Példák helyes és helytelen kifejezésekre a fordító által kiszabott nyelvi korlátozásokra nézve}
+    \label{fig:lang-subset-examples}
+\end{figure}
+
+\subsubsection{Típuskonverziók}
+
+A típuskonverziók során a fordító próbálja megőrizni a Julia kód szemantikáját, közben figyelve arra, hogy a GLSL konverziók szabályait hogyan kell alkalmazni, hogy ezt elérje.
+
+A korábban deklarált változónak történő értékadást például a következő szabály szerint dönti el:
+Ha a változó $T$ típusú, akkor minden későbbi értékadás jobb oldalának típusa is vagy $T$ kell legyen, vagy olyan $S$ típus, ami Julia-ban implicit konvertálható $T$-re, GLSL-ben pedig $GL(S)$ implicit, vagy explicit módon konvertálható $GL(T)$-re.
+
+Ezzel eléri, hogy a GLSL kód kövesse a Julia által használt konverziós szabályokat (amíg ez lehetséges). Enélkül generálhatna olyan GLSL kódot, ahol egy változó típusa eltér a Julia szabályai által meghatározott típustól.
+
+\subsection{Kétirányú típusozás}
+\label{sec:bidirectional-typing}
+
+A szemantikus ellenőrző legfontosabb feladata az AST csúcsaihoz tartozó típusok kikövetkeztetése, valamint azok helyességének ellenőrzése. Sokféle megközelítés létezik típuskikövetkeztetés, illetve típusellenőrzés elvégzésére, melyek alkalmassága jelentősen függ a nyelv típusrendszerétől és a programozási paradigmától.
+
+A fordító a kétirányú típusozás (bidirectional typing) \cite{DunfieldBidirTyping, PierceLocalTypeInf} algoritmusát használja kiindulópontként. Ez egy olyan megközelítés, ahol a típushelyességet vizsgáló algoritmus tekinthető egy állapotgépként is, mely vagy ellenőrző (checking), vagy kikövetkeztető (inferring) állapotban lehet. A fa bejárása során, ha bizonyos szabályokat észlel a fában, akkor állapotot válthat.
+
+Kikövetkeztető módban az algoritmus egy adott csúcs látogatása során megpróbálja megállapítani, hogy az milyen típussal rendelkezik. Siker esetén felcímkézi azt, majd visszalép a szülőcsúcsba, amennyiben a csúcs típusa nem eldönthető, hibát jelez.
+
+Ellenőrző módban az algoritmus feladata megvizsgálni azt, hogy a jelenlegi csúcs ``megfelel-e'' egy adott $T$ típusnak. Az algoritmus ettől lesz rendkívül rugalmas, ugyanis ez a megfelelés rengeteg módon definiálható. A legalapvetőbb eset, ha a csúcs $S$ típussal rendelkezik és $T = S$. A fordító például itt alkalmazza a fent bemutatott típuskonverzió szabályokat, illetve az olyan általános ellenőrzéseket, mint például a tetszőleges dimenzióval rendelkező, \texttt{float}-okat tartalmazó vektor típusok.
+
+Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus specifikusan látogasson az algoritmus. Például egy optimalizációs lehetőség, hogy az algoritmus csak akkor kérdezi le egy szimbólum feldolgozása során a Julia futási környezettől, hogy az megfeleltethető-e egy függvénynek, ha az ellenőrzött típus az általános függvénytípus.\footnote{Érdemes megjegyezni, hogy a fordító kezel belső jelölő típusokat is, mint például egy függvény típusa. A függvénytípus létezése így, bár elsőre úgy tűnhet, de nem mond ellen a nyelvre kiszabott korlátozásoknak, mivel se a bemenetben, se a kimenetben nem jelenhetnek meg ezek.}
+
+A \ref{fig:bidir_typing_steps}. ábra bemutatja lépésről lépésre, hogy az algoritmus hogyan dönti el az \mintinline{julia}{x < 10 ? 2 : x + 1} kifejezés típushelyességét.
+
+\newcommand{\infer}[1]{\;\textcolor{blue}{\Rightarrow \text{#1}}}
+\newcommand{\chk}[1]{\;\textcolor{red}{\Leftarrow \text{#1}}}
+\newcommand{\ok}{\;\textcolor{green!60!black}{\checkmark}}
+
+\begin{figure}[htbp]
+    \centering
+    \tikzcdset{every matrix/.append style={font=\footnotesize}}
+
+    \begin{subfigure}{0.9\textwidth}
+        \centering
+        \begin{tikzcd}[column sep=2.5em, row sep=0.6cm]
+            &&& {\text{if}} &&& \\
+            \\
+            & {\text{<} \chk{Bool}} && {\text{2}} && {+} \\
+            \\
+            {\text{x}} && {\text{10}} && {\text{x}} && {\text{1}}
+            \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
+            \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
+            \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
+            \arrow[from=3-2, to=5-1]
+            \arrow[from=3-2, to=5-3]
+            \arrow[from=3-6, to=5-5]
+            \arrow[from=3-6, to=5-7]
+        \end{tikzcd}
+        \caption{Az \texttt{if} feltétele mindig ellenőrizhető kell, hogy legyen \texttt{Bool}-ra}
+    \end{subfigure}
+    \vspace{1.5em}
+    
+    \begin{subfigure}{0.9\textwidth}
+        \centering
+        \begin{tikzcd}[column sep=2.25em, row sep=0.6cm]
+            &&& {\text{if}} &&& \\
+            \\
+            & {\text{<} \chk{Bool}} && {\text{2}} && {+} \\
+            \\
+            {\text{x}\infer{Int}} && {\text{10}\infer{Int}} && {\text{x}} && {\text{1}}
+            \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
+            \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
+            \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
+            \arrow[from=3-2, to=5-1]
+            \arrow[from=3-2, to=5-3]
+            \arrow[from=3-6, to=5-5]
+            \arrow[from=3-6, to=5-7]
+        \end{tikzcd}
+        \caption{Az operandusok típusának kikövetkeztetése (itt \texttt{x} például egy lokális \texttt{Int}). Mivel két \texttt{Int} valóban összehasonlítható a \texttt{<} operátorral, ez egy helyes kifejezés, szóval a feltétel ellenőrzése sikeres.}
+    \end{subfigure}
+    
+    \vspace{1.5em}
+
+    \begin{subfigure}{0.9\textwidth}
+        \centering
+        \begin{tikzcd}[column sep=0.4cm, row sep=0.6cm]
+            &&& {\text{if}} &&& \\
+            \\
+            & {\text{<} \chk{Bool}\ok} && {\text{2}\infer{Int}} && {+\chk{Int}} \\
+            \\
+            {\text{x}\infer{Int}} && {\text{10}\infer{Int}} && {\text{x}} && {\text{1}}
+            \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
+            \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
+            \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
+            \arrow[from=3-2, to=5-1]
+            \arrow[from=3-2, to=5-3]
+            \arrow[from=3-6, to=5-5]
+            \arrow[from=3-6, to=5-7]
+        \end{tikzcd}
+        \caption{A nyelvre kiszabott korlátozások miatt az \texttt{if} kifejezés csak akkor lehet érvényes, ha a hamis ág ellenőrizhető az igaz ágról kikövetkeztetett típussal.}
+    \end{subfigure}
+    \vspace{1.5em}
+    
+    \begin{subfigure}{0.9\textwidth}
+        \centering
+        \begin{tikzcd}[column sep=0.3cm, row sep=0.6cm]
+            &&& {\text{if}\infer{Int}} &&& \\
+            \\
+            & {\text{<} \chk{Bool}\ok} && {\text{2}\infer{Int}} && {+\chk{Int}\ok} \\
+            \\
+            {\text{x}\infer{Int}} && {\text{10}\infer{Int}} && {\text{x}\infer{Int}} && {\text{1}\infer{Int}}
+            \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
+            \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
+            \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
+            \arrow[from=3-2, to=5-1]
+            \arrow[from=3-2, to=5-3]
+            \arrow[from=3-6, to=5-5]
+            \arrow[from=3-6, to=5-7]
+        \end{tikzcd}
+        \caption{Ha az algoritmus hiba nélkül végigér az AST-n, minden csúcs garantáltan rendelkezik egy típuscímkével, ami használható a fordítás későbbi lépéseiben.}
+    \end{subfigure}
+    
+    \caption[Kétirányú típusozás példa]{A kétirányú típusozás algoritmusának futása egy \texttt{if} kifejezésen. A szakirodalomhoz hasonlóan \textcolor{blue}{$\Rightarrow$} jelöli a kikövetkeztetést, \textcolor{red}{$\Leftarrow$} pedig az ellenőrzést.}
+    \label{fig:bidir_typing_steps}
+\end{figure}
+
+Az algoritmus kiválasztásának három fő oka volt:
+
+\begin{itemize}
+    \item Az algoritmus logikája jól illeszthető volt a már meglévő szemantikus ellenőrző implementációmba, amely rekurzív bejárást végez az AST-n. Az ellenőrző egy gyerekcsúcs látogatása előtt el tudja menteni egyszerűen a jelenlegi állapotát az algoritmusnak mielőtt az új állapotba belépne, majd mikor a rekurzív hívások visszatérnek, a korábbi állapot automatikusan visszaállításra kerül.
+    \item Az ellenőrző mód logikáján keresztül természetesen tudja támogatni az altípusos típusrendszereket. Bár a fordító jelenlegi implementációja ezek használatát többnyire tiltja jelenleg, a jövőben jó lenne olyan elemzéseket is végezni, melyek mélyebb átalakításokat is tudnak végezni a kódon, shader kompatibilissé téve azt. Ehhez szükséges lesz a típusrendszert is kibővíteni.
+    \item A nyelvre alkalmazott korlátozások mellett a típusellenőrzési kérdések eldönthetőek csupán a lokális kontextusra hagyatkozva, mely csökkenti a kétirányú típusellenőrzés fals negatív eredményeit, azaz eldönthető kikövetkeztetések elmulasztását. \cite{PierceLocalTypeInf}
+\end{itemize}
+
+\subsection{Hatókörök, kötések kezelése}
+
+A Julia nyelv a hatókörök, láthatóság és a szimbólumok kötésének kezelése során is próbál egy nagyon engedékeny szabályrendszert nyújtani, ami a fejlesztők számára nagy szabadságot ad programozás során. Azonban ez gyakran szemantikus analízis során jelentősen megnehezíti az elemző feladatát.
+
+Nehezen kezelhető például a ``forward capture'' kezelése, vagyis amikor egy lokális függvény definícióban egy szimbólum olyan deklarációra hivatkozik, amely az AST-ben a függvény definíció után található. A \ref{src:fwd-capture} kódrészlet bemutatja ezt az esetet, futtatás során \texttt{true} fog a képernyőre kerülni.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+function f()
+    function g()
+        x = true
+    end
+
+    x = false
+    g()
+    println(x) # kimenet: true
+end
+
+f()
+\end{minted}
+\caption[A forward capturing működése]{A \texttt{g} függvény törzse már azelőtt kötést tud létrehozni \texttt{x}-re, hogy az definiálásra kerülne, ez a forward capturing.}
+\label{src:fwd-capture}
+\end{listing}
+
+Hasonlóan nehéz a kései hatókör deklarációk feldolgozása. A Julia-ban ha expliciten meg szeretné adni a fejlesztő egy változó hatókörét, azt a \texttt{local} és \texttt{global} kulcsszavakon keresztül megteheti. Azt azonban nem köti ki a Julia, hogy ezeknek az első használatnál, vagy az előtt kell szerepelnie.\footnote{Bár egy \texttt{global} deklaráció után kötelező legalább egyszer felhasználni a szimbólumot, de az előtte lévő használatokra nem tesz kikötést a nyelv.}
+Az is része továbbá a Julia szabályrendszerének, hogy minden szimbólum egy hatókörben kizárólag egy másik hatókörre köthet. Tehát, ha egy szimbólum explicit hatókör deklarációval van megjelölve bárhol egy adott hatókörben, akkor a korábbi előfordulásait is aszerint kell kezelni.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{0.4\textwidth}
+\centering
+\begin{minted}{julia}
+x = 2
+
+function f()
+    x = 3
+    println(x) # kimenet: 3
+end
+
+f()
+println(x) # kimenet: 2
+\end{minted}
+\caption{Implicit hatókör}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.4\textwidth}
+\centering
+\begin{minted}{julia}
+x = 2
+
+function f()
+    x = 3
+    global x
+    println(x) # kimenet: 3
+end
+
+f()
+println(x) # kimenet: 3
+\end{minted}
+\caption{Explicit hatókör}
+\end{subfigure}
+\caption{A hatókör deklarációk hatásának bemutatása}
+\label{fig:impl-expl-decl}
+\end{figure}
+
+Ez azt jelenti, hogy a \ref{fig:impl-expl-decl} ábrán látható kód feldolgozása során, amikor az AST bejárásánál a szemantikus ellenőrző eléri az \texttt{x = 3} részfát, tudnia kell, hogy később szerepel-e egy \texttt{global} deklaráció \texttt{x}-re.
+
+A fenti két eset jól illusztrálja, hogy miért nem lehetséges egyetlen bejárással elvégezni a szemantikus analízist, még a nyelvi szabályok korlátozások mellett se. Továbbá, ha a fordító szeretné megtartani a Julia-ban írt kód szemantikáját fordítás során, meg kell tudnia állapítani a forward capture-ök előfordulását is, még ha nem is támogatja azokat, különben helytelen kódot generálhatna. A \ref{src:fwd-capture} kódrészleten például a belső függvény elemzése során tudnia kell a fordítónak, hogy a függvénytörzsben található \texttt{x} nem egy értékadással deklarált változó.
+
+Mindezek mellett a Julia megkülönbözteti a ``global'', a ``hard local'', illetve a ``soft local'' hatókörtípusokat is, amelyeket a hatókört nyitó kifejezésének fajtája határoz meg. Ezek különböző rezolválási szabályokkal rendelkeznek a szimbólumok kötésére nézve, amiket figyelemben kell tartani a szimbólumok kezelése során. Az is kihatással lehet arra, hogy a Julia hogy határozza meg egy szimbólum kötését, hogy interaktív módban fut-e (vagyis a REPL-ön keresztül). \cite{JuliaScopes}
+
+Fontos tehát, hogy a szemantikus elemző már biztos legyen egy szimbólum kötésében, mikor találkozik azzal az AST-ben. Az általam implementált algoritmus úgy oldja fel ezt a problémát, hogy két lépésben végzi el a lokális hatókörök feldolgozását. Amikor egy új hatókör nyílik a programkódban, először a szimbólum rezolúció fut le, ami egy egyszerű, csupán a szimbólumok használatára figyelő visitor. Ahogy bejárja a fát, összegyűjti minden változóhoz, hogy melyik a ``legerősebb'' kötést meghatározó nyelvi elem, ami hatással lehet rá. Ezek csökkenő sorrendben az explicit deklaráció, az értékadás, és a hivatkozás.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+function f()
+    println(x + z)
+    y = 2
+    x = 3
+    println(y)
+    local x
+end
+\end{minted}
+\caption{Példa kód a kötésmeghatározáshoz}
+\label{src:bindings}
+\end{listing}
+
+A \ref{src:bindings} kódrészletben például az \texttt{x}-et a deklaráció határozná meg, az \texttt{y}-t az értékadás, \texttt{z}-t pedig a \texttt{println}-beli hivatkozása. Ennek a fázisnak nem célja elödönteni, hogy \texttt{x} értékadás előtt kerül-e felhasználásra, vagy hogy létezik-e olyan külső hatókör-beli \texttt{z} szimbólum, amire az \texttt{f}-beli \texttt{z}-t rá lehet kötni. Egyszerűen bejárja a hatókör részfáját (megállva belső hatókörök nyitásánál), és ha talál egy erősebb kötés fajtát egy szimbólumhoz, akkor felülírja az ahhoz tartozó kötéstípust.
+
+Kivételt képez a fenti szabályrendszer alól, ha a szimbólum rezolúció során a feldolgozott szimbólum megegyezik egy, a célnyelvben beépített globális változóként megtalálható elnevezés. Ez megkönnyíti a végfelhasználó dolgát, mivel nem kell a Julia hatókör szabályainak szélső eseteivel bajlódnia, amikor egyértelműen globális változókkal dolgozik (GLSL-ben ilyen például a \texttt{gl\_FragCoord}).
+
+Ezek után már eldönthető, hogy a hatókörön belül az egyes szimbólumoknak hova \textit{kell} kötnie, ha valóban szemantikailag helyes a programkód. Az eldöntési logikát nagy vonalakban a \ref{alg:infer_bindings} algoritmus mutatja be.
+
+\begin{algorithm}
+\caption{A szimbólumok kötésének eldöntéséért felelős algoritmus}
+\label{alg:infer_bindings}
+\textbf{\underline{Funct}} \textsc{InferBindings}($scope\_infer\_table$)
+\begin{algorithmic}[1]
+\ForAll{$(sym,\ expr,\ infer\_src) \in scope\_infer\_table$}
+    \State $binding := Unknown$
+    \State $in\_soft\_ctx :=$ \Call{NoHardScopeAbove}{}
+
+    \If{\Call{IsBuiltinGlobal}{$sym$}}
+        \State $binding := Global$
+
+    \ElsIf{$infer\_src = Decl$}
+        \If{$expr$ is \textsf{VarDecl}} \Comment{változó deklarációk}
+            \State $binding := $\Call{DeclaredScopeOf}{$expr$}
+        \Else \Comment{metódus és paraméterdeklarációk}
+            \State $binding := Local$
+        \EndIf
+
+    \Else
+        \State $(has\_binding\_above, binding\_scope) :=$ \Call{FindBindingAbove}{$sym$}
+
+        \If{$infer\_src = Assign$}
+            \If{$has\_binding\_above$ \textbf{and} \Call{IsLocal}{$binding\_scope$}}
+                \State $binding := Captured$
+            \ElsIf{$\neg in\_soft\_ctx$}
+                \State $binding := Local$
+            \Else
+                \If{$has\_binding\_above$ \textbf{and} $interactive\_jl\_ctx$}
+                    \State $binding := Global$
+                \Else
+                    \State $binding := Local$
+                \EndIf
+            \EndIf
+
+        \Else \Comment{infer\_src = Access}
+            \If{$has\_binding\_above$}
+                \If{\Call{BindingOf}{$binding_scope,\ sym$} $ = Local$}
+                    \State $binding := Captured$
+                \Else
+                    \State $binding := Global$
+                \EndIf
+            \Else
+                \State $binding := Global$
+            \EndIf
+        \EndIf
+    \EndIf
+
+    \State \Call{RegisterBinding}{$sym,\ binding$}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Ez az algoritmus felállít tehát egy, az adott hatókörhöz tartozó kötési táblát, amelyben minden szimbólum globális, lokális vagy ``captured'' állapotban lehet.
+
+A kötési táblát a második bejárás, ami a tényleges szemantikus ellenőrzésért felel, már szabadon felhasználhatja az analízis során. Ha egy olyan szimbólummal találkozik, ami ebben a táblában nem szerepel, az kizárólag a szimbólum rezolúció hibájából eredhet. Ennek segítségével már képes megbízhatóan felismerni például az értékadás előtti hivatkozásokat, amelyek akkor jelentenek csak problémát, ha a szimbólum kötése lokális.
+
+Ezután a második bejárás leellenőrzi az AST-t, és hiba esetén elutasítja azt, a megfelelő hibaüzenet és forráskód információk kiírása mellett. A \ref{sec:bidirectional-typing} részben bemutatott algoritmus ekkor kerül alkalmazásra, a megfelelő részfák típusa ellenőrzésre kerül, a többit pedig a típuskikövetkeztető rendszeren keresztül megpróbálja megállapítani.
+
+A bejárás során előállítja a kód szimbólumtábláját is, ebben a hatókörök szimbólumaihoz már egyenesen azok deklarációját rendeli hozzá. Ez szükséges például a hivatkozások megfelelő ellenőrzéséhez, például az ismételt deklarációk felismerése során: amikor egy szimbólum először kerül deklarálásra (ez történhet akár implicit módon, értékadáson keresztül), akkor az elemző ellenőrzi, hogy szerepel-e már deklaráció az adott szimbólumhoz a hatókörben. Mivel ez az első deklaráció, ez nem teljesül, úgyhogy felvesz egy új bejegyzést a táblába, amely a szimbólumot a deklarációhoz köti. Ha ugyanezen hatókörön belül elé kerül egy újabb deklaráció, újra megvizsgálja a táblát, és mivel megtalálja az első szimbólumot, jelzi az ismételt deklarációt hibaként a felhasználó számára.
+
+\section{Geometriák közötti függőségek automatikus felismerése}
+\label{sec:macro-ctors}
+
+A könyvtár a működése során fenntart egy függőségi gráfot, amelyben a csúcsok a felhasználó által megadott geometriák, az élek pedig a közöttük található függőségek. Egy $A$ geometria akkor függ egy $B$ geometriától, ha $A$ a jelenlegi alakját meghatározó számítások során felhasználja $B$ jelenlegi alakját. Ez alapján kiszámítható a gráf frissítése során, hogy egy objektum megváltoztatásának hatására mely továbbiakat szükséges újra kiértékelni, illetve milyen sorrendben. A könyvtárnak ugyanis ezeket a függőségeket megfelelően kell kezelnie, és ügyelni rá, hogy $A$ leíró függvénye már a frissített állapotát kapja meg $B$ objektumnak a gráf frissítése során.
+Eddig a felhasználó feladata volt ezeket a függőségeket manuálisan megadni egy listában az objektum létrehozásakor, majd a leíró függvény argumentumként várhatta a lista elemeinek aktuális értékét.
+
+A \ref{src:explicit-deps} forráskód részlet bemutatja ezt a módszert. A kód egyszerűen kirajzol két $XZ$-síkbeli pontot, és az általuk, mint átmérő végpontok által meghatározott kör körvonalát.
+Ha a felhasználó később az alkalmazásban elmozgatja a pontokat, a kör automatikusan frissül a függőségi gráfnak köszönhetően. A kód által produkált színtér a \ref{fig:macro-ctors-demo} ábrán látható.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+p1 = Point( 1, 0, 1)
+p2 = Point(-1, 0, 1)
+
+ParametricCurve(range(0, 2pi, 150), [p1, p2]) do t, p1, p2
+    p1_to_center = (p2 - p1) / 2
+
+    center = p1 + p1_to_center
+    radius = JuliaGLM.length(p1_to_center)
+
+    return center + radius * Vec3F(sin(t), 0, cos(t))
+end
+\end{minted}
+\caption{Függőségek explicit megadása}
+\label{src:explicit-deps}
+\end{listing}
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/kor1.png}
+        \caption{Kezdeti állapot.}
+        \label{fig:macro-ctors-kor1}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/kor2.png}
+        \caption{Program a pontok elmozgatása után.}
+        \label{fig:macro-ctors-kor2}
+    \end{subfigure}
+    \caption{A példaprogram futás közben.}
+    \label{fig:macro-ctors-demo}
+\end{figure}
+
+Jól látható, hogy a kör definiálása során tulajdonképpen három különböző környezetben hivatkozunk a pontokra: egyszer a függőségi listában, egyszer a leíró függvény bemeneteként (itt \texttt{do}-blokk), és végül magában a függvénytörzsben a számítások során.
+
+Jelentősen javítaná a felhasználói élményt, ha a függőségi lista felépítése automatikusan történne a függvénytörzs alapján, ahogyan a \ref{src:implicit-deps} kódrészletben látható. Így a felhasználónak kevesebbet kell gondolkodnia a könyvtár háttérműködésén, valamint nem kell a kód változtatása során új függőségek esetén felvenni őket a listába, vagy kitörölni onnan őket, ha még sincs rájuk szükség a kódban.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+p1 = Point( 1, 0, 1)
+p2 = Point(-1, 0, 1)
+
+@ParametricCurve(range(0, 2pi, 150)) do t
+    p1_to_center = (p2 - p1) / 2
+
+    center = p1 + p1_to_center
+    radius = JuliaGLM.length(p1_to_center)
+
+    return center + radius * Vec3F(sin(t), 0, cos(t))
+end
+\end{minted}
+\caption{Függőség kikövetkeztetések használata}
+\label{src:implicit-deps}
+\end{listing}
+
+\subsection{Függőség kikövetkeztetés}
+
+A függőségek automatikus megállapítása nyelvi alapon történik, vagyis a függvénytörzs AST reprezentációjából kerül kigyűjtésre az összes objektumok közötti hivatkozás. Azonban persze ez nem elvégezhető pusztán szintaktikai alapon, csak a függvénytörzs kódját vizsgálva nem lenne egyértelmű a fenti példakódokban sem, hogy \texttt{p1} éppen egy másik geometriára hivatkozik, vagy csak egy egyszerű, külső hatókörben definiált változóra. Az első esetben szükséges, hogy a függőségi listába kerüljön a hivatkozás, míg a másodiknál az a fontos, hogy a függvénynek legyen hozzáférése ehhez a változóhoz.
+
+A fent felvezetett nyelvi megközelítés előnye, hogy jól illik a Julia által kínált makró- és metaprogramozási lehetőségekhez. A makrók Julia-ban komplex eszközöket kínálnak mind a számukra átadott kód feldolgozása szempontjából, mind a helyükre generált kód felépítésének szempontjából. Ennek köszönhetően a \ref{src:implicit-deps} példában látható makró konstruktor nem kell, hogy mélyebben interakcióba lépjen a könyvtár belső rendszereivel, elégséges, ha a \ref{src:explicit-deps} példában látható kódot generálja a makró hívás helyére. A \ref{fig:macro-flow} ábrán egy, az egész folyamatot összefoglaló diagram látható. Jól látható rajta, hogy az új makró konstruktorok nem igényelnek változtatást a geometriák belső kezelésében, mivel még azelőtt visszakapcsolódnak a meglévő rendszerbe.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    node distance=2cm,
+    line width=1.2pt,
+    arrow_label/.style={fill=white, font=\footnotesize, inner sep=2pt}
+]
+
+\node (user) [block] {Felhasználó};
+\node (expl) [block, below of=user, xshift=-3cm, yshift=-0.85cm] {Függvény és függőségi lista megadása};
+\node (impl) [block, below of=user, xshift=3cm, yshift=-0.85cm] {Függvény megadása};
+\node (impl-ctor) [block, below of=impl] {Makró alapú implicit konstruktorok};
+\node (free) [block, below of=impl-ctor, yshift=-1cm] {Szabad változók meghatározása};
+\node (deps) [block, below of=free] {Függőségi lista felépítése};
+\node (gen) [block, below of=deps] {Függőségeket argumentumként váró függvény generálása};
+\node (expl-ctor) [block, below of=expl] {Hagyományos, explicit konstruktorok};
+\node (jg) [block, below of=expl-ctor, yshift=-1cm] {Objektum létrehozása és beszúrása a függőségi gráfba};
+
+\draw [->] (user) -- node[arrow_label, align=center] {explicit \\ függőségek} (expl);
+\draw [->] (user) -- node[arrow_label, align=center] {implicit \\ függőségek} (impl);
+
+\draw [->] (impl) -- (impl-ctor);
+\draw [->] (impl-ctor) -- (free);
+\draw [->] (free) -- (deps);
+\draw [->] (deps) -- (gen);
+\draw [->] (gen.west) -- ++(-0.8cm, 0.0cm) |- (expl-ctor.east);
+
+\draw [->] (expl) -- (expl-ctor);
+\draw [->] (expl-ctor) -- (jg);
+
+\path (expl-ctor) -- (jg) coordinate[midway] (mid-left);
+\path (impl-ctor) -- (free) coordinate[midway] (mid-right);
+
+\draw[dashed, gray, line width=1pt, -] 
+    ([xshift=-3cm]mid-left) -- ([xshift=3cm]mid-right)
+    node[pos=0.9, above, text=darkgray, font=\bfseries\small, yshift=2pt] {Felhasználó}
+    node[pos=0.9, below, text=darkgray, font=\bfseries\small, yshift=-2pt] {Könyvtár};
+
+\end{tikzpicture}
+
+\caption{Függő geometriák definiálásának módszerei}
+\label{fig:macro-flow}
+\end{figure}
+
+\subsection{Szabad változók meghatározása}
+
+A módszer első lépése, hogy meghatároz minden olyan változót, amire a függvénytörzs tartalmaz hivatkozást, azonban nem definiálja őket. Ezek azok a változók, amelyeket a Julia majd a függvénydefiníció környezetében próbál megkeresni, és amelyek hiányában hibát fog dobni. A matematikai logika, és funkcionális programozásban használt értelmezéshez hasonlóan én is \textit{szabad változóként} hivatkozok ezen szimbólumokra. Mivel a geometriák leíró függvényén belül nem definiálhatóak újabb geometriák, így egyértelmű, hogy a függőségekre mutató szimbólumok összessége részhalmaza a szabad változók halmazának.
+
+Annak eldöntése, hogy egy szabad változó egy másik geometriára, vagy egy hagyományos típusra mutat, a későbbi lépések feladata. Egy naiv megközelítés lenne, hogy csak a szabad szimbólumok helyett minden szimbólumot továbbítunk, mivel úgyis ki lesznek szűrve belőlük azok, amelyek tényleges függőséget jelképeznek. Ezzel azonban két probléma merül fel, ami megnehezíti az első fázis dolgát. Egyrészt, a változó névelfedési szabályokat nem veszi figyelembe, így a \ref{src:shadowing} példakódban bemutatott esetben hibásan továbbítaná az \texttt{x} szimbólumot, amiről a későbbi lépések megállapítanák, hogy egy \texttt{Point} objektum, és így függőségnek regisztrálná a rendszer. A Julia nyelvi szabályai alapján azonban itt a függvényben található \mbox{\texttt{x = 2}} értékadás egy lokális változót hoz létre, ami elfedi a globális \texttt{x}-et, így \texttt{x} valójában nem egy függőség.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+x = Point(0, 0, 0)
+
+@ParametricCurve(range(0, 2pi, 150)) do t
+    x = 2
+    # ...
+end
+\end{minted}
+\caption{Példa függőség és változó közötti névelfedésre}
+\label{src:shadowing}
+\end{listing}
+
+Másrészt, mint ahogy a későbbi lépésekben látható lesz, a függőségek eldöntése valamennyivel növeli a futási időt, egyrészt a geometria definiálása során (ld. \ref{sec:dep-type-check}. fejezet), másrészt a függvények kiértékelése (azaz a tesszelláció) során (ld. \ref{sec:dep-let-wrapper}. fejezet). Bár ez nagyságrendileg nem domináns sem az alkalmazás indulási idejét, sem a tesszelláció sebességét nézve, minél szűkebb az első lépés eredménye, annál közelebb lesz az automatikus függőség kikövetkeztetés használatának futási ideje az explicit megadásos módszerhez.
+
+Az algoritmus egy fabejárást végez a függvénytörzs AST-jén, folyamatosan számon tartva a függvényben definiált változó- és függvényneveket (mivel a Julia támogatja az egymásba ágyazott függvénydefiníciókat), illetve figyelve a láthatósági, és elfedési szabályokra. Az algoritmus végighalad a fán, kezelve az új lokális szimbólumok feljegyzését, illetve hatókörök nyitását, zárását. A cél az, hogy minél közelebb legyen a Julia által használt hatókörkezeléshez, illetve kiértékelési szabályokhoz.
+
+\begin{algorithm}
+\caption{Egy lehetséges definíció feldolgozása}
+\label{alg:process_def}
+\textbf{\underline{Funct}} \textsc{ProcessDef}($target,\ scope$)
+\begin{algorithmic}[1]
+\If{$target$ is a \textsf{Symbol}} \Comment{Egyszerű értékadás, deklaráció}
+    \State $scope := scope \cup \{target\}$
+\ElsIf{$target$ is a \textsf{Expr}}
+    \State $head := $ \Call{HeadOf}{$target$}
+    \State $children := $ \Call{ArgsOf}{$target$}
+    \If{$head \in \{\texttt{tuple},\ \texttt{parameters}\}$} \Comment{Tömbösített értékadás, kwarg lista}
+        \ForAll{$child \in children$}
+            \State \Call{ProcessDef}{$child$, $scope$}
+        \EndFor
+    \ElsIf{$head \in \{\texttt{::},\ \texttt{...}\}$} \Comment{Típus annotáció, vararg} 
+        \State \Call{ProcessDef}{$children[1]$, $scope$}
+    \ElsIf{$head \in \{\texttt{kw},\ \texttt{=}\}$} \Comment{kwarg, beágyazott értékadás}
+        \State \Call{Traverse}{$children[2]$, $scope$}
+        \State \Call{ProcessDef}{$children[1]$, $scope$}
+    \ElsIf{$head \in \{\texttt{ref},\ \texttt{.}\}$} \Comment{indexelés, dereferálás}
+        \State \Call{Traverse}{$target$, $scope$}
+    \EndIf
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+Az \ref{alg:process_def}. algoritmusban látható függvény felelős a lehetséges definíciók kezeléséért. Ezek olyan olyan pozícióban lévő AST részfák, amik a környezetük alapján új szimbólummal bővíthetik a lokális változók listáját (például értékadás bal oldala, deklaráció gyerekcsúcsa, stb.), azonban nem feltétlenül definiálnak ténylegesen új szimbólumot (pl. értékadás bal oldalán található tömb indexelés). Fontos megjegyezni, hogy Julia-ban egy kifejezést reprezentáló AST csúcs két adatot tárol: a fajtáját azonosító címkét (ez a \texttt{head}), illetve a gyerekeinek listáját (ez az \texttt{args}). Ezek lekérését szimbolizálják az \ref{alg:process_def}. algoritmusban a \textsc{HeadOf} és \textsc{ArgsOf} függvények. Az algoritmusban jól látható, hogy még hasonló nyelvi konstrukciók is jelentősen különböző feldolgozást igényelhetnek. Egy egyszerű értékadás például csak a hatókör szimbólumhalmazának bővítését jelenti, egy típus annotációnál elég eldobni a típust, és kizárólag a gyerekcsúcsot tekinteni\footnote{Fontos, hogy az algoritmus kizárólag szintaktikailag vizsgálja a függvénytörzset, a szemantikai hibákat, mint például egy típushiba, a Julia környezet jelezni fogja a futtatás során.}, viszont egy beágyazott értékadás feldolgozása már érzékenyebb. A függvény több esetben is találkozhat belső értékadással definíció feldolgozás során, ilyen például az alapértelmezett értékkel rendelkező függvényparaméter, vagy a láncolt értékadás. Ezeknél fontos a bal oldal tovább bontása előtt a jobb oldal bejárása, mivel az tartalmazhat újabb szabad változókat, sőt, akár definiálhat új lokális változókat is. Indexelések és dereferálások esetén pedig egyáltalán nem hagy nyomot egy \textsc{ProcessDef} hívás, mivel ezek nem hozhatnak létre új változókat.
+
+Az algoritmus jól bemutatja az algoritmus központját képező, a fa fő bejárásért felelős, itt \textsc{Traverse} néven jelölt függvény felépítését is. A \textsc{Traverse} is egy hosszú listája különböző Julia nyelvi konstrukciók felismerésének, valamint az azokhoz tartozó bejárási és feldolgozási szabályok alkalmazásának. Két dologra figyel közben: a szabad változók halmazának, illetve az aktuális hatókörben látható szimbólumok halmazának frissítésére. Egy AST-beli csúcs akkor kerül a szabad változók halmazába, ha a következő feltételek egyike teljesül:
+
+\begin{description}
+    \item[Hivatkozás] Amennyiben egy szimbólum nem definiáló pozícióban van, illetve nem szerepel a korábban definiált lokális szimbólumok között, akkor az egy szabad változó. További gyorsítás, hogy ez a szabály nem kerül alkalmazásra, ha a jelölt szimbólum egy beépített szimbólum (például \texttt{nothing} vagy \texttt{missing}), vagy egy függvényhívás kifejezésen belül a függvényre hivatkozó gyerekcsúcs.
+    \item[Globális deklaráció] Ha a szimbólum egy globális deklaráció része, akkor azt az algoritmus mindenképp felveszi a szabad változók közé. Ez lehetővé teszi, hogy amennyiben a felhasználó talál egy nem megfelelően kezelt esetet, ahol a program hibásan nem vesz észre egy függőséget, akkor azt egy globális deklarációval megjelölve, manuálisan is garantálhatja a megfelelő működést.
+\end{description}
+
+Vegyük a \ref{src:gen-cb-1} kódrészletben látható példakódot. Itt a rendszer a szabad változók halmazának a $\{\texttt{center},\ \texttt{radius}\}$ halmazt fogja meghatározni. Az \texttt{x}, \texttt{y}, \texttt{z} és a \texttt{Vec3F} szimbólumok kiszűrésre kerülnek. A \texttt{center} és \texttt{radius} szimbólumok közül viszont egyelőre nem tudja eldönteni, hogy csak az első igazi függőség, ez a következő lépés feladata.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+center = Point(0, 0, 0)
+radius = 2
+
+@ParametricCurve(range(0, 2pi, 150)) do t
+    x = sin(t)
+    y = 0
+    z = cos(t)
+
+    return center + radius * Vec3F(x, y, z)
+end
+\end{minted}
+\caption{Makró konstruktor feldolgozás előtti állapota}
+\label{src:gen-cb-1}
+\end{listing}
+
+\subsection{Függőségek eldöntése}
+\label{sec:dep-type-check}
+
+A következő lépés a szabad szimbólumokat szétválogatni a függőségeket és a hagyományos változókat tartalmazó diszjunkt halmazokra. Ezt már sajnos a makró nem tudja fordítás alatt elvégezni, mivel ezt a szimbólumok által hivatkozott változók típusa határozza meg. Fordítási időben természetesen csak a szimbólumok láthatóak, az általuk mutatott objektumok nem. Továbbá, mivel előfordulhat, hogy a hivatkozott változók külső forráskódban kerülnek definiálásra, így ez bizonyos esetekben még a teljes szkriptet reprezentáló AST birtokában se lenne megválaszolható fordítás során. Ilyen például, ha a változó egy importált modulból származik, vagy ha a függvényt tartalmazó fájlt egy másik fájlban \texttt{include}-olva használja a felhasználó.\footnote{A második esetben az \texttt{include}-ok által generált irányított gráfban kéne visszafele haladnia a szkript-végpontú él mentén a programnak, hogy felderítse melyik további fájlokat kéne megvizsgálnia.}
+
+A fentiek tekintetében a kérdés eldöntése nem a makróban történik, hanem a makró által generált kódban. Ez delegálja a fenti problémák kezelését a Julia fordítóra és futtatási környezetre. Továbbá, megengedi az eldöntést végző kódnak, hogy pontosan úgy (és olyan környezetben) hivatkozzon a kigyűjtött szimbólumokra, ahogy azt a felhasználó által adott függvény is teszi. Ez megoldja a lokális és globális változók lekérdezésének problémáját is, a Julia a szimbólumot látva tudni fogja, hogy hol keresse az adott értéket.\footnote{Ha pedig nem, az felhasználótól származó hibát jelent, ami a függőség kikövetkeztető algoritmustól függetlenül is érvénytelen lenne.}
+
+Ezek alapján könnyű lekérdezni, hogy a változó típusa altípusa-e a \texttt{DependentDNA} absztrakt típusnak, ami pedig pontosan azt jelenti, hogy a hozzá tartozó szimbólum egy tényleges függőségre mutat.
+
+Az algoritmus ezen fázisa pontosan egyszer iterál végig az első lépésben megállapított szabad szimbólumok listáján. Bár ennek hossza általában kicsi, illetve minden itt történő logika az alkalmazás indulása során fut, de Julia-ban a futási idejű típusvizsgálat költséges műveletnek számít. \todo{erre biztos, hogy láttam a julia doksiban hivatkozható bekezdést, de hirtelen nem találom} Így fontos, hogy az első lépés minél szűkebb tartalmazó halmazt adjon a tényleges szabad változókra nézve, ezzel minimalizálva az itt végzendő vizsgálatok számát.
+
+Az előző lépésben bemutatott példakód a makró kibontása után (körülbelül) a \ref{src:gen-cb-2} forráskódban látható állapotba kerül. Az \texttt{@isdefined} plusz ellenőrzésként szolgálnak, hogy a felhasználó szebb hibaüzeneteket kaphasson, ha egy adott kódra esetleg hibásan működne az első lépés algoritmusa.
+
+\begin{listing}[H]
+\begin{minted}{julia}
+center = Point(0, 0, 0)
+radius = 2
+
+deps = []
+
+if @isdefined(center) && center isa DependentDNA
+    push!(deps, center)
+end
+
+if @isdefined(radius) && radius isa DependentDNA
+    push!(deps, radius)
+end
+
+# deps == [center]
+
+# ... (következő lépés által generált kód)
+\end{minted}
+\caption{A függvénygenerálás példa a függőségek eldöntése utána}
+\label{src:gen-cb-2}
+\end{listing}
+
+\subsection{A generált leíró függvény}
+\label{sec:dep-let-wrapper}
+
+Az utolsó lépés a végső leíró függvény generálása, amiből a függőségi listával együtt már megkonstruálható a geometria. Itt felmerül egy olyan probléma, ami a Julia felépítése miatt nehezen megoldható. A makrónak bele kell helyeznie az általa generált kódba a végleges, a függőségeket argumentumként váró új függvényt. Azonban ez egy fordítási időben\footnote{Pontosabban a ``macro expansion'' idejében, azaz a makrók feldolgozása során.} elvégzendő feladat, amikor még nem tudja a rendszer, hogy melyik szabad változók közül a függőségek. Így nem tud kigenerálni egy olyan függvény AST-t, amelyben az argumentumok a függőségek szerint kerülnek generálásra.
+
+A problémát az implementáció úgy oldja meg, hogy az argumentumokat egy ``vararg''-ként várja, majd ebből egy \texttt{let}-blokk segítségével kibontja a függőségeket a futási időben meghatározott ismeretek alapján. A vararg-ok olyan argumentumok, amelyek nulla, vagy több argumentumot képesek egy listába csoportosítani. Persze a használatuk kizárólag a függvény utolsó argumentumaként megengedett, de mivel a kiértékelő rendszer eddig is a végére helyezte a függőségeket, ez nem okoz problémát. Szerencsére a módszer felépíthető úgy, hogy az új feldolgozási lépések nagy része az alkalmazás indulása során történjen meg egyszer, és a függvények meghívása minimális plusz költséget jelentsen az explicit függőségekkel definiált verzióhoz képest.
+
+A módszer bemutatása a legkönnyebben az eddig felvezetett példa folytatásán keresztül bemutatható. Vegyük a \ref{src:gen-cb-3} kódrészletben található végső, teljesen kibontott alakját az eddigi példának.
+
+\begin{listing}[h]
+\begin{minted}{julia}
+center = Point(0, 0, 0)
+radius = 2
+
+deps = []
+
+center_dep = 0
+if @isdefined(center) && center isa DependentDNA
+    push!(deps, center)
+    center_dep = length(center)
+end
+
+radius_dep = 0
+if @isdefined(radius) && radius isa DependentDNA
+    push!(deps, radius)
+    radius_dep = length(deps)
+end
+
+# deps == [center]
+# center_dep == 1
+# radius_dep == 0
+
+callback = (t, dep_args...) -> begin
+    let center = center_dep > 0 ? dep_args[center_dep] : center,
+        radius = radius_dep > 0 ? dep_args[radius_dep] : radius
+    begin
+        # center == dep_args[1]
+        # radius == 2
+
+        x = sin(t)
+        y = 0
+        z = cos(t)
+
+        return center + radius * Vec3F(x, y, z)
+    end
+end
+
+ParametricCurve(callback, range(0, 2pi, 150), deps)
+\end{minted}
+\caption{A függvénygenerálás példa teljesen kibontott alakja}
+\label{src:gen-cb-3}
+\end{listing}
+
+Itt az előző lépés által generált kód kiegészül azzal, hogy minden szabad változó kap egy segédváltozót, amely a függőségi listabeli pozícióját tárolja. Ha egy szabad változó nem függőség, akkor ennek értéke a kezdeti $0$ marad\footnote{Fontos, hogy Julia-ban a tömbök indexelése $1$-től kezdődik.}. Ezen, és egyéb generált változók elnevezésében jelentősen eltér a példa a ténylegesen generált kódtól az olvashatóság érdekében. A generált változók a \texttt{gensym} beépített Julia függvényen keresztül garantáltan egyedi neveket kapnak, elkerülve a lehetséges névütközéseket.
+
+A végleges függvény úgy kerül definiálásra, hogy a függőségeket tartalmazó argumentumokat egy listába gyűjtve fogadja, ez a \texttt{dep\_args} argumentum. A Juliagebra garantálja, hogy amilyen sorrendben a függőségek aktuális állapota abban a sorrendben kerül átadásra a függvénynek, amilyen sorrendben a függőségi lista tartalmazta őket. Így a \texttt{let}-blokk minden szabad változóhoz tud rendelni egy értéket: ha a hozzátartozó index nem nulla (azaz a szabad változó egy függőségre mutat), akkor lekéri a megfelelő argumentumot a függőségek jelenlegi állapotai közül. Ha pedig nulla (azaz a szabad változó egy egyszerű külső változóra mutat), akkor egyszerűen le tudjuk kérni annak értékét egyenesen a szimbólumra hivatkozva. Ezután az eredeti függvénytörzs változtatás nélkül elhelyezhető a blokk belsejébe, mivel az általa használt szabad változók a \texttt{let} által kötött változókra fognak mutatni a névelfedési szabályoknak köszönhetően.
+
+

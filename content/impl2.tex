@@ -1,0 +1,456 @@
+\chapter{Implementáció és tesztelés}
+\label{ch:impl2}
+
+Ebben a fejezetben bemutatásra kerülnek a fordítóprogram megvalósításának részletei, a tervezés során hozott döntések, illetve azok indoklásai. Hasonlóan körbejárom a Juliagebra integráció felépítését és implementációját, és a GPU-oldali tesszelláció folyamatát. A fentiek során kitérek az alkalmazott tervezési minták hatékonyságára, a felhasználásuk során tett optimalizációkra. A fejezetet a tesztelési eszközök bemutatása zárja.
+
+\section{A projekt felépítése}
+
+\subsection{Julia-ban írt implementáció}
+\label{sec:julia-impl}
+
+A fordító első verziója teljes mértékben Julia-n belül került megvalósításra 2025 nyarán, az ELTE Informatikai Kar Tudáskezelő Laborja által szervezett nyári szakmai gyakorlat keretein belül.\footnote{A társtémavezetést dr. Bálint Csaba, a szakmai vezetést dr. Vincellér Zoltán végezte.} A végeredmény egy olyan, a Julia Pkg környezetében elkészített könyvtár volt, amely képes általános Julia függvényeket GLSL kódra fordítani \cite{GLSLTranspiler}. Bár ahhoz elégséges volt a megoldás, hogy nem-triviális shadereket is képes legyen fordítani, mint ahogy azt a projekt \texttt{examples} mappájában található ``Julia shaderek'' is bemutatják, azonban több probléma is felmerült a megvalósítással kapcsolatban. Ezek megértéséhez fontos először kitérni a Julia futtatási környezetére, illetve a \textit{just-in-time} (JIT) fordítójának alapjaira.
+
+\subsubsection{A Julia fordítási és futtatási modellje}
+
+A Julia egyik kitűzött célja olyan magas szintű, dinamikus típusozással rendelkező nyelvet biztosítani, ami használatra a Python, vagy JavaScript rugalmasságára emlékeztet, a futási idő azonban közelebb áll alacsony szintű programozási nyelvektől megszokott eredményekhez, mint például a C/C++, vagy a Rust \cite{JuliaMicrobenchmarks}. A kettő közötti disszonancia áthidalásához az egyik Julia által felhasznált eszköz a JIT architektúrájú fordítás. Ennek köszönhetően a fordító futtatás előtt, LLVM segítségével gépi kódot generál a programból, majd ez kerül futtatásra. A fordítás alapegységét legtöbbször függvények képezik, ez alól azonban kivétel például teljes modulok betöltése, vagy az interaktív REPL környezetben futtatott önálló kódsorok. Az LLVM kihasználása a fordítás során lehetővé teszi rengeteg kód optimalizáció kihasználását, így a futtatás során már egy fordított nyelv sebességével kerül végrehajtásra a kód.
+
+Azonban ennek a modellnek egy hátránya, hogy a megszokott megközelítésekkel szemben jobban elmossa a határt a fordítási és a futási idő között. Ha a felhasználó meghív egy függvényt, először meg kell várnia a kód futtatása előtt annak fordítását. A Julia számos gyorsítást alkalmaz a fordítási idő minimalizálására, ebből a két legjelentősebb talán a fordítási eredmények gyorsítótárazása, illetve az előfordítás (precompilation) engedélyezése. Az előbbi lehetővé teszi, hogy ha egy függvény már fordításra került, akkor az ahhoz generált gépi kód újrahasználható legyen, és további függvényhívások esetén az kerüljön egyenesen meghívásra egy köztes fordítási lépés helyett.\footnote{Persze emellett lehetséges, hogy később a függvényt újra kell fordítani. Ilyen eset például, ha a függvényt felülírja a felhasználó, bővíti egy új metódussal, vagy a függvénytörzsben szereplő külső hatókörbeli függvényekben és változókban olyan változást észlel a Julia, amik kikényszerítik az adott függvénytörzs újrafordítását is.} Az előfordítás ezen felül azt teszi lehetővé, hogy Julia könyvtárak meghatározhassanak egy olyan metóduslistát, amit a könyvtár telepítése során lefordít a Julia, majd a generált kódot eltárolja a háttértáron. Később, ha a felhasználó betölti a könyvtár moduljait, illetve meghívja annak függvényeit, akkor a Julia-nak már nem szükséges nulláról kezdenie a fordítási folyamatot, mivel a gyakran használt, illetve központi szerepű függvényeket felhasználhatja ezek közül. Ezekre természetesen ugyanúgy vonatkoznak a gyorsítótár érvénytelenítési szabályai.
+
+Mivel a Julia által célzott fő felhasználási terület a \textit{scientific computing} (azaz a tudományos környezetben végzett számításokhoz kapcsolódó programozás), így a fordítási folyamat futtatás során történése sokszor nem jelent problémát. Ebben a környezetben gyakran a végzett számítás időköltsége nagyságrendileg meghaladja a fordítási időt, és/vagy a feldolgozott adathalmaz kellően nagy, hogy a feldolgozó függvény egyszeres fordítása akár észrevehetetlen legyen a későbbi $n$-szer végzett futtatás mellett. Számos környezetben azonban ez egy észrevehető, és visszatérő probléma. Éppen ezért, a Julia csomagok és alkalmazások teljesítményének vizsgálata során gyakran előkerül az első futtatásig eltelt idő (time to first execution, TTFX) metrika is. A mért futási sebesség pedig ilyenkor ennek megfelelően nem tartalmazza a fordításra használt időt.
+
+Tegyük fel, hogy egy Julia függvény $10$-szer ismételt meghívásának végrehajtása összesen $50$ ms-t vesz igénybe. Ha a függvény fordítása $40$ ms-be telt, és feltesszük továbbá azt is, hogy a generált kód nem került érvénytelenítésre, akkor a program futási ideje $10$ ms, a függvény egyszeri meghívása átlagosan $1$ ms-be telt. A hívás TTFX-e ekkor körülbelül $41$ ms (ha feltesszük, hogy a szórás alacsony, és az első függvényhívás futtatásának sebessége átlaghoz közeli volt).\footnote{Ez persze egy nagyon leegyszerűsített példa, viszont demonstrálja a Julia fordítási és futtatási modelljének különböző fázisait, illetve hogy ezek hogyan hatnak ki egyszeres, illetve többszörös futtatás mérésére.}
+
+\subsubsection{A fordító Julia implementációjának problémái}
+
+Az első verziója a fordítónak teljes mértékben Julia-ban került implementálásra \cite{GLSLTranspiler}, egy, a Julia csomagkezelő rendszerén (Pkg) keresztül kezelhető könyvtárként. Bár a futási ideje a fordítónak megfelelő volt a Juliagebra-ban való alkalmazása, a TTFX közel nem volt megfelelő. Hiába futott le a shader fordító kód 50-100 ms alatt, a TTFX akár 20 másodperc fölé is mehetett, tehát a fordítót alkotó Julia kód fordítása dominálta az első shader generálását. Bár a későbbi shader fordítások jelentősen jobb idő alatt futottak le, az alkalmazási mód természete egyszerűen nem engedi meg a magas TTFX-et. Mivel még több parametrikus geometria esetén is a fordítási folyamat csupán párszor fut le, így az alkalmazás indulása során a shader kód fordítása okozza a legtöbb késleltetést nagyságrendileg.
+
+A hosszú fordítási idő több részletből adódik össze. Egyrészt a fordító feldolgozó logikájának felépítése erősen építkezett a Julia ``dynamic dispatch'' mintájára. Ez tulajdonképpen az a beépített rendszer, ami lehetővé teszi a függvények ad-hoc polimorfizmusát, az argumentumok csak futási időben ismert típusinformációja alapján. Bár ennek a futási ideje elfogadható lenne, azzal jár együtt, hogy a Julia futási környezete gyakran találkozik olyan függvény specializációkkal, amik korábban még nem kerültek lefordításra. Így még egymás után történő futtatások során is megtörténhet, hogy a második shader fordítás alatt is nagy mennyiségű Julia fordítást kell végezni, ha a két forráskód jelentősen eltér a használt nyelvi elemek terén.
+
+\todo{precompilation issues}
+
+\subsection{C++ implementáció}
+
+A szakdolgozatként fejlesztett verziója a fordítónak egy teljesen más megközelítést alkalmaz nyelvi szempontból. A projekt nagy része C++-ban készült, egy dinamikusan linkelhető könyvtárként, a Julia oldal kizárólag az alkalmazásért, azaz a Julia-alapú kódbázisokba való integrációért felel. Ez tulajdonképpen teljesen megkerüli a Julia-féle JIT fordítást, miközben a könyvtár fordításának feladatát is függetleníti a szokásos Julia ökoszisztémától.
+
+A TTFX problémákat teljesen megoldja ez a módszer, mivel a fordítóprogram (ami így egy C++ könyvtár) egészében fordításra kerül előre, az a Julia kód, ami így szükséges egy fordítás végrehajtásához, és így esetlegesen JIT fordításra szorul, egyetlen függvényhívás a könyvtár egy függvényére.
+
+Az előfordítással kapcsolatos problémák is eltűnnek, mivel a fordítóprogram kimenete így egy \texttt{.dll} (Windows), vagy egy \texttt{.so} (Linux) kiterjesztésű bináris könyvtár fájl, amit elég egyszer lefordítani. A későbbi, kizárólag Julia-oldali változtatások ezt nem tudják érvényteleníteni, és így kényszeríteni a kód egy (részleges) újrafordítást. Valamennyi sablonkódot érdemes nyújtani Julia-ban is a könyvtár egyszerű használata végett (ld. \ref{sec:pkg-distro}), azonban ennek mennyisége (és ebből következően annak fordításának sebessége is) nagyságrendekkel alacsonyabb, mintha a teljes fordítóprogram Julia-ban lenne implementálva.
+
+A C++ használata a nyelv komplex és sokoldalú memóriakezelési lehetőségein keresztül lehetővé teszi azt is, hogy maga a fordító sokkal cache-barátabb módon kezelje a kódfeldolgozást. A \ref{sec:lib-basics}. fejezet részletesen bemutatja az AST reprezentálására, és annak feldolgozására (azaz tulajdonképpen az egyes fordítási fázisokra) használt általános módszereket, kitérve azok memóriahasználatára, és ezek kihatására cache lokalitásra vonatkozóan. Ezek gyakran olyan eszközökre alapulnak, amelyek megvalósítása Julia-ban vagy jelentősen megtörné és elnehezítené az idiomatikus kódstílust, vagy akár nem is megvalósíthatóak, például mivel a nyelv memóriamodellje garbage collector (GC) alapú.
+
+Az implementáció a C++20 szabvány szerint készült. 
+
+\subsection{Julia és C++ közötti kommunikáció}
+
+A C++ nyelv választásában lényeges szerepet játszott a Julia-val való kétirányú kommunikáció támogatottsága is. A Julia fordító nyújt egy C API-t, amit kifejezetten arra szántak, hogy könnyen lehessen interakcióba lépni a Julia futtatási környezetével C nyelven keresztül. Ez lehetővé teszi C és C++ kódnak nem csak a Julia kód futtatásának lehetőségét, de a Julia környezettel való mélyebb integrációt is. Rengeteg segédfüggvényt és makrót nyújt a könyvtár arra, hogy C oldalról hatékonyan lehessen a Julia GC által kezelt objektumokat olvasni és módosítani. Ezt a felületet a C++-ban írt fordító például fel tudja használni, hogy a Julia által használt felszíni AST-ből kezdje a fordítást, anélkül, hogy Julia kódot kéne hozzá közvetlenül végrehajtania (ezt a \ref{sec:julia-ast}. fejezet részletezi).
+
+Még fontosabb, hogy a másik irányba is nyújt lehetőséget a Julia nyelv az egyszerű kommunikációra. A nyelv a \texttt{ccall} interfészén keresztül egyszerűen használható végpontot biztosít dinamikus linkelésű C könyvtárak függvényeinek meghívására. C++ oldalon pedig a könyvtár API-ját alkotó függvények definiálhatók \mintinline{c++}{extern "C"} segítségével, melynek hatására ezek C linkage-el kerülnek bele a végső könyvtár binárisba. Ez lehetővé teszi a C függvényként való meghívásukat, amit pedig a \texttt{ccall} tökéletesen tud kezelni.
+
+Tehát egyszerre van lehetősége a C++ könyvtárnak felhasználni a Julia által biztosított C API-t a fordítás során, illetve olyan interfészt biztosítani, ami közvetlenül Julia-ból meghívható. Ez lehetővé teszi az egyszerű integrálást Julia projektbe, mint például a Juliagebra.
+
+\subsection{Disztribúció}
+\label{sec:pkg-distro}
+
+A fenti megközelítés mellett érdekes kérdés, hogy hogyan lehet úgy kiadni a fordítót, hogy minél egyszerűbben, de megbízhatóan és stabilan jusson el a végfelhasználó számítógépére. Egyrészt a C++ könyvtárból egy, a felhasználó rendszerével kompatibilis, binárist kell biztosítani, aminek fordításához pedig szükség van a Julia C API könyvtárra.
+
+Ehhez a komplex feladathoz kézenfekvő megoldást nyújt a \texttt{BinaryBuilder.jl} Julia csomag. A csomag célkitűzése, hogy harmadik féltől származó könyvtárakhoz nyújtson egy egységes, Julia-oldali felületet. \cite{BinaryBuilder} A használat során a fejlesztő megadja a rendszereket, amelyeket támogatni kíván, esetlegesen kiegészítve a támogatott Julia verziók listájával. Ez a konfiguráció teljes mértékben Julia-n belül, egy egyszerű build szkripten keresztül történik.
+
+Ezen szkript futtatására a BinaryBuilder végigmegy a támogatott rendszerek listáján, és mindegyikhez felépít egy minimális sandbox környezet, ami a szükséges build eszközöket, illetve a Julia-t tartalmazza, rögzítve a támogatni kívánt verzióra.\footnote{Több támogatott Julia verzió esetén persze a támogatott rendszerek és Julia verziók mátrixán halad végig, lefedve az összes lehetséges párosítást.} Az így elkészült könyvtár binárisokat egy ún. JLL csomagba helyezi el, amiben minden elkészített bináris megtalálható. Ez a csomag már letölthető a végfelhasználó rendszerére Julia-n keresztül. A Pkg rendszer ekkor automatikusan azt a könyvtár binárist tölti le a BinaryBuilder által fordítottak közül, amely a felhasználó rendszerére (és Julia verziójára) készült, amennyiben az létezik.
+
+A C++-ban implementált fordítóból tehát a fentieknek megfelelően egy JLL csomag készül, amely a Julia Pkg rendszerén keresztül egyszerűen beszerezhető. Jelenleg a fordító által támogatott rendszerek az x86-64 Windows, x86-64 Linux, és az ARM64 Linux. A Julia verziókból az 1.11 és 1.12 kiadásokat támogatja.
+
+A generált JLL ahhoz elég, hogy a Julia \texttt{ccall} rendszerén keresztül kommunikálni lehessen a könyvtárral. Készült az automatikus JLL mellé egy magas szintű Julia csomag is (ShaderTranspiler.jl), amely pár általános Julia függvény mögé rejti a könyvtárral való interakciót. Ennek a csomagnak függősége az JLL, így a végfelhasználó rendszerére, a fentiekhez hasonlóan, az azzal kompatibilis könyvtár fájl kerül letöltésre.
+A Juliagebra-ba történő integráció során is ez a csomag lett alkalmazva a fordító meghívásának, és a generált kód kiolvasásának elvégzésére.
+
+A \ref{fig:distro}. ábra bemutatja az itt leírt lánc működését. Jól látható, hogy a végfelhasználónak egyáltalán nem kell a fordító belső felépítésével, vagy a könyvtár megfelelő verziójának beszerzésével foglalkoznia.
+
+\begin{figure}[H]
+\[\begin{tikzcd}[column sep=tiny]
+	& \begin{array}{c} \textit{ARM64, Linux} \\ \textit{Julia 1.11} \\  \text{könyvtár bináris} \\ \text{állománya} \end{array} & {\text{$\cdots$}} & \begin{array}{c} \textit{x86-64, Windows} \\ \textit{Julia 1.12} \\ \text{könyvtár bináris} \\ \text{állománya} \end{array} \\
+	\\
+	\begin{array}{c} \text{C++} \\ \text{könyvtár} \end{array} && \begin{array}{c} \text{JLL}\\\text{csomag} \end{array} \\
+	\\
+	&& \begin{array}{c} \text{ShaderTranspiler.jl} \end{array} \\
+	\\
+	& {\text{Végfelhasználó}} && \begin{array}{c} \text{Fordítóra épülő} \\ \text{Julia csomag} \\ \text{(pl. Juliagebra)} \end{array}
+	\arrow["{\text{BinaryBuilder}}", from=3-1, to=3-3]
+	\arrow[dashed, no head, from=3-3, to=1-2]
+	\arrow[dashed, no head, from=3-3, to=1-3]
+	\arrow[dashed, no head, from=3-3, to=1-4]
+	\arrow["{\text{csomagfüggőség}}"{description}, from=3-3, to=5-3]
+	\arrow["{\textit{közvetlen felhasználás}}"{description}, from=5-3, to=7-2]
+	\arrow["{\text{csomagfüggőség}}"{description}, from=5-3, to=7-4]
+	\arrow["{\textit{közvetett felhasználás}}", from=7-4, to=7-2]
+\end{tikzcd}\]
+    \caption[A fordító disztribúciójának folyamata]{A végfelhasználó elől teljesen elrejtésre kerül a fordító belső felépítése, akár közvetlenül használja fel, akár egy másik csomagon keresztül.}
+    \label{fig:distro}
+\end{figure}
+
+\section{A fordító könyvtár alapjai}
+\label{sec:lib-basics}
+
+Ebben a szekcióban bemutatásra kerül a fordítóprogram kódfeldolgozásának menete, illetve azok az általános osztályok, melyekre utána a fordító összes lépése épít. A fordítási folyamat lépéseinek részletei a \ref{sec:transpiler-steps}. fejezetben kerül kifejtésre.
+
+\subsection{A fordítási folyamat áttekintése}
+
+A fordítási folyamat kiindulópontja a Julia-ból lekérhető AST. Ez olyan, a Julia GC által kezelt memóriaterület, mely a nyelv \texttt{Expr} típusán keresztül írja le egy kifejezés felépítését. A fordító első lépése, hogy ebből a formátumból alkot egy saját modellt, ami egyrészt már a fordító által birtokolt memóriaterületen él, másrészt kedvezőbb struktúrát nyújt a hatékony bejáráshoz. Ennek, az első lépésre feleslegesnek tűnhető lépésnek, a részletes indoklása a \ref{sec:julia-ast}. fejezetben olvasható. Az AST feldolgozása során a Julia C könyvtárban elérhető lekérdező függvényekre hagyatkozik, melyeken keresztül be tudja járni a Julia oldalon létrehozott memóriát.
+
+A következő lépés a szemantikus ellenőrzés, melynek algoritmusa a \ref{sec:sema-algo}. fejezetben került kifejtésre. Az ellenőrző, és az őt kiegészítő szimbólum rezolúciós lépés felváltva járják be a fát, felcímkézve közben a bemenetként kapott AST-t a megfelelő típusokkal és deklarációkkal, ellenőrízve közben a kód típushelyességét.
+
+Mivel a jövőben szeretnék a fordítóprogramban további célnyelvekre való fordítást is implementálni, a Julia kódot feldolgozó rész többnyire általánosan került megírásra. Elkerülhetetlen azonban, hogy a szemantikus ellenőrző információval rendelkezzen a célnyelv beépített globális változóiról, függvényeinek szignatúrájáról és a típuskonverziós szabályairól. Ezek számára a könyvtár egy absztrakt leíró osztályt biztosít, amin keresztül a szemantikus ellenőrző általános lekérdezéseket tud tenni, a célnyelv konkrét ismerete nélkül.
+
+A szemantikus ellenőrzés után a már típus- és kötésinformációkkal rendelkező fából a lowering-nek elnevezett lépés előállít egy Shader AST-t. Ez egy olyan struktúra, ami általánosan kívánja leírni a shader nyelvek funkcióit. Hasonló motivációval került bele a fordítási láncba, mint a célnyelv leíró. Új cél-, vagy akár forrásnyelvek hozzáadása esetén nem kell az egész folyamatot újraimplementálni, mivel a Shader AST egy pontban összeköti az összes forrás és célnyelv párosítást, elkerülve ezzel az N az M-hez hozzárendelések fenntarthatatlan növekedését.
+
+Végül a kódgenerálás lépésben a Shader AST-ből egyenesen GLSL kód (vagy később egyéb célnyelvekhez generált kód) készíthető, ez képezi egy fordítás végső kimenetét.
+
+A \ref{fig:transpile-process}. ábra összefoglalja a fordítási folyamatot, feltüntetve a lépések kimenetét, valamint az egymás között történő kommunikációt.
+
+\begin{figure}[H]
+\[\begin{tikzcd}[row sep=3.15em, column sep=large]
+	&& {\textbf{Bemenet}} && \\
+	\\
+	\begin{array}{c} \textbf{Julia} \\ \textbf{C könyvtár} \end{array} && \begin{array}{c} \textbf{Szintaktikai} \\ \textbf{feldolgozás} \end{array} \\
+	\\
+	\begin{array}{c} \textbf{Szimbólum} \\ \textbf{rezolúció} \end{array} && \begin{array}{c} \textbf{Szemantikus} \\ \textbf{ellenőrzés} \end{array} && \begin{array}{c} \textbf{Célnyelv} \\ \textbf{leíró} \end{array} \\
+	\\
+	&& {\textbf{Lowering}} \\
+	\\
+	&& {\textbf{Kódgenerálás}} \\
+	\\
+	&& {\textbf{Kimenet}}
+	\arrow["{\text{Expr}}"{description}, from=1-3, to=3-3,every label/.append style={font=\small}]
+	\arrow["\begin{array}{c} \text{AST információ} \end{array}"', shift right=3, curve={height=6pt}, dashed, from=3-1, to=3-3,every label/.append style={font=\footnotesize}]
+	\arrow["\begin{array}{c} \text{alacsony szintű} \\ \text{lekérdező hívások} \end{array}"', shift right=3, curve={height=6pt}, dashed, from=3-3, to=3-1,every label/.append style={font=\footnotesize}]
+	\arrow["\begin{array}{c} \text{Julia}\\ \text{AST} \end{array}"{description}, from=3-3, to=5-3,every label/.append style={font=\small}]
+	\arrow["\begin{array}{c} \text{hatókör kötéstáblája} \end{array}"', shift right=3, curve={height=6pt}, dashed, from=5-1, to=5-3,every label/.append style={font=\footnotesize}]
+	\arrow["\begin{array}{c} \text{hatókör részfája} \end{array}"', shift right=3, curve={height=6pt}, dashed, from=5-3, to=5-1,every label/.append style={font=\footnotesize}]
+	\arrow["\begin{array}{c} \text{X globális változó?} \\ \text {X beépített függvény?} \\ \text {T konvertálható S-be?} \end{array}", shift left=3, curve={height=-6pt}, dashed, from=5-3, to=5-5,every label/.append style={font=\footnotesize}]
+	\arrow["\begin{array}{c} \text{rezolvált} \\ \text{Julia AST} \end{array}"{description}, from=5-3, to=7-3,every label/.append style={font=\small}]
+	\arrow["\begin{array}{c} \text{igen + típusinformáció} \\ \text{/ nem} \end{array}", shift left=3, curve={height=-6pt}, dashed, from=5-5, to=5-3,every label/.append style={font=\footnotesize}]
+	\arrow["\begin{array}{c} \text{Shader} \\ \text{AST} \end{array}"{description}, from=7-3, to=9-3,every label/.append style={font=\small}]
+	\arrow["\begin{array}{c} \text{Célnyelv} \\ \text{kód} \end{array}"{description}, from=9-3, to=11-3,every label/.append style={font=\small}]
+\end{tikzcd}\]
+\caption[A fordítási folyamat áttekintése]{A fordítási folyamat lépései, illetve a közöttük történő kommunikáció és adatátadás}
+\label{fig:transpile-process}
+\end{figure}
+
+\subsection{Aréna-alapú allokáció}
+
+A kódfeldolgozás egy jelentős részét teszi ki a memória olvasása és írása. Miután felépült a kódot reprezentáló AST, a továbbiakban az egyes fordítási lépések ezt elemzik és egészítik ki új információval. Esetleg előállítanak belőle egy új AST alakot, ami ezután ugyanezt a szerepet tölti be.
+
+Fontos tehát a fordító sebességére nézve, hogy mennyi időt tölt egyrészt a memória lefoglalásával mikor új csúcsokat próbál létrehozni, akár a kezdeti AST felépítése során, akár később. Másrészt a bejárás során jelentős kihatással van a teljesítményre, hogy a következő feldolgozandó csúcs lekérdezése a memóriából mennyi időt vesz igénybe.
+
+A régió alapú memóriakezelés, azaz aréna allokátorok használata mindkettő aspektusra egy megfelelő optimalizációs lehetőséget nyújt. Arénák használata során ahelyett, hogy minden objektum létrehozása során egyszerűen a \texttt{new} kulcsszón keresztül új, egyetlen csúcsra elegendő memóriát igényelne a fordító, előre lefoglal inkább egy nagy memóriaterületet, amelyre utána magának kioszthatja az objektumok által igényelt memóriát. A C++ nyújt is egyszerű lehetőséget korábban lefoglalt memóriába való objektum inicializálásra (a placement \texttt{new} operátoron keresztül), ami jelentősen megkönnyíti az aréna allokátor és az objektum orientált tervezés összeegyeztetését. Ezt tovább segíti, hogy type trait-ek segítségével ellenőrizhető, hogy szükséges-e egy arénában létrehozott objektum destruktorát meghívni (tehát nem teljesül rá a \texttt{std::is\_trivially\_destructible} trait). Ezek az objektumok külön gyűjthetőek egy listába, és az aréna memóriájának felszabadítása előtt biztosítani lehet ezek meghívását, ezzel is ügyelve a memóriaszivárgás megelőzésére.
+
+Az arénák jelentősen csökkentik az objektumonkénti memóriaigénylés idejét, mivel az aréna felelőssége, hogy kiossza a memóriát. Ez történhet például egy \textit{léptetéses mutatón (bump pointer)} keresztül. Ez kezdetben az előre lefoglalt memóriablokk elejére mutat, majd minden allokáció után léptetésre kerül a frissen lefoglalt memóriamennyiséggel, így a következő szabad bájtra fog mutatni. Amikor új allokációra van szükség, elég a mutatónál kezdődő memóriaterületből visszaadni a megfelelő mennyiségűt, figyelembe véve a foglaláshoz tartozó alignment-et, illetve az előre lefoglalt memóriaterület korlátait. Ez nagyságrendileg gyorsabb, mint például egy \texttt{malloc} hívás, amely során a háttérben szükséges frissíteni, és ellenőrizni ennél sokkal komplexebb adatstruktúrákat.
+
+A memóriaolvasást is segítheti a megfelelő felhasználás mellett. Az aréna allokátor előnye az objektumonkénti \texttt{new}-hoz képest, hogy garantálja a folytonos memóriafoglalást (a padding-től eltekintve). Tehát ha két objektum memóriaterülete egymás után kerül lefoglalásra, akkor ezek egymás mellett fognak elhelyezkedni a memóriába. Így ha ugyanebben a sorrendben kerülnek olvasásra is, akkor az a memória szempontjából tökéletesen szekvenciális, ami a CPU gyorsítótáraknak a legkedvezőbb minta.
+
+Továbbá, az aréna lehetővé teszi azt is, hogy a csúcsok a gyerekeikre (okos) mutatók helyett a lefoglalt memóriatömb kezdetétől való távolságukkal hivatkozzanak. Így 64-bites rendszereken is lehetséges 32 biten eltárolni egy másik csúcsra való hivatkozást, amiből egyszerű mutató aritmetikával visszafejthető a csúcs memóriacíme. A típusok is hasonló memóriafoglaló logikát alkalmaznak (ld. \ref{sec:type-system}), ezek azonban 16 biten tárolják az azonosítójukat. Ezek a lépések csökkentik az AST csúcsok memóriaigényét, aminek köszönhetően nagyobb részfák férnek el a processzor gyorsítótárában (vagy egy cache line-on belül).
+
+A fordítóban használt aréna implementáció a fent bemutatott léptetéses mutatót használja a memória kiosztásához. Ezen felül ahelyett, hogy csak egyszer foglalna le memóriát, képes foglalni újabb blokkokat, ha kifogy a helyből. A korábbiak nem kerülnek átmásolásra, vagy felszabadításra, hogy a kiosztott azonosítók ne kerüljenek érvénytelen állapotba az aréna élettartamának végéig. Ezen blokkok határán persze megtörik a memóriafolytonosság, azonban ez egyetlen nagyobb ugrást jelent blokkonként, amikből megfelelő kezdeti méretek mellett egyetlen is elég lesz az arénának az egész fordítás idejére. Továbbá, az implementált aréna egy \texttt{template} paraméteren keresztül engedi különböző típusok használatát indexeléshez, ezért tudja a csúcsokat 32 bites, míg a típusokat 16 bites \texttt{unsigned int}-el azonosítani, figyelve közben az indexek esetleges túlcsordulására is.
+
+\subsubsection{A \texttt{dynamic\_cast} gyorsítása}
+
+A fordítónak gyakran kell az AST csúcsokról, egy szülőosztály típusával rendelkező mutatóból ellenőriznie, hogy az egy konkrét gyerekosztályra mutat-e. Például egy \texttt{Decl*} esetén szükséges lehet megnézni, hogy az egy változó deklaráció-e, és ekkor máshogy kell kezelni az adott csúcs feldolgozását.
+
+C++-ban erre a \texttt{dynamic\_cast}-on keresztül van lehetőség, amely egyezés esetén a gyerekosztályra konvertálja a mutatót, különben pedig \texttt{nullptr}-et ad vissza. Ez sokszor egy megfelelő opció, azonban mivel egy általános problémát kell megoldania (tetszőleges felépítésű öröklődési láncon belüli átjárás biztosítása), ezért itt is tehető optimalizáció.
+
+Többféle módszer létezik a típusinformációk hatékony tárolására, az egyik az LLVM által használt \texttt{dyn\_cast} rendszer \cite{LlvmRtti}. Ennek lényege, hogy az öröklődési lánchoz létrehoznak egy \texttt{enum}-ot, melyben minden gyerekosztály egy egyedi azonosítóval rendelkezik. Ez utána eltárolható az ősosztályon, majd amikor futási időben meg kell vizsgálni, hogy az adott mutató egy konkrét gyerekosztályra mutat-e, ez egyetlen \texttt{enum} összehasonlításával megtehető. Az összehasonlítás köré utána könnyen készíthető \texttt{template}-ek segítségével egy segédfüggvény, amely egyezés esetén a gyerekosztályra \texttt{static\_cast}-olt mutatót adja vissza, eltérés esetén pedig \texttt{nullptr}-t. Amíg a rendszer jól kerül implementálásra, és egyezés esetén valóban az adott gyerekosztály egy objektumára mutat a memóriacím, addig ennek a \texttt{static\_cast}-nak a helyességét a szabvány garantálja.
+
+A fordító különböző AST osztályai mind ehhez hasonlóan definiálnak X-makrók és \texttt{.def} fájlok segítségével egy \texttt{enum}-ot, amely segítségével elkódolják az identitásukat. Erre jelenleg egy 8 bites \texttt{enum} elég.
+
+\subsection{Típusrendszer}
+\label{sec:type-system}
+
+\section{A fordítás lépései}
+\label{sec:transpiler-steps}
+
+\subsection{Szintaktikai feldolgozás és a Julia AST}
+\label{sec:julia-ast}
+
+A Julia nyelv egyik legrugalmasabb rendszere a metaprogramozásra nyújtott felülete. Makrókon keresztül olyan függvényeket enged definiálni, amelyek egy kódrészletet az AST szintjén vizsgálhatnak, vagy akár át is alakíthatják azt mielőtt fordításra kerül. Ez lehetővé teszi, hogy a shader fordítóhoz ne kelljen saját lexikális és szintaktikai elemzőt implementálni, mivel építkezhet a Julia által generált AST-re.
+
+Julia-ban a felszín szintű AST eltárolása néhány, a nyelv által nyújtott beépített típuson keresztül történik. Ezek közül a legalapvetőbbek az \texttt{Expr}, a \texttt{Symbol} és azon primitív típusok, amelyekhez a nyelv nyújt literálokat (például \texttt{Int64}, \texttt{Float32}, \texttt{String}, stb.). Az utóbbi kategória csupán a megfelelő literálok értékeinek leírására szolgál az AST-ben. A \texttt{Symbol} típus hivatkozásokat tárol, azaz tulajdonképpen azonosítókat, amik később a futtatási környezetben mutathatnak változókra, függvényekre, stb. A szimbólum literálok kettőspont prefixummal ellátott szövegek (például \texttt{:x} vagy \texttt{:sin}). Szükséges lehet a szimbólumot zárójellel is bekeríteni, ha különben szintaktikai többértelműséghez vezetnének (például \texttt{:(:)}, \texttt{:(::)}, vagy \texttt{:(=)}). Végül, az ezeket összekötő elemek a kifejezések, azaz az \texttt{Expr} típus objektumai. Ezek rendelkeznek egy \texttt{head} szimbólummal, ami meghatározza a fajtájukat, valamint egy \texttt{args} listával, ami a kifejezés gyerekcsúcsait tartalmazza. A \ref{fig:julia-ast-demo}. ábra bemutatja az \texttt{x = 2 * my\_array[i]} értékadáshoz tartozó AST-t.
+
+\begin{figure}[H]
+\centering
+
+\begin{tikzpicture}[
+  level distance=2.5cm,
+  sibling distance=3.5cm,
+  every node/.style={draw, rectangle, rounded corners, align=center},
+  edge label/.style={draw=none, fill=white, inner sep=1pt}
+]
+    \node {\textit{Expr}\\head: \texttt{:(=)}}
+    child {
+        node {\textit{Symbol} (\texttt{:x})}
+        edge from parent node[edge label] {args[1]}
+    }
+    child {
+        node {\textit{Expr}\\head: \texttt{:call}}
+        child {
+            node {\textit{Symbol} (\texttt{:*})}
+            edge from parent node[edge label] {args[1]}
+        }
+        child {
+            node {\textit{Int64} ($2$)}
+            edge from parent node[edge label] {args[2]}
+        }
+        child {
+            node {\textit{Expr}\\head: \texttt{ref}}
+            child {
+                node {\textit{Symbol} (\texttt{:my\_array})}
+                edge from parent node[edge label] {args[1]}
+            }
+            child {
+                node {\textit{Symbol} (\texttt{:i})}
+                edge from parent node[edge label] {args[2]}
+            }
+            edge from parent node[edge label] {args[3]}
+        }
+        edge from parent node[edge label] {args[2]}
+    };
+\end{tikzpicture}
+
+\caption{Az \texttt{x = 2 * my\_array[i]} kifejezés AST-je Julia-ban}
+\label{fig:julia-ast-demo}
+\end{figure}
+
+\subsubsection{Problémák a Julia AST-vel}
+
+A \ref{fig:julia-ast-demo}. ábra jól bemutatja a Julia AST formátum előnyeit és hátrányait is. Egyrészt egy egyszerű, könnyen átlátható felületet biztosít metaprogramozáshoz és egyéb makró felhasználási módszerekhez. Nem kell hosszasan tanulni hozzá a fastruktúrát, némi próbálgatás során könnyen felderíthető hogyan épül fel egy-egy kifejezéstípus. Azonban az AST felépítése kevés dolgot határoz meg az adott csúcs típusán keresztül, a leveleken kívül minden egy \texttt{Expr}.\footnote{A fa gyakorlatilag tartalmazhat még \texttt{QuoteNode} és \texttt{GlobalRef} típusokat is, ám ezek az egyszerűség kedvéért szintén tekinthetőek levélcsúcsnak.} Így egy \texttt{Expr} feldolgozása során muszáj a \texttt{head} értékére hagyatkozni, azonban ez sokszor nem határozza meg egyértelműen a kifejezés típusát. Ilyenkor szükséges lehet egyszerű esetben a gyerekek számát is figyelembe venni, de szükséges lehet akár azok típusát, esetleg \texttt{head} mezőjét is felderíteni. Ez könnyen meg tudja törni a fordítók által gyakran használt rekurzív fabejárási módszerek eleganciáját feldolgozás során.
+
+A \ref{fig:if-ast}. ábra bemutatja, hogy például egy \texttt{:if} címkével rendelkező kifejezés esetén a gyerekek bejárása nélkül nem megállapítható, hogy az egy \texttt{if} elágazás, vagy egy ternáris operátor alkalmazása. Ez Julia-ban szemantikailag nem jelent különbséget, mivel a nyelv (majdnem) minden nyelvi konstrukciót egy kifejezésként kezel, tehát az \texttt{if} elágazás is visszaad egy értéket (és emellett sok nyelvvel szemben nem nyit új hatókört). Azonban GLSL-re fordítás során egy sima ternáris operátor alkalmazás többnyire triviálisan fordítható, viszont egy \texttt{if} elágazásnál vagy hibát kell dobnia a fordítónak, vagy extra kódot kell generálnia, hogy megőrizze az eredeti kód szemantikáját.\footnote{Jelenleg az egyszerűség kedvéért a korábbit teszi a fordító.}
+
+\begin{figure}[H]
+\centering
+
+\begin{subfigure}{0.25\textwidth}
+\centering
+\begin{minted}[fontsize=\small]{julia}
+if a
+    b
+else
+    c
+end
+
+# AST-szinten
+# ekvivalens az
+# alábbival:
+
+a ? begin b end
+  : begin c end
+\end{minted}
+\caption{Egy egyszerű \texttt{if} elágazás Julia-ban}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.7\textwidth}
+\centering
+\begin{tikzpicture}[
+  level distance=2.5cm,
+  sibling distance=3.5cm,
+  every node/.style={draw, rectangle, rounded corners, align=center},
+  edge label/.style={draw=none, fill=white, inner sep=1pt}
+]
+    \node {\textit{Expr}\\head: \texttt{:if}}
+    child {
+        node {\textit{Symbol} (\texttt{:a})}
+        edge from parent node[edge label] {args[1]}
+    }
+    child {
+        node {\textit{Expr}\\head: \texttt{:block}}
+        child {
+            node {\textit{Symbol} (\texttt{:b})}
+            edge from parent node[edge label] {args[1]}
+        }
+        edge from parent node[edge label] {args[2]}
+    }
+    child {
+        node {\textit{Expr}\\head: \texttt{:block}}
+        child {
+            node {\textit{Symbol} (\texttt{:c})}
+            edge from parent node[edge label] {args[1]}
+        }
+        edge from parent node[edge label] {args[3]}
+    }
+    ;
+\end{tikzpicture}
+
+\caption{Az \texttt{if} elágazás AST-je}
+\end{subfigure}
+
+\vspace{0.5cm}
+
+\begin{subfigure}{0.25\textwidth}
+\centering
+\begin{minted}[fontsize=\small]{julia}
+a ? b : c
+\end{minted}
+\caption{Egy egyszerű ternáris operátor hívás Julia-ban}
+\end{subfigure}
+\hfill
+\begin{subfigure}{0.7\textwidth}
+\centering
+\begin{tikzpicture}[
+  level distance=2.5cm,
+  sibling distance=3.5cm,
+  every node/.style={draw, rectangle, rounded corners, align=center},
+  edge label/.style={draw=none, fill=white, inner sep=1pt}
+]
+    \node {\textit{Expr}\\head: \texttt{:if}}
+    child {
+        node {\textit{Symbol} (\texttt{:a})}
+        edge from parent node[edge label] {args[1]}
+    }
+    child {
+        node {\textit{Symbol} (\texttt{:b})}
+        edge from parent node[edge label] {args[2]}
+    }
+    child {
+        node {\textit{Symbol} (\texttt{:c})}
+        edge from parent node[edge label] {args[3]}
+    }
+    ;
+\end{tikzpicture}
+
+\caption{A ternáris operátor alkalmazás AST-je}
+\end{subfigure}
+
+\caption{Két hasonló AST-vel rendelkező kifejezés}
+\label{fig:if-ast}
+\end{figure}
+
+Az ilyen, több esetet egy címke alá rendelő esetek kezelése egyrészt hamar nehezen átláthatóvá tudja tenni a feldolgozó kódot, illetve csökkentheti a fordító sebességét is, ha minden fordítási fázis során csúcsonkénti összetett vizsgálatokat kell futtatni, hogy kiderüljön annak pontos fajtája. Könnyen vezethet egyszerű elírásokból következő, azonban nehezen megtalálható hibákhoz is, mivel egy-egy nyelvi konstrukció akár több, egymásra is épülő, a típusok által nem garantált, csupán feltételezett invariáns mögé kerülhet.\footnote{Például egy \texttt{:call} címkével rendelkező \texttt{Expr} legtöbbször egy függvényhívást reprezentál, viszont bizonyos AST pozíciókban függvénydefinícióként is kellhet értelmezni.}
+
+Ezért a shader fordító által használt C++ oldali AST egy ennél explicitebb fastruktúrát használ. Az ősosztály, amelyből a különböző csúcsok származnak szintén az \texttt{Expr} névvel rendelkezik, azonban itt ez absztrakt osztályként jelenik meg, azaz csupán közös tulajdonságait csoportosítja a csúcsoknak, közvetlenül nem fordul elő az AST-ben. Eltárolja egy adott csúcs típusát (azaz az általa reprezentált Julia kifejezés típusát), a kódbeli előfordulás helyét (fájlnév és sorszám), valamint a kifejezés fajtáját. A \ref{fig:jl-ast-example}. ábra bemutatja hogyan néz ki a \ref{fig:julia-ast-demo} ábrán látható Julia AST átalakítva a saját AST struktúrámra. Az ábrán minden csúcs implicit módon tartalmaz továbbá egy kódbeli pozíciót, illetve egy típust, ami ebben a kezdeti állapotban egy null-értéket vesz fel.
+
+\begin{figure}[H]
+    \centering
+    
+    \begin{tikzpicture}[
+      level distance=2cm,
+      sibling distance=3.4cm,
+      every node/.style={draw, rectangle, rounded corners, align=center},
+      edge label/.style={draw=none, fill=white, inner sep=1pt}
+    ]
+    \node {\textit{Assignment}}
+    child[sibling distance=6.3cm] {
+        node {\textit{DeclRefExpr}}
+        child[sibling distance=3.4cm] {
+            node {\textit{SymbolLiteral}\\value: \texttt{x}}
+            edge from parent node[edge label] {decl}
+        }
+        edge from parent node[edge label] {target}
+    }
+    child[sibling distance=6.3cm] {
+        node {\textit{FunctionCall}}
+        child[sibling distance=3.2cm] {
+            node {\textit{DeclRefExpr}}
+            child {
+                node {\textit{SymbolLiteral}\\value: \texttt{*}}
+                edge from parent node[edge label] {decl}
+            }
+            edge from parent node[edge label] {target\_fn}
+        }
+        child[sibling distance=3.2cm] {
+            node {\textit{Int64Literal}\\value: \texttt{2}}
+            edge from parent node[edge label] {args[0]}
+        }
+        child[sibling distance=3.75cm] {
+            node {\textit{IndexerExpr}}
+            child {
+                node {\textit{DeclRefExpr}}
+                child {
+                    node {\textit{SymbolLiteral}\\value: \texttt{my\_array}}
+                    edge from parent node[edge label] {decl}
+                }
+                edge from parent node[edge label] {target}
+            }
+            child {
+                node {\textit{DeclRefExpr}}
+                child {
+                    node {\textit{SymbolLiteral}\\value: \texttt{i}}
+                    edge from parent node[edge label] {decl}
+                }
+                edge from parent node[edge label] {indexers[0]}
+            }
+            edge from parent node[edge label] {args[1]}
+        }
+        edge from parent node[edge label] {value}
+    }
+    ;
+    \end{tikzpicture}
+    
+    \caption{Az \texttt{x = 2 * my\_array[i]} kód eltárolása a saját formátumomban}
+    \label{fig:jl-ast-example}
+\end{figure}
+
+Ez az eltárolás sokkal bőbeszédűbb, egyrészt mivel minden nyelvi elem saját csúcstípussal rendelkezik, másrészt mivel ezen típusok nem egy általános listában tárolják a gyerekeiket, hanem azok ``címkézve'' érhetőek el. Gyerekcsúcsok listája csakis olyan helyen kerül alkalmazásra, ahol tényleg szükség van rá (például függvényhívás argumentumai, indexer kifejezések). Továbbá itt a \texttt{FunctionCall} egy \texttt{:call} címkéjű \texttt{Expr}-el szemben már garanciát nyújt, hogy az a csúcs egy függvényhívást reprezentál, nem egy függvénydefiníciót.
+
+A saját AST további előnye, hogy központosítja a C++ fordító és a libjulia közötti interakciót. Miután a fordítás első lépéseként megtörtént ez az átalakítás, a továbbiakban csak egy-két ``szélsőséges'' esetben szükséges a fordítónak lekérdeznie bármit is a Julia futási környezettől (ilyen például az ismeretlen függvényhívások visszatérési típusának megállapítása). Egyrészről így, ha bármilyen változás történik a Julia AST felépítésében Julia verzióváltás során, egy helyen kell csupán a fordítóban módosítást hozni. Másrészt, az ismételt Julia-ra várakozás a legköltségesebb művelet az egész fordítás során, ami így egyszerre történik a fordítás legelején.
+
+\subsubsection{Indoklás a Julia IR használatának elkerülésére}
+
+% https://docs.julialang.org/en/v1/devdocs/eval/
+
+Fontos kérdés, hogy a fordítás fázisok során használt különböző modellek (és azok variánsai) közül melyik nyújt megfelelő kiindulópontot a shader-re történő fordításához. Ehhez először szükséges egy rövid áttekintés a Julia fordítási folyamatáról.
+
+Julia-ban a kód fordítása során a fent bemutatott, magas szintű AST-ből először több lépésben előáll egy static single assignment (SSA) alakú, típusinformációval rendelkező köztes reprezentáció (intermediate representation, IR). Ennek generálása egy komplex folyamat, ami során elsőként az AST-nek az IR által felismert kifejezés-, és utasítástípusok készletére redukált alakjára fordítása történik. Ezután a típuskikövetkeztetés során megjelennek benne a kifejezések típusai is, ami során a Julia felhasználhatja a jelenlegi futtatási környezetet globális változók, függvény szignatúrák, és egyéb külső típusok lekérésére. Végül a fordító bevezeti az SSA-alakot, azaz az értékadások bal oldalát egyedi változókká alakítja új köztes szimbólumok bevezetésével, illetve $\phi$-függvények alkalmazásával a kódbeli elágazások kihatásainak egyesítésére. Az SSA-alak további optimalizációkat tesz lehetővé, illetve egyszerűsíti a kód LLVM IR-re fordítását, ami szintén SSA-alakú. Ezután az LLVM saját optimalizációkat is végez, és végül futtatható gépi kódot generál.
+
+Lehetséges bizonyos köztes lépések eredményét lekérdezni, és akár ezeket is lehet közvetlenül Julia-n belül vizsgálni, feldolgozni.\footnote{Bár a makrókon keresztül történő Julia-n belüli metaprogramozás kötelezően a kezdeti AST szintjén kell történjen.} Kifejezetten előnyt is nyújtana például a típusok jelenléte a modellben, azonban a shader fordító mégis az AST alakot használja kiindulópontnak. A köztes fázisok során hamar el tud veszni az eredeti kód formája a Julia AST és IR modelljei közötti eltéréseknek köszönhetően. Ez egyrészt nehezebbé teszi a fordító által generált kód ellenőrzését és a hibakeresést, mert olyan szemantikai különbségekhez vezet a forráskód és a generált shader között, amik a Julia fordító implementációs részleteinek hatására kerülnek elő. Továbbá az IR alakból kiindulás esetlegesen vezethet később elmulasztott optimalizációs lépésekhez a GLSL fordító által. A GPU-k az architektúrájukból adódóan sok sajátos optimalizációs lehetőséggel rendelkeznek, például matematikai műveletek, és a párhuzamos kódfuttatás területén. Ha a generált GLSL kódban megjelennek olyan sajátosságok, amik attól függnek, hogy a Julia fordító éppen hogyan redukál bizonyos ``syntactic sugar'' nyelvi elemeket, vagy milyen CPU-orientált optimalizációkat alkalmaz, akkor az közvetetten később nehezítheti a GLSL fordító számára a gyorsítási lehetőségek felismerését. Végül, míg az AST modellnek (többnyire) garantált a Julia verziók közötti stabilitása, mivel a makró, és az egész metaprogramozási rendszer erre épül, addig az alacsonyabb szintű reprezentációkról ez nem feltétlen mondható el. Ezek, bár publikusan elérhetőek, sokkal nagyobb függést jelentenek az adott Julia verzióra nézve, mint az az AST-ről elmondható.
+
+A fentiek következtében a shader fordító a magas szintű AST alakot használja a fordítás kiindulási egységének. Ez bár a fenti problémáktól megóvja az implementációt, olyan új feladatokat von maga után, mint például a saját típuskikövetkeztető algoritmus implementálása. Összességében nézve azonban úgy gondoltam, hogy megéri az extra munkát a fordító minél átfogóbb önállósága, és a Julia verziók közötti stabilitása.
+
+\subsection{Szemantikus elemzés}
+
+Mivel a szemantikus elemzésnek inkább a használt algoritmusai érdekesek, mint azok tényleges implementációja, ez a lépés a \ref{sec:sema-algo}. fejezetben került részletezésre.  
+
+\subsection{Shader AST}
+
+
+
+\subsection{Kódgenerálás}
+
+\section{Tesztelés}
+
+\subsection{Fehér doboz tesztek}
+
+A C++ könyvtár egységtesztelésre a Catch2 keretrendszert használja. \cite{Catch2}
+
+Ezek a tesztek képezik a fordító fehér doboz tesztjeit. A fordító alapegységeinek működését hivatottak ellenőrizni, melyek működésére az összes fordítási lépés hagyatkozik.
+
+A tesztek írása során ellenőrzésre került a működés, a hibák kezelése és az invariánsok fenntartása.
+
+A következő osztályok rendelkeznek egységtesztekkel:
+
+\begin{itemize}
+    \item \texttt{BumpArena}
+    \item \texttt{TypeDescriptor}
+    \item \texttt{TypePool}
+    \item \texttt{SymbolPool}
+    \item \texttt{ASTCtx}
+    \item \texttt{ASTVisitor}
+\end{itemize}
+
+A \texttt{BumpArena} és a pool osztályok tesztelése során a fő szempont a memóriakezelés ellenőrzése volt, mivel a fordító memóriahasználatának nagy része ezeken az osztályokon keresztül történik.
+
+\subsection{ShaderTranspiler.jl tesztek}
+
+A C++ könyvtárhoz Julia-oldalú hozzáférést nyújtó csomag saját tesztekkel rendelkezik az általa nyújtott végpontokra nézve. Ezek nem a fordítót magát hívatottak tesztelni, hanem a csomag API-ját.
+
+A tesztek lefedik az összes végpontot, illetve azok különböző paraméterezéseit.
+
+\subsection{ShaderSandbox.jl}
+
+A fordító fekete dobozos teszteléséhez egy külön program készült, ez a ShaderSandbox.jl. Ez egy, a Shadertoy-hoz\footnote{\url{https://shadertoy.com}} hasonló sandbox környezet, ahol OpenGL fragment shadereket lehet futtatni.
+
+A projektbe integrálva van a fordító a ShaderTranspiler.jl csomagon keresztül. A \textit{Julia Transpiler} fülön a szövegdobozba másolása utána egy gombnyomásra lehet Julia-ban írt shader-eket lefordítani és futtatni a fordítón keresztül.
+
+A fekete doboz tesztelés erre a folyamatra hagyatkozik. A projekt \texttt{examples} mappája 4 különböző komplexitású shader kódot tartalmaz. Ezekből az egyik egy egyszerű statikus piros színt megjelenítő shader. A többi Íñigo Quílez Shadertoy-on elérhető GLSL shadereiből került átfordításra Julia-ba.\footnote{\url{https://iquilezles.org/articles/juliasets3d/}}\footnote{\url{https://iquilezles.org/articles/distfunctions2d/}}
+
+A programmal könnyen tesztelhető a fordító módosítások után, mivel a shaderek tartalmaznak rengeteg különböző nyelvi konstrukciót. Továbbá, mivel a shaderek kimenete érzékeny kisebb hibákra is, így apró félrefordítások a könyvtár részéről is feltűnő eltérésekhez vezetnek a megjelenített színtérben.
+
+\subsection{Statikus analízis}
+
+A fordító fejlesztése során a kód ellenőrzésére a Clang-Tidy\footnote{\url{https://clang.llvm.org/extra/clang-tidy/}} statikus kódellenőrző került alkalmazásra. Több ponton segített a program korán elkapni nehezen észrevehető problémákat, például implicit int típuskonverzióról.

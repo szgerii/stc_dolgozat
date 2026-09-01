@@ -1,0 +1,25 @@
+\chapter{Összegzés}
+\label{ch:sum}
+
+\section{Eredmények}
+
+A dolgozat fő célkitűzése egy olyan fordítóprogram implementálása volt, amely a Julia nyelv egy korlátozott, főleg matematikai leírásra fókuszáló részhalmazából hatékonyan képes GLSL shader kódot generálni.
+További célkitűzés volt ennek alkalmazása a Juliagebra könyvtárban a parametrikus geometriák tesszellációjának automatikus gyorsítására a GPU párhuzamos architektúráját kihasználva.
+
+A dolgozat elért eredményei a következők:
+\begin{description}
+    \item[C++ fordítókönyvtár] Implementálásra került egy hatékony és moduláris fordítókönyvtár
+    \item[Julia disztribúció] A ShaderTranspiler.jl csomagon keresztül egy kényelemes, könnyen használható Julia felület érhető el a fordító futtatásához.
+    \item[GPU-oldali tesszelláció] A fordítót felhasználva sikerült Juliagebra-ba elérhetővé tenni az automatikus GPU-oldali tesszelláció lehetőségét
+    \item[Automatikus függőségek felismerése] A makró alapú konstruktorok bevezetésével egy olyan új Juliagebra API került implementálásra, mely lehetővé teszi a felhasználó által definiált geometriák közötti automatikus függőség felismerést.
+\end{description}
+
+\section{Továbbfejlesztési lehetőségek}
+
+A jelenlegi implementáció továbbfejleszthető többféleképpen is. Az alábbiakban néhány látványosabb lehetőséget sorolok fel.
+
+\begin{description}
+    \item[A támogatott nyelv bővítése] A Julia nyelv támogatott részhalmazának bővítése növelné a GPU oldali tesszellációra alkalmas parametrikus függvények lehetőségeit.
+    \item[Új célnyelvek] GLSL mellett a fordító nyújthatna lehetőséget egyéb shader nyelvekre való fordításra is, mint például az MSL (Metal Shading Language), vagy a HLSL (High-Level Shading Language)
+    \item[Dinamikus típusozás részleges támogatás] Bizonyos dinamikus típusozású kódrészleteket statikus analízis segítségével át lehetne fordítani teljesen statikus típusozású shader kódra, ezzel növelve a felhasználó lehetőségeit GPU tesszelláció során is. 
+\end{description}
