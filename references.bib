@@ -1,27 +1,3 @@
-@misc{JuliaGPUHiLvl,
-      title={High-level GPU programming in Julia}, 
-      author={Tim Besard and Pieter Verstraete and Bjorn De Sutter},
-      year={2016},
-      eprint={1604.03410},
-      archivePrefix={arXiv},
-      primaryClass={cs.DC},
-      url={https://arxiv.org/abs/1604.03410}, 
-}
-
-@article{JuliaGPUEffExtProg,
-   title={Effective Extensible Programming: Unleashing Julia on GPUs},
-   volume={30},
-   ISSN={2161-9883},
-   url={http://dx.doi.org/10.1109/TPDS.2018.2872064},
-   DOI={10.1109/tpds.2018.2872064},
-   number={4},
-   journal={IEEE Transactions on Parallel and Distributed Systems},
-   publisher={Institute of Electrical and Electronics Engineers (IEEE)},
-   author={Besard, Tim and Foket, Christophe and De Sutter, Bjorn},
-   year={2019},
-   month=apr, pages={827–841}
-}
-
 @article{DunfieldBidirTyping,
 author = {Dunfield, Jana and Krishnaswami, Neel},
 title = {Bidirectional Typing},
@@ -36,7 +12,7 @@ url = {https://doi.org/10.1145/3450952},
 doi = {10.1145/3450952},
 abstract = {Bidirectional typing combines two modes of typing: type checking, which checks that a program satisfies a known type, and type synthesis, which determines a type from the program. Using checking enables bidirectional typing to support features for which inference is undecidable; using synthesis enables bidirectional typing to avoid the large annotation burden of explicitly typed languages. In addition, bidirectional typing improves error locality. We highlight the design principles that underlie bidirectional type systems, survey the development of bidirectional typing from the prehistoric period before Pierce and Turner’s local type inference to the present day, and provide guidance for future investigations.},
 journal = {ACM Comput. Surv.},
-month = may,
+month = {5},
 articleno = {98},
 numpages = {38},
 keywords = {type inference, Type checking}
@@ -62,21 +38,21 @@ numpages = {44},
 keywords = {type inference, subtyping, polymorphism}
 }
 
-@online{Juliagebra,
-  title   = {{Juliagebra}},
-  key     = {Juliagebra},
-  url     = {https://github.com/Csabix/Juliagebra},
-  urldate = {2026-03-22}, 
+@software{GeometryGraph,
+  title   = {{GeometryGraph}},
+  key     = {GeometryGraph},
+  url     = {https://github.com/ELTE-IK-CG/GeometryGraph.jl},
+  urldate = {2026-11-28}, 
 }
 
-@online{JuliaGLM,
-  title   = {{JuliaGLM}},
-  key     = {JuliaGLM},
-  url     = {https://github.com/Csabix/JuliaGLM},
-  urldate = {2026-04-30}, 
+@software{GLUtils,
+  title   = {{GLUtils}},
+  key     = {GLUtils},
+  url     = {https://github.com/ELTE-IK-CG/GLUtils},
+  urldate = {2026-11-28}, 
 }
 
-@online{GLSLTranspiler,
+@software{GLSLTranspiler,
   title   = {{GLSLTranspiler.jl}},
   key     = {GLSLTranspiler},
   url     = {https://github.com/szgerii/GLSLTranspiler.jl},
@@ -118,7 +94,7 @@ keywords = {type inference, subtyping, polymorphism}
     urldate={2026-05-01}
 }
 
-@online{Catch2,
+@software{Catch2,
     title={{Catch2}},
     key={Catch2},
     url={https://github.com/catchorg/Catch2},
@@ -132,11 +108,19 @@ keywords = {type inference, subtyping, polymorphism}
     urldate={2026-09-02}
 }
 
+@software{SPIRVjl,
+    title={{SPIRV.jl}},
+    key={{SPIRVjl}},
+    author={Belmant, Cédric},
+    url={https://github.com/serenity4/SPIRV.jl},
+    urldate={2026-11-28}
+}
+
 @manual{OGLManual,
     title = {The {OpenGL} Graphics System: A Specification (Version 4.6 (Core Profile))},
     author = {Segal, Mark and Akeley, Kurt},
     editor={Frazier, Chris and Leech, Jon and Brown, Pat},
-    organization={Khronos Group},
+    organization={{Khronos Group}},
     year={2022},
     month={5},
     note={Revision May 5, 2022},
@@ -148,12 +132,52 @@ keywords = {type inference, subtyping, polymorphism}
     title = {The {OpenGL Shading Language}, Version 4.60.8 Specification},
     author = {Kessenich, John and Baldwin, Dave and Rost, Randi},
     editor={Leese, Graeme},
-    organization={Khronos Group},
+    organization={{Khronos Group}},
     year={2023},
     month={8},
     note={Revision Aug 14, 2023},
     url={https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.pdf},
     urldate={2026-09-02}
+}
+
+@manual{SPIRVSpec,
+    title = {{SPIR-V Specification, Version 1.6: Unified}},
+    author = {{The Khronos SPIR Working Group}},
+    editor={Kessenich, John and Ouriel, Boaz and Krisch, Raun and Lomüller, Victor and Novillo, Diego},
+    organization={{Khronos Group}},
+    year={2026},
+    month={9},
+    note={Revision 8},
+    url={https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.pdf},
+    urldate={2026-11-27}
+}
+
+@manual{VulkanSpec,
+    title = {Vulkan 1.4.369 -- A Specification},
+    author = {{The Khronos Vulkan Working Group}},
+    organization={{Khronos Group}},
+    year={2026},
+    month={11},
+    url={https://registry.khronos.org/vulkan/specs/latest/pdf/vkspec.pdf},
+    urldate={2026-11-28}
+}
+
+@manual{MetalDocs,
+  title        = {{Metal}},
+  author       = {{Apple Inc.}},
+  organization = {{Apple Developer}},
+  note         = {{Apple Developer Documentation}},
+  url          = {https://developer.apple.com/documentation/metal},
+  urldate      = {2026-11-28}
+}
+
+@manual{MSLSpec,
+    title = {Metal Shading Language Specification},
+    author = {{Apple Inc.}},
+    year={2026},
+    note={Version 4.1},
+    url={https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf},
+    urldate={2026-11-28}
 }
 
 @inproceedings{balint_geomatplot_2024,
@@ -166,6 +190,15 @@ keywords = {type inference, subtyping, polymorphism}
    eventtitle = {{CAD}'24},
    booktitle =  {{CAD}'24},
    publisher =  {U-turn Press {LLC}},
+}
+
+@online{DirectXSPIRV,
+    author       = {Bieneman, Chris and Hoef, Cassie},
+    title        = {DirectX Adopting {SPIR-V} as the Interchange Format of the Future},
+    organization = {Microsoft},
+    date         = {2024-09-19},
+    url          = {https://devblogs.microsoft.com/directx/directx-adopting-spir-v/},
+    urldate      = {2026-11-28},
 }
 
 @article{transpilers,
@@ -182,4 +215,236 @@ abstract = {Transpilers refer to a special type of compilation that takes source
 DOI = {10.3390/app13063667}
 }
 
+@article{GilWerman,
+  author={Gil, J. and Werman, M.},
+  journal={IEEE Transactions on Pattern Analysis and Machine Intelligence}, 
+  title={Computing 2-D min, median, and max filters}, 
+  year={1993},
+  volume={15},
+  number={5},
+  pages={504-507},
+  abstract={Fast algorithms for computing min, median, max, or any other order statistic filter transforms are described. The algorithms take constant time per pixel to compute min or max filters and polylog time per pixel, in the size of the filter, to compute the median filter. A logarithmic time per pixel lower bound for the computation of the median filter is shown.<>},
+  keywords={Filters;Statistics;Gas insulated transmission lines;Noise reduction;Degradation;Shape;Symmetric matrices},
+  doi={10.1109/34.211471},
+  ISSN={1939-3539},
+  month={5}
+}
 
+@inproceedings{CUDA,
+author = {Nickolls, John and Buck, Ian and Garland, Michael and Skadron, Kevin},
+title = {Scalable parallel programming with CUDA},
+year = {2008},
+isbn = {9781450378451},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/1401132.1401152},
+doi = {10.1145/1401132.1401152},
+abstract = {Is CUDA the parallel programming model that application developers have been waiting for?},
+booktitle = {ACM SIGGRAPH 2008 Classes},
+articleno = {16},
+numpages = {14},
+location = {Los Angeles, California},
+series = {SIGGRAPH '08}
+}
+
+@article{OpenCL,
+  author={Stone, John E. and Gohara, David and Shi, Guochun},
+  journal={Computing in Science \& Engineering}, 
+  title={OpenCL: A Parallel Programming Standard for Heterogeneous Computing Systems}, 
+  year={2010},
+  volume={12},
+  number={3},
+  pages={66-73},
+  abstract={The OpenCL standard offers a common API for program execution on systems composed of different types of computational devices such as multicore CPUs, GPUs, or other accelerators.},
+  keywords={Parallel programming;Concurrent computing;Hardware;High performance computing;Computer architecture;Kernel;Microprocessors;Computer interfaces;Runtime;Software standards},
+  doi={10.1109/MCSE.2010.69},
+  ISSN={1558-366X},
+  month={5}
+}
+
+@software{glslang,
+  title   = {{glslang}},
+  author  = {{Khronos Group}},
+  key     = {glslang},
+  url     = {https://github.com/KhronosGroup/glslang},
+  urldate = {2026-11-27}, 
+}
+
+@software{SPIRVCross,
+  title   = {{SPIRV-Cross}},
+  key     = {SPIRVCross},
+  author  = {{Khronos Group}},
+  url     = {https://github.com/khronosgroup/spirv-cross},
+  urldate = {2026-11-27}, 
+}
+
+@software{ComputeSharp,
+  title   = {{ComputeSharp}},
+  key     = {ComputeSharp},
+  author  = {Sergio Pedri},
+  url     = {https://github.com/Sergio0694/ComputeSharp},
+  urldate = {2026-11-28}, 
+}
+
+@software{RustGPU,
+  title   = {{Rust GPU}},
+  author  = {{Embark Studios and Rust GPU közreműködők}},
+  key     = {Rust GPU},
+  url     = {https://github.com/Rust-GPU/rust-gpu},
+  urldate = {2026-11-28}, 
+}
+
+@software{Taichi,
+  title   = {{Taichi}},
+  key     = {Taichi},
+  url     = {https://github.com/taichi-dev/taichi},
+  urldate = {2026-11-28},
+}
+
+@software{WGPU,
+  title   = {{wgpu}},
+  key     = {wgpu},
+  url     = {https://github.com/gfx-rs/wgpu},
+  urldate = {2026-11-28},
+}
+
+@manual{DXIL,
+  title   = {{DirectX Intermediate Language (DXIL) Specification}},
+  author  = {Microsoft},
+  key     = {dxil},
+  url     = {https://github.com/microsoft/DirectXShaderCompiler/blob/main/docs/DXIL.rst},
+  urldate = {2026-11-28},
+}
+
+@software{KernelAbstractions,
+  author  = {Churavy, Valentin},
+  title   = {{KernelAbstractions.jl}},
+  doi     = {10.5281/zenodo.4021259},
+  url     = {https://github.com/JuliaGPU/KernelAbstractions.jl},
+  urldate = {2026-11-28},
+}
+
+@software{GPUCompiler,
+  title   = {{GPUCompiler.jl}},
+  key     = {GPUCompiler}, 
+  url     = {https://github.com/JuliaGPU/GPUCompiler.jl},
+  urldate = {2026-11-28},
+}
+
+@online{Shadertoy,
+  author       = {Quilez, Inigo and Jeremias, Pol},
+  title        = {{Shadertoy}},
+  organization = {Beautypi},
+  url          = {https://www.shadertoy.com},
+  urldate      = {2026-11-29},
+}
+
+@manual{Direct3D,
+  title        = {{Direct3D}},
+  author       = {{Microsoft}},
+  organization = {Microsoft Learn},
+  url          = {https://learn.microsoft.com/en-us/windows/win32/direct3d},
+  note         = {Microsoft DirectX Documentation},
+  urldate      = {2026-11-28}
+}
+
+@manual{HLSL,
+  title        = {{High-Level Shader Language (HLSL)}},
+  author       = {{Microsoft}},
+  organization = {Microsoft Learn},
+  url          = {https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/},
+  note         = {Microsoft DirectX Shader Documentation},
+  urldate      = {2026-11-28}
+}
+
+@article{TaichiPaper,
+author = {Hu, Yuanming and Li, Tzu-Mao and Anderson, Luke and Ragan-Kelley, Jonathan and Durand, Fr{\'e}do},
+title = {Taichi: a language for high-performance computation on spatially sparse data structures},
+year = {2019},
+issue_date = {December 2019},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {38},
+number = {6},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3355089.3356506},
+doi = {10.1145/3355089.3356506},
+abstract = {3D visual computing data are often spatially sparse. To exploit such sparsity, people have developed hierarchical sparse data structures, such as multi-level sparse voxel grids, particles, and 3D hash tables. However, developing and using these high-performance sparse data structures is challenging, due to their intrinsic complexity and overhead. We propose Taichi, a new data-oriented programming language for efficiently authoring, accessing, and maintaining such data structures. The language offers a high-level, data structure-agnostic interface for writing computation code. The user independently specifies the data structure. We provide several elementary components with different sparsity properties that can be arbitrarily composed to create a wide range of multi-level sparse data structures. This decoupling of data structures from computation makes it easy to experiment with different data structures without changing computation code, and allows users to write computation as if they are working with a dense array. Our compiler then uses the semantics of the data structure and index analysis to automatically optimize for locality, remove redundant operations for coherent accesses, maintain sparsity and memory allocations, and generate efficient parallel and vectorized instructions for CPUs and GPUs.Our approach yields competitive performance on common computational kernels such as stencil applications, neighbor lookups, and particle scattering. We demonstrate our language by implementing simulation, rendering, and vision tasks including a material point method simulation, finite element analysis, a multigrid Poisson solver for pressure projection, volumetric path tracing, and 3D convolution on sparse grids. Our computation-data structure decoupling allows us to quickly experiment with different data arrangements, and to develop high-performance data structures tailored for specific computational tasks. With 1<u>1</u>0 th as many lines of code, we achieve 4.55{\texttimes} higher performance on average, compared to hand-optimized reference implementations.},
+journal = {ACM Trans. Graph.},
+month = nov,
+articleno = {201},
+numpages = {16},
+keywords = {GPU computing, sparse data structures}
+}
+
+@misc{JuliaGPUHiLvl,
+      title={High-level GPU programming in Julia}, 
+      author={Besard, Tim and Verstraete, Pieter and De Sutter, Bjorn},
+      year={2016},
+      eprint={1604.03410},
+      archivePrefix={arXiv},
+      primaryClass={cs.DC},
+      url={https://arxiv.org/abs/1604.03410}, 
+}
+
+@article{JuliaGPUEffExtProg,
+   title={Effective Extensible Programming: Unleashing Julia on GPUs},
+   volume={30},
+   ISSN={2161-9883},
+   url={http://dx.doi.org/10.1109/TPDS.2018.2872064},
+   DOI={10.1109/tpds.2018.2872064},
+   number={4},
+   journal={IEEE Transactions on Parallel and Distributed Systems},
+   publisher={Institute of Electrical and Electronics Engineers (IEEE)},
+   author={Besard, Tim and Foket, Christophe and De Sutter, Bjorn},
+   year={2019},
+   month={4},
+   pages={827–841}
+}
+
+@article{JuliaGPURapidSoftwarePrototyping,
+author = {Besard, Tim and Churavy, Valentin and Edelman, Alan and De Sutter, Bjorn},
+title = {Rapid software prototyping for heterogeneous and distributed platforms},
+year = {2019},
+issue_date = {Jun 2019},
+publisher = {Elsevier Science Ltd.},
+address = {GBR},
+volume = {132},
+number = {C},
+issn = {0965-9978},
+url = {https://doi.org/10.1016/j.advengsoft.2019.02.002},
+doi = {10.1016/j.advengsoft.2019.02.002},
+journal = {Adv. Eng. Softw.},
+month = jun,
+pages = {29–46},
+numpages = {18},
+keywords = {Julia, Generic programming, Heterogeneous systems, CUDA, Distributed computing}
+}
+
+@article{JuliaGPUFlexiblePerformantGEMM,
+  author={Faingnaert, Thomas and Besard, Tim and De Sutter, Bjorn},
+  journal={IEEE Transactions on Parallel and Distributed Systems}, 
+  title={Flexible Performant GEMM Kernels on GPUs}, 
+  year={2022},
+  volume={33},
+  number={9},
+  pages={2230-2248},
+  abstract={General Matrix Multiplication or GEMM kernels take centre place in high performance computing and machine learning. Recent NVIDIA GPUs include GEMM accelerators, such as NVIDIA’s Tensor Cores. Their exploitation is hampered by the two-language problem: it requires either low-level programming which implies low programmer productivity or using libraries that only offer a limited set of components. Because rephrasing algorithms in terms of established components often introduces overhead, the libraries’ lack of flexibility limits the freedom to explore new algorithms. Researchers using GEMMs can hence not enjoy programming productivity, high performance, and research flexibility at once. In this paper we solve this problem. We present three sets of abstractions and interfaces to program GEMMs within the scientific Julia programming language. The interfaces and abstractions are co-designed for researchers’ needs and Julia’s features to achieve sufficient separation of concerns and flexibility to easily extend basic GEMMs in many different ways without paying a performance price. Comparing our GEMMs to state-of-the-art libraries cuBLAS and CUTLASS, we demonstrate that our performance is in the same ballpark of the libraries, and in some cases even exceeds it, without having to write a single line of code in CUDA C++ or assembly, and without facing flexibility limitations.},
+  keywords={Libraries;Kernel;Graphics processing units;Codes;Programming;Instruction sets;Productivity;Matrix multiplication;graphics processors;high-level programming languages},
+  doi={10.1109/TPDS.2021.3136457},
+  ISSN={1558-2183},
+  month={Sep.}
+}
+
+@article{JuliaLang,
+    title={Julia: A fresh approach to numerical computing},
+    author={Bezanson, Jeff and Edelman, Alan and Karpinski, Stefan and Shah, Viral B},
+    journal={SIAM {R}eview},
+    volume={59},
+    number={1},
+    pages={65--98},
+    year={2017},
+    publisher={SIAM},
+    doi={10.1137/141000671},
+    url={https://epubs.siam.org/doi/10.1137/141000671}
+}

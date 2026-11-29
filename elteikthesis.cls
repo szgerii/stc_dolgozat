@@ -470,6 +470,11 @@
 % Place TODOs on the left margin
 \reversemarginpar
 \setlength{\marginparwidth}{30mm}
+
+\NewCommandCopy{\origtodo}{\todo}
+\RenewDocumentCommand{\todo}{O{} m}{%
+  \tikzexternaldisable\origtodo[#1]{#2}\tikzexternalenable}
+
 % ------------------------------
 
 % ------------------------------

@@ -13,7 +13,7 @@
 \hline
 \textbf{Kategória} & \textbf{Követelmény} \\ \hline
 
-Julia & $\geq$ 1.11 \\ \hline
+Julia & $\geq$ 1.12.0 \\ \hline
 
 CPU & Modern x86\_64 vagy ARM processzor \\ \hline
 
@@ -47,8 +47,8 @@ A Juliagebra használatához szükséges a Julia telepítése.
 Ez egyszerűen megtehető a Julia weboldalán keresztül\footnote{\url{https://julialang.org/}}, amely bemutatja a csomagkezőkön keresztül történő, illetve a manuális telepítés lépéseit.
 Érdemes a \texttt{juliaup} szoftverrel együtt letölteni, amely a Julia verziókezelő felületeként szolgál.
 A stabilitás érdekében továbbá érdemes minél újabb verziót letölteni, azonban a Juliagebra nem jelöl ki explicit módon támogatott verziókat.
-A fejlesztés során 1.11 és 1.12-es kiadásokkal is hiba nélkül működött a könyvtár.
-
+A fejlesztés során 1.12 és 1.13-as kiadásokkal is hiba nélkül működött a könyvtár.
+    
 A Juliagebra telepítéséhez szükséges még a függőségek letöltése a felhasználó rendszerére.
 Ez egyetlen paranccsal megtehető a Julia Pkg felületén keresztül.
 Ennek interaktív környezete a \texttt{]} gomb lenyomásával érhető el a Julia REPL-ből.
@@ -62,7 +62,7 @@ pkg> activate .
 pkg> up
 \end{lstlisting}
 
-Ha ezek hiba nélkül lefutnak, a könyvtár használatra kész. Ha probléma merül fel a JuliaGLM \cite{JuliaGLM} automatikus letöltésével, szükséges lehet azt külön felkonfigurálni.
+Ha ezek hiba nélkül lefutnak, a könyvtár használatra kész. Ha probléma merül fel a JuliaGLM \cite{GLUtils} automatikus letöltésével, szükséges lehet azt külön felkonfigurálni.
 Ez a JuliaGLM gyökérkönyvtárából a következő parancsokon keresztül lehetséges:
 \begin{lstlisting}[language=bash]
 $ julia
@@ -104,7 +104,7 @@ Amennyiben hiba merült fel a függőségek telepítése során, azt a Julia ré
 A dolgozat szempontjából a Juliagebra által kínált funkciók közül a parametrikus módon megadott geometriák a legfontosabbak.
 Ezek megadása egy függvényen keresztül történik, amely görbék esetén egy, felületek esetén kettő paraméter segítségével visszaadja a leírt geometria ponthalmazát.
 A következő bekezdések ezek Juliagebra-beli használatát mutatják be.
-A parametrikus reprezentáció elmélete részletesebben a \ref{sec:param-theory}. fejezetben kerül kifejtésre.
+A parametrikus reprezentáció elmélete részletesebben \aref{sec:param-theory}. fejezetben kerül kifejtésre.
 
 A Juliagebra a következő felületet biztosítja CPU-n tesszellált parametrikus görbék létrehozására:
 \begin{listing}[H]
@@ -176,7 +176,7 @@ play!()
 \end{listing}
 
 Ekkor a középpontra való függőség a kiértékelő függvény argumentumaként jelenik meg.
-GPU-n tesszellált görbék esetén erre nincs lehetőség, mivel a módszer a függvény absztrakt szintaxisfájának (AST) lekérésén alapszik, melyre a felhasználók számára legergonomikusabb megoldást a Julia makrók formájában nyútjja.
+GPU-n tesszellált görbék esetén erre nincs lehetőség, mivel a módszer a függvény absztrakt szintaxisfájának (AST) lekérésén alapszik, melyre a felhasználók számára legergonomikusabb megoldást a Julia makrók formájában nyújtja.
 
 Parametrikus felületek esetén a felület többnyire megegyezik a görbékkel, ezek a \texttt{@ParametricSurface} makrón, illetve a \texttt{ParametricSurface} függvényen keresztül definiálhatóak.
 Ekkor egy helyett kettő paraméterrel dolgozik a kiértékelő függvény, és így kettő felosztás megadása szükséges.
@@ -246,7 +246,7 @@ A \texttt{-h} és a \texttt{-{}-help} kapcsolók ezek összegyűjtésére szolg�
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/cli/cli_help.png}
+  \includegraphics[width=\textwidth]{images/cli/help.png}
   \caption[A CLI súgója]{A súgó menüből elérhető a kapcsolók teljes listája, illetve azok rövid leírása.}
 \end{figure}
 
@@ -254,7 +254,7 @@ A CLI által használt fordító könyvtár verziószáma, illetve annak tovább
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\textwidth]{images/cli/cli_version.png}
+  \includegraphics[width=0.6\textwidth]{images/cli/version.png}
   \caption[A CLI verzióinformáció menüje]{A verzió menü információt nyújt fejlesztőknek a pontos build információk kiírásával, de felhasználók számára is hasznos lehet, mivel itt található a Julia kompatibilitást jelölő verziószám is.}
 \end{figure}
 
@@ -266,7 +266,7 @@ Kifejezetten fejlesztői eszközként szolgáló beállítások is elérhetőek 
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{images/cli/cli_sema.png}
+  \includegraphics[width=0.8\textwidth]{images/cli/sema_dump.png}
   \caption[AST kiírása a CLI segítségével]{A \texttt{-{}-dump-sema} kapcsoló meghívásával a program részletes információt ad a szemantikus analízis során megállapított információkról.}
 \end{figure}
 
@@ -276,7 +276,7 @@ A program az elvárásoknak megfelelően kezeli a hibás felhasználói bemenete
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{images/cli/cli_warn.png}
+  \includegraphics[width=0.9\textwidth]{images/cli/flag_conflict.png}
   \caption[Példa CLI figyelmeztetésre]{Ha a felhasználó egyszerre kéri a kimenet fájlba írását, valamint a kimenet teljes elhagyását, a program egy figyelmeztetéssel jelez, majd a szigorúbb opciót választja.}
 \end{figure}
 
@@ -284,7 +284,7 @@ Ha a fordítási hiba merül fel, azt egy egyértelmű hibaüzenettel jelzi a pr
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{images/cli/cli_error.png}
+  \includegraphics[width=0.95\textwidth]{images/cli/type_mismatch.png}
   \caption[A CLI hibakezelése]{Amennyiben a futás során fordítási hiba lép fel, a program pontos információval látja el a felhasználót, hogy hol keresse annak forrását.}
 \end{figure}
 
@@ -292,6 +292,6 @@ A felhasználó az \texttt{-{}-err-dump} kapcsolón keresztül a hibás kifejez�
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{images/cli/cli_errdmp.png}
+  \includegraphics[width=0.95\textwidth]{images/cli/err_dump_partial.png}
   \caption[A CLI hibás AST kiírása]{A részleges AST kiírás választása esetén a program csak az érintett részfát jeleníti meg.}
 \end{figure}

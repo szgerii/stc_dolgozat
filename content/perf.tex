@@ -1,2 +1,161 @@
-\chapter{Teljesítmény mérések}
+\chapter{Mérések és eredmények}
 \label{ch:perf}
+
+\section{Mérések során használt jelenetek}
+\label{sec:perf-scenes}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{images/timing_scenes/torus.png}
+  \caption{Tórusz}
+  \label{fig:perf-scene-torus}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/timing_scenes/bk_no_noise.png}
+        \caption{\texttt{noise\_amplitude} = 0}
+        \label{subfig:perf-scene-bk-no-noise}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/timing_scenes/bk_noise.png}
+        \caption{\texttt{noise\_amplitude} > 0}
+        \label{subfig:perf-scene-bk-noise}
+    \end{subfigure}
+    \caption{Boy-féle felület, Bryant-Kusner parametrizáció $\mathbb{C}$ felett, szimmetrikus differenciával kapott normálisok mentén vett torzítással}
+    \label{fig:perf-scene-bk}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{images/timing_scenes/fbm.png}
+  \caption{FBM}
+  \label{fig:perf-scene-fbm}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/timing_scenes/abs_extrema.png}
+        \caption{Abszolút szélsőértékhelyek}
+        \label{subfig:perf-scene-abs-extrema}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/timing_scenes/local_extrema.png}
+        \caption{Lokális szélsőértékhelyek}
+        \label{subfig:perf-scene-local-extrema}
+    \end{subfigure}
+    \caption{CPU-oldali szélsőértékhely keresés egy GPU-tesszellált felületen (FBM)}
+    \label{fig:perf-scene-extrema}
+\end{figure}
+
+Lokális szélsőérték algóhoz: \cite{GilWerman}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{images/timing_scenes/intersection.png}
+  \caption{Gömb-gömb metszés, parametrikus felületeken keresztül}
+  \label{fig:perf-scene-intersection}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/timing_scenes/wave_single_alt.png}
+        \caption{Egy ütés}
+        \label{subfig:perf-scene-wave-single}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/timing_scenes/wave_multiple.png}
+        \caption{Több ütés}
+        \label{subfig:perf-scene-wave-multiple}
+    \end{subfigure}
+    \caption{Dob membrán ütése (2D hullámegyenlet, Kelvin-Voigt-modell alapú csillapítással)}
+    \label{fig:perf-scene-wave}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{images/timing_scenes/torus_knot.png}
+  \caption{Tóruszcsomó}
+  \label{fig:perf-scene-torus-knot}
+\end{figure}
+
+\section{GPU-oldali és CPU-oldali tesszelláció összehasonlítás}
+\label{sec:perf-gpu-vs-cpu}
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=comma]{timings/fig_grid_bk.csv}\gridbk
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.9\linewidth, height=8cm,
+  xmode=log, ymode=log,
+  xlabel={Minták száma képkockánként}, ylabel={Késleltetés (ms)},
+  grid=major, legend pos=north west, legend cell align=left,
+]
+  \addplot+[error bars/.cd, y dir=both, y explicit]
+    table[x=samples, y=gpu,
+          y error plus expr=\thisrow{gpu_max}-\thisrow{gpu},
+          y error minus expr=\thisrow{gpu}-\thisrow{gpu_min}] {\gridbk};
+  \addlegendentry{GPU}
+  \addplot table[x=samples, y=cpu16] {\gridbk};   \addlegendentry{CPU, 16 szál}
+  \addplot table[x=samples, y=cpu1] {\gridbk};    \addlegendentry{CPU, 1 szál}
+  \addplot table[x=samples, y=fullcpu] {\gridbk}; \addlegendentry{CPU, eredeti}
+  \addplot[dashed, gray, domain=4e4:3e7, samples=2] {1000/60};
+  \addlegendentry{60 FPS}
+\end{axis}
+\end{tikzpicture}
+\caption{BK tesszellációs ideje}\label{fig:perf-grid-bk}
+\end{figure}
+
+% can be made a subsection later, needed for a ref
+\section{GPU-oldali tesszellációs mód inicializációja}
+\label{sec:gpu-tess-init-timing}
+
+\begin{table}[H]
+\centering
+\caption{Első fordítás ideje}
+\label{tab:transpile-first}
+\begin{tabular}{|l|r|rrrr|}
+\hline
+ & $n$ & Medián (ms) & Min. (ms) & Max. (ms) & p95 (ms) \\
+\hline
+Tórusz         &  20 & 0,539 & 0,528 & 0,641 & 0,603 \\
+Bryant--Kusner &  20 & 0,753 & 0,735 & 1,036 & 0,996 \\
+FBM            &  20 & 0,808 & 0,757 & 0,915 & 0,889 \\
+Gömb           &  20 & 0,528 & 0,515 & 0,550 & 0,547 \\
+Dob            &  20 & 0,766 & 0,730 & 0,781 & 0,779 \\
+Tóruszcsomó    &  20 & 0,514 & 0,501 & 0,714 & 0,682 \\
+\hline
+Összesen       & 120 & 0,722 & 0,501 & 1,036 & 0,862 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Későbbi fordítások ideje}
+\label{tab:transpile-subsequent}
+\begin{tabular}{|l|r|rrrr|}
+\hline
+ & $n$ & Medián (ms) & Min. (ms) & Max. (ms) & p95 (ms) \\
+\hline
+Tórusz         &  200 & 0,350 & 0,324 & 0,578 & 0,412 \\
+Bryant--Kusner &  200 & 0,539 & 0,516 & 0,835 & 0,645 \\
+FBM            &  200 & 0,584 & 0,555 & 0,952 & 0,703 \\
+Gömb           &  200 & 0,327 & 0,312 & 0,512 & 0,383 \\
+Dob            &  200 & 0,556 & 0,525 & 0,747 & 0,668 \\
+Tóruszcsomó    &  200 & 0,315 & 0,304 & 0,494 & 0,377 \\
+\hline
+Összesen       & 1200 & 0,516 & 0,304 & 0,952 & 0,668 \\
+\hline
+\end{tabular}
+\end{table}

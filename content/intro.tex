@@ -1,78 +1,144 @@
 \chapter{Bevezetés}
 \label{ch:intro}
 
-Görbék és felületek geometriájának modellezésére egy gyakran használt megközelítés a parametrikus reprezentáció.
-Ezen során a modellt egy $\mathbb R^3$ értékű függvény adja, amely értékkészlete megegyezik a görbe vagy felület pontjainak halmazával.
-A parametrikus alak így egzakt módon képes tárolni a geometriát, amelyből ezután mintavételezéssel előállítható egy diszkrét, megjelenítésre alkalmas közelítő alak is.
-Ezt a folyamatot nevezzük tesszellációnak.
+\section{Motiváció}
 
-A Juliagebra \cite{Juliagebra} egy interaktív geometriai vizualizációk készítésére fejlesztett Julia könyvtár, amely támogatja a parametrikus görbék és felületek használatát is.
-A felhasználó definiálhat görbék esetén egy $\mathbb{R} \to \mathbb{R}^3$, felületek esetén egy \mbox{$\mathbb{R}^2 \to \mathbb{R}^3$} Julia függvényt, amelyből a könyvtár később tesszelláción keresztül előállítja egy diszkretizált, megjelenítésre alkalmas alakját a geometriának.
-Fontos megjegyezni, hogy mivel a megjelenített színtér interaktív és alkalmas geometriák közötti függőségek kezelésére, így később szükséges lehet a tesszellációt újra elvégezni, akár képkockánként is.
-Ez azonban jelentős terhelés alá rakhatja a processzort (CPU), mivel folyamatosan ki kell értékelnie a felhasználó függvényét adott számú pontban. A pontok számot a felhasználó által megadott felosztások döntik el, ezzel lehetséges befolyásolni a megjelenítés pontosságát.
-Továbbá, mivel a felületek két paramétert használnak bemenetként, a pontosság növelése négyzetesen növelheti a CPU által elvégezendő függvénykiértékelések számát.
-Ha a tesszelláció során történő kiértékelések száma túl nagyra nő, vagy a felhasználó által megadott függvény kiértékelése költséges, könnyen a tesszelláció válhat a valós idejű megjelenítés akadályozó tényezőjének.
+A grafikus processzorok (graphics processing unit, GPU) hatékony megoldást nyújtanak erősen párhuzamosított számítások elvégzésére, mivel az architektúrájuk az alapoktól kezdve egyetlen utasítás több adaton való elvégzésére lett tervezve (single instruction, multiple data, SIMD). Ez lehetővé teszi a hatékony, nagy mennyiségű párhuzamosítást, amíg a végrehajtott utasítássorozat nem változik, csupán annak bemenetei.
 
-\section{Feladat}
+A GPU-n történő futtatáshoz azonban szükséges, hogy a párhuzamosított kód szintaktikailag és szemantikailag eltérjen a számítógép processzorán (central processing unit, CPU) futtatott kódtól.
+A kód elvárt formáját a program által használt grafikus, vagy általános GPU számításokra szánt alkalmazásprogramozási felület (application programming interface, API) határozza meg. Ez hagyományosan egy doménspecifikus nyelv (domain-specific language, DSL), például az OpenGL (Open Graphics Library) által használt GLSL (OpenGL Shading Language) programnyelv \cite{OGLManual, GLSLManual}. Modern API-k általában már C vagy C++ nyelvekre épülő általános célú programnyelveket (general-purpose programming language, GPL) használnak, saját korlátozásokkal szigorítva, valamint GPU-specifikus kiegészítésekkel bővítve azt. Ilyenek a CUDA (Compute Unified Device Architecture) által használt CUDA C++, az OpenCL (Open Computing Language) által használt OpenCL C nyelvváltozatok, vagy a Metal által használt MSL \cite{CUDA, OpenCL}.
 
-Alternatív megoldást kínál a videókártyák (GPU) használata, melyek a \emph{single instruction, multiple data} (SIMD) adatfeldolgozásuknak köszönhetően tökéletesen illenek a problémához.
-Ha a függvények kiértékelése a CPU helyett a GPU-n történik, a függvényértékek tömbösítve kerülnek kiszámításra, ezzel jelentősen párhuzamosítva a tesszellációs folyamatot.
+Ez a nyelvi különválasztás hagyományos programfejlesztés során egy elfogadható kompromisszum: bár a különböző nyelvek használata kihívást jelenthet a kód architektúrájának felépítése során, a nyelvek olyan lehetőségekhez adnak a programozónak hozzáférést, melyek a CPU-n nem léteznek. A hátrány azonban élesebbé válik, ha a párhuzamosítandó kód külső forrásból érkezik. Ilyen lehet például egy programkönyvtár, mely a kódot a végfelhasználótól kapja meg futásidőben (például függvényként, ha az adott programnyelv a függvényeket első osztályú értékként kezeli). Ekkor a könyvtár kénytelen vagy a CPU-n futtatni az adott függvényt, vagy a felhasználótól elvárni, hogy GPU-n futtatható kódot írjon, amely feltételez némi GPU-programozási ismeretet.
 
-Azonban, mivel a függvények a felhasználótól érkeznek, ezekből nem írható előre olyan GPU-n futtatható kód, amely ezek kiszámítását végezné.
-A könyvtárnak az alkalmazás indulása során kell a futtatott szkriptben megadott parametrikus függvényekből valahogyan GPU-n futtatható programot generálnia.
-Bár léteznek Julia könyvtárak, amelyek használhatóak Julia kód GPU-n való futtatására \cite{JuliaGPUHiLvl, JuliaGPUEffExtProg}, a felvezetett problémára csupán kedvezőtlen körülmények között tudnak megoldást biztosítani.
+A dolgozat célja a problémára egy részleges megoldást nyújtani a Julia programozási nyelvre nézve, egy fordítóprogramon keresztül, amely képes a Julia egy bizonyos korlátozásoknak megfelelő leszűkítését GLSL shader kódra fordítani. A Julia természetes választás a problémához, mivel egy magas szintű GPL, melyben matematikai fogalmak gyakran beépített, első osztályú nyelvi elemként jelennek meg, ezzel lehetővé téve, hogy hatékonyan végzett numerikus számítások forráskódja letisztult, modern, és programozásban kevésbé jártas matematikusoknak is elérhető maradjon \cite{JuliaLang}.
 
-Egyrészt, az általuk biztosított API (application programming interface) elvárja, hogy a felhasználó eleve GPU környezetben gondolkozzon a kód írása során.
-A legtöbb felhasználás során persze ez a megközelítés nyújta a legnagyobb rugalmasságot, azonban itt fontos, hogy egy GPU-n kiértékelt parametrikus függvény a felhasználó szemszögéből ne térjen el a hagyományos, CPU-n végrehajtott függvényektől.
-A Juliagebra célközönségébe tartozhatnak olyan matematikusok, akik nem feltétlen rendelkeznek olyan mélyre menő szoftverfejlesztési ismeretekkel melyet a GPU programozás esetenként megkövetel.
-Egy ideális megoldásnak tehát nem szabad növelnie a felhasználó által írt programkód komplexitását.
+\section{Kapcsolódó munkák}
 
-Egy másik felmerülő probléma, hogy a Juliagebra könyvtár OpenGL (Open Graphics Library) \cite{OGLManual} alapú, viszont a Julia GPU programozásra szánt, aktívan fenntartott könyvtárai általánosabb célú célplatformokkal dolgoznak (ilyenek például a CUDA, OpenCL, oneAPI vagy ROCm).
-Ezek használata megtörné a Juliagebra jelenlegi, egységes architektúráját a videókártya API szempontjából.
-Bár sokszor lehetséges a különböző API-k közötti kommunikáció, ez könnyen nehézkessé teheti fejlesztés szempontjából a könyvtár különböző moduljainak interakcióját.
-Továbbá jelentősen nehezíti a későbbi optimalizációs lehetőségeket a GPU-oldali tesszelláció és a megjelenítési szerelőszalag között, míg az API-k közötti kontextusváltás feleslegesen lassítaná ezt a teljesítménykritikus kódrészt.
+A probléma természetesen nem kötött egyetlen programozási nyelvhez, számos modern nyelvben megtalálható erre, vagy hasonló probléma megoldására indított kezdeményezés. Néhány említésre méltó példa a Rusthoz elérhető Rust~GPU \cite{RustGPU}, a C\# nyelvhez elérhető ComputeSharp \cite{ComputeSharp}, illetve a Python nyelvre épülő Taichi \cite{TaichiPaper, Taichi}. A három példa három külön megközelítésre mutat rá. A Rust~GPU egy fordító, mely Rust forráskódból \spirv bájtkódot generál, melynek GPU-n való futtatása a fejlesztő feladata marad. Ehhez egy gyakran használt könyvtár a wgpu \cite{WGPU}. A ComputeSharp ezzel ellentétben a GPU-oldali végrehajtásra is nyújt C\#-oldali absztrakciókat, a Taichi pedig kifejezetten egy, a Python nyelvbe beágyazott DSL, melyben a GPU végrehajtás részleteit a fordító automatikusan képes kezelni. Természetesen az utóbbi két esetben is elérhető a felhasználó számára a részeredményként generált shader kód; ComputeSharp esetében ez HLSL, vagy DirectX Intermediate Language (DXIL) bájtkód \cite{DXIL}, a Taichi esetében pedig egy saját formátum, mely például Vulkan használata esetén \spirv bájtkódot tartalmaz. A fent bevezetett problémára azonban a végrehajtásra kínált absztrakciók felesleges komplexitást jelentenek, a könyvtárnak kizárólag a GPU-n futtatható kódra van szüksége.
 
-Egy alternatív megoldást kínál egy forráskódok közötti fordítóprogram implementálása.
-A program indulás során alkalmazhatja a fordítót a parametrikus függvény alapján shader kód generálására, melyet a tesszellációs lépés során hagyományosan tud OpenGL-en keresztül a GPU-n végrehajtani.
+Fontos megemlíteni, hogy a Julia ökoszisztéma rendelkezik hivatalos könyvtárakkal, melyek lehetővé teszik a Julia nyelven történő GPU programozást, JuliaGPU név alatt csoportosítva őket \cite{JuliaGPUHiLvl, JuliaGPUEffExtProg, JuliaGPURapidSoftwarePrototyping}. Ezek Julia-oldali absztrakciókat nyújtanak GPGPU platformokhoz, lehetővé téve Julia kód GPU futtatását. 
+A JuliaGPU könyvtárainak célja modern GPGPU API-k absztrahálása, azonban interaktív, valós idejű megjelenítést végző alkalmazások fejlesztése során jellemzőbb grafikus API-k használata, ugyanis több lehetőséget nyújtanak kifejezetten megjelenítésre specializálódó GPU munka elvégzéséhez. Általában lehetséges a GPGPU és grafikus API-k ötvözése egy programon belül, az interoperabilitási réteg azonban az erőforrás-megosztás miatt általában több szinkronizációt igényel, mintha egyetlen API-t használna a program. A szinkronizáció azt is korlátozza, hogy a két API által elindított GPU munka mekkora mértékben végezhető egyidejűleg a hardver számára. A GPGPU API-k továbbá gyakran GPU gyártóhoz kötöttek, ami elvárná, hogy a program külön kezelje az összes támogatni kívánt platformot. Végül, a típusrendszerben még a felhasználói oldalon is könnyen megjelenhetnek a GPU-specifikus típusok (a tömbök például minden API mellett külön típust kapnak), ezzel újfent a felhasználó felelősségévé téve a GPU-programozás részleteit.\footnote{Érdemes megemlíteni, hogy a JuliaGPU KernelAbstractions könyvtára nyújt egy egységes felületet ezekre, azonban az interoperabilitási problémákat nem oldja meg, mivel ugyanúgy a GPGPU API-kra hagyatkozik a végrehajtáshoz \cite{KernelAbstractions}.} \Aref{fig:arch-overview}. ábra összehasonlítja a JuliaGPU és interoperabilitásra támaszkodó módszert a shaderek generálásával.
+
+\begin{figure}[htb]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/intro/interop_a.pdf}
+        \caption{JuliaGPU használata, interoperabilitással. Nem feltétlenül szükséges a GPU-oldali puffereket másolni a két API között, azonban elkerülhetetlen szinkronizációt végezni a pufferek átadásánál, mely korlátozhatja, hogy a GPU mennyire képes hatékonyan időzíteni a két API által végzett, egymástól független számításokat.}
+        \label{fig:arch-with-interop}
+    \end{subfigure}
+    
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{images/intro/interop_b.pdf}
+        \caption{Shader fordítás használata, interoperabilitás nélkül. A szinkronizáció történhet közvetlenül a grafikus API memóriaszinkronizációs eszközein \mbox{(itt \texttt{glMemoryBarrier})} keresztül, mely gyakran olcsóbb, és nagyobb szabadságot ad a GPU-nak az egymástól független számítások elvégzésének időzítésére.}
+        \label{fig:arch-without-interop}
+    \end{subfigure}
+    \caption[Általános munkafolyamat JuliaGPU és a shader fordító mellett]{Általános munkafolyamatok egy grafikus API-t használó alkalmazás vagy könyvtár számára, amennyiben kívülről érkező kódot kíván GPU-n futtatni Juliában.}
+    \label{fig:arch-overview}
+\end{figure}
+
+A fenti példákat vizsgálva, a JuliaGPU által nyújtott felületek a ComputeSharp és Taichi által használt megközelítéshez állnak közelebb, míg a Rust~GPU által demonstrált módszerhez nem elérhető sem hivatalos, sem harmadik féltől származó, stabil és aktívan fenntartott könyvtár.\footnote{Egy hasonló célú kezdeményezés a SPIRV.jl \cite{SPIRVjl}, ez azonban a saját leírása szerint ,,nagyon kísérleti'', és a dolgozat írásákor az utolsó módosítás kilenc hónappal korábbi volt.} Ennek megfelelően a dolgozatban bemutatott fordítóprogram a Rust~GPU-hoz hasonló megoldást kínál. Bemenetként a Julia forráskódot várja, kimenetként pedig GPU shader kódot nyújt, nem foglalkozva azzal, hogy milyen formában kerül majd futtatásra. A Rust egy futtatás előtt (ahead-of-time, AOT) fordított programnyelv, így a shaderek generálása a program fordítása során történik, kiegészítő lépésként. A Julia azonban futásidejű (just-in-time, JIT) fordítást alkalmaz, így a shader fordítónak is támogatnia kell futásidejű használatot. Ez lehetővé teszi továbbá, hogy a Julia interaktív konzolján (read-eval-print loop, REPL) keresztül érkező felhasználói kód is GPU futtatható legyen.
+
+Fontos kiemelni, hogy a JuliaGPU a Julia fordító által, típuskikövetkeztetés után generált LLVM kóddal dolgozik, így a nyelv szélesebb részhalmazát támogatja, mint a továbbiakban bemutatott fordító. Emiatt viszont a Julia JIT fordítási idejéhez adódik hozzá a GPU kód generálása. Mivel mi a nyelv egy szigorúbb leszűkítésével dolgozunk, így jelentősen gyorsabb fordítást tudunk elérni a Julia fordítón keresztül történő megközelítéshez képest. Továbbá, mivel a fordító GLSL kódot generál, így az használható az OpenGL bármely programozható szerelőszalag fázisához, a fragment shaderre történő fordításra mutatunk példát a ... szekcióban. \todo{ref} Mivel a JuliaGPU kifejezetten általános számításokra tervezett GPGPU API-kat használ, erre egyáltalán nem nyújt lehetőséget. Itt érdemes megemlíteni, hogy a JuliaGPU könyvtárak a GPUCompiler.jl \cite{GPUCompiler} fordítóra épülnek, mely bár rendelkezik \spirv célplatformmal, ez jelenleg kifejezetten OpenCL kernelek számára generál kódot, a \spirv \textit{Kernel} végrehajtási modelljével. Tehát grafikus API részeként használható shader kód generálására ez sem kínál megoldást.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\caption[A tárgyalt módszerek összehasonlítása]{A tárgyalt módszerek összehasonlítása. Az utolsó sor jellemzi a továbbiakban bemutatott fordítóprogramot. Látható, hogy az itt bemutatott fordító nem az általános esetben kíván a JuliaGPU-nál jobb megoldást nyújtani, hanem kifejezetten a fent bevezetett probléma esetében. Jelentősen szűkebb részhalmazát támogatja a Juliának a JuliaGPU-hoz képest, azonban egy grafikus API-kban interoperabilitás nélkül használható kimenettel rendelkezik.}
+\begin{tabularx}{\linewidth}{@{} | L{1.0} | L{1.1} | L{1.1} | c | c | L{0.8} | @{}}
+\hline
+ & \textbf{Bemenet} & \textbf{Kimenet} & \textbf{Fordítás} & \textbf{Futtatás}
+   & \textbf{Grafikus API mellett} \\
+\hline
+Rust GPU       & Rust, külön shader crate & \spirv & AOT & nem & igen \\
+\hline
+ComputeSharp   & C\#, egy interfészt implementáló \texttt{struct} & HLSL / DXIL & AOT & igen & igen \\
+\hline
+Taichi         & Pythonba ágyazott DSL & API-függő (pl.~\spirv, PTX) & AOT / JIT & igen & részben \\
+\hline
+JuliaGPU       & Julia enyhe leszűkítése & gyártó- és/vagy API-függő (pl.~PTX, kernel \spirv) & JIT & igen & interop. réteggel \\
+\hline
+\textbf{Shader fordító} & \textbf{Julia szigorú leszűkítése} & \textbf{GLSL} & \textbf{JIT} & \textbf{nem} & \textbf{igen} \\
+\hline
+\end{tabularx}
+\label{tab:related-work-comparison}
+\end{table}
+
+Továbbá, a GLSL bár először egy OpenGL-specifikus kimenetnek tűnhet, a gyakran használt grafikus API-k shader formátumai elérhetőek további feldolgozáson keresztül. GLSL forráskódból egyszerűen generálható \spirv \cite{SPIRVSpec} bájtkód a Khronos Group által fenntartott glslang referencia fordítón keresztül \cite{glslang}, ezzel közvetlenül lehetővé téve a Vulkan \cite{VulkanSpec} használatát, mely a shadereket közvetlenül \spirv formátumban várja. DirectX és Metal \cite{Direct3D, MetalDocs} használata mellett pedig a felhasználó képes rendre HLSL (High-Level Shader Language) és MSL (Metal Shading Language) \cite{HLSL, MSLSpec} kódot generálni a \spirv bájtkódból a szintén Khronos Group által fejlesztett \mbox{SPIRV-Cross} \cite{SPIRVCross} program használatával.\footnote{A DirectX 12 a dolgozat írásakor még fejlesztés alatt álló Shader Model 7 bevezetésével közvetlenül is tervezi támogatni a \spirv shadereket \cite{DirectXSPIRV}.} \Aref{fig:graphics-apis}. ábra bemutatja a különböző lehetőségeket.
+Ennek következményeként a GLSL használata a fent bemutatott interoperabilitási problémát más grafikus API-k használata mellett is képes könnyen elkerülni, melyre a JuliaGPU által használt kernelek nem nyújtanak megoldást.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{images/intro/toolchain.pdf}
+  \caption[Fordító használata különböző grafikus API-k mellett]{A fordító által generált GLSL kód felhasználási lehetőségei a különböző grafikus API-k tekintetében. OpenGL mellett közvetlenül használható a kód, a többi tárgyalt API pedig elérhető hivatalos Khronos Group programok használatával. OpenGL-hez használható továbbá a \spirv formátum is az \texttt{ARB\_gl\_spirv} kiterjesztésen keresztül (4.6 verziótól ez a szabvány része). A szaggatott szakasz a jelenleg fejlesztés alatt álló közvetlen \spirv támogatást jelöli DirectX 12-ben.}
+  \label{fig:graphics-apis}
+\end{figure}
+
+\section{GeometryGraph}
+
+A fordítóprogram működését az ELTE Informatikai Kar modellalkotó laborjának keretei között fejlesztett GeometryGraph \cite{GeometryGraph} Julia könyvtáron keresztül igazoljuk. A GeometryGraph egy OpenGL-alapú interaktív geometriai vizualizációk készítésére, és geometriai modellezésre specializálódott alkalmazás.\footnote{A dolgozat írásakor a könyvtár még fejlesztés alatt áll, és bár a forráskód nyilvános, még nem kínál stabil 1.0 verziót.}
+A könyvtár lehetőséget nyújt parametrikus görbék és felületek megjelenítésére, melyet a felhasználó egy $\mathbb{R} \to \mathbb{R}^3$, illetve egy $\mathbb{R}^2 \to \mathbb{R}^3$ matematikai függvénynek megfeleltethető Julia függvényként adhat meg. Ezen geometriák tesszellációja ezután mintavételezésen keresztül történik: a függvény kiértékelésével kapott pontok képezik a megjelenített háromszögek csúcspontjait. Mivel az alkalmazás interaktív, így futásidőben is változhatnak a geometriák paraméterei, ekkor a könyvtárnak újra kell számítania a geometriák állapotát. Folyamatos érvénytelenítés mellett a CPU-oldali kiértékelés, még a többszálasítást kihasználva is, könnyen szűk keresztmetszetté tud válni a frissítések elvégzése során; ezt \aref{sec:perf-gpu-vs-cpu}. szekcióban található mérések igazolják. A mintavételezés egy jól párhuzamosítható feladat, azonban a függvények a felhasználótól érkeznek, így ez pontosan a fent bevezetett problémába ütközik.
+
+A fordítóprogram használatával a görbék és felületek parametrikus függvényei, amennyiben megfelelnek bizonyos nyelvi követelményeknek, futási időben GLSL compute shaderekre fordíthatóak, melyet a könyvtár így közvetlenül bele tud építeni az architektúrájába, bármiféle interoperabilitási réteg nélkül. Továbbá, mivel a könyvtár OpenGL 4.6-ra épül, így a módszer nem szűkíti a támogatott hardverek listáját. \Aref{sec:perf-gpu-vs-cpu}. és \ref{sec:gpu-tess-init-timing}. szekciókban található mérések igazolják, hogy az új módszerrel komplexebb parametrikus felületek jeleníthetőek meg valós időben, nagyobb részletesség mellett, mint amit a CPU kiértékelés lehetővé tett.\todo{néhány konkrét szám}
 
 \section{Célkitűzések}
 
-A dolgozat célja az imént felvezetett feladat megoldására alkalmas fordítóprogram elkészítése.
-Emellett már a tervezés kezdetétől cél volt, hogy a fordító moduláris felépítésű legyen, tehát később könnyű legyen új célnyelvekkel kibővíteni.
-A fordítóra vonatkozó pontos követelmények, és a fejlesztés során követett irányelvek a következő listában olvashatóak:
-\begin{enumerate}
-    \item Képes a Julia nyelv írt függvényekből, bizonyos korlátozások teljesülése mellett GLSL (OpenGL Shading Language) \cite{GLSLManual} kódot generálni.
-    Ezen korlátozások részletes kifejtésére a \ref{sec:lang-subset}. fejezetben kerül sor.
-    \item Gyors, így kevés késleltetést jelent az alkalmazás indulása során, ha \mbox{GPU-n} tesszellált geometriákkal dolgozik a felhasználó.
-    \item A forráskód nem igényli GPU specifikus írásmód használatát.
-    Egy Julia függvény (amennyiben a kiszabott korlátozásokat betartja) anélkül fordítható kell legyen GLSL-re, hogy a felhasználónak változtatnia kell rajta.
-    \item Emellett viszont nyújt lehetőséget GPU-specifikus programkonstrukciók kihasználására is (például GPU puffer struktúrák leírása, uniform változók használatára).
-    Továbbá, ezekre olyan API-t nyújt, amit a Julia metaprogramozási lehetőségein keresztül könnyen lehet automatikusan beszúrni a végfelhasználótól érkező ``nyers'' Julia kódba.
-    \item A fordítási folyamat önálló, elkülönített fázisokból épül fel, így később kiegészíthető új célnyelvekkel, vagy akár forrásnyelvekkel is a fordító.
-    Ez egy olyan köztes reprezentáció megtervezését is igényli, amely képes célnyelvtől függetlenül tárolni shader kódot.
-    \item A fordító könnyen integrálható tetszőleges Julia projektbe, egy, a beépített csomagkezelőn \cite{Pkg} keresztül használható könyvtárként.
-\end{enumerate}
+A dolgozat célja az eddigiekben bevezetett fordítóprogram implementálása, valamint a GeometryGraph könyvtáron keresztül igazolni annak működését és hasznosságát.
 
-\section{Dolgozat felépítése}
+Az eddig tárgyaltak, valamint azok továbbgondolása alapján a fordítóprogramra kiszabható néhány követelmény, melyeknek az implementációnak meg kell felelnie:
+\begin{description}
+    \item[Gyors.] A fordító nem növeli jelentősen a shaderek feldolgozásának időköltségét, tehát nagyságrendekkel kevesebb idő alatt képes GLSL kódot generálni, mint ameddig utána a GPU-illesztőprogram fordítása tart.\footnote{Itt természetesen egy olyan shadert értünk, amelyet az illesztőprogram még nem vett fel a gyorsítótárába.} % mondjuk amúgy akár érthetnénk azt is
+    \item[Magas szintű bemenet.] A bemeneti kódnak nem kell GPU-specifikus elemeket, vagy GLSL kulcsszavakat használnia programlogika leírására.
+    \item[GLSL jelölők.] A fordító egyszerű jelölő makrókon keresztül teszi lehetővé GLSL-specifikus konstrukciók használatát. Ezek a Julia metaprogramozási lehetőségeinek köszönhetően könnyen helyezhetőek el a felhasználótól érkező, hagyományos Julia kódra, például a shader bemeneteinek és kimeneteinek definiálásához.
+    \item[Pontos hibaüzenetek.] A fordítást megakadályozó hibák jelentésre kerülnek a felhasználó számára, tartalmazva a pontos fájl- és sorinformációt, valamint a hiba pontos okát (pl. típuseltérés, deklaráció előtti használat).
+    \item[Julia szemantika megőrzése.] A fordító a két nyelv közötti különbségeket megfelelően kezeli: alkalmazza a szükséges újraírásokat, vagy elutasítja a kódot amennyiben ez nem lehetséges. Ilyen például a logikai típus 32 bites lebegőpontos számra váltása, mely Juliában implicit megtehető, míg GLSL-ben elvárt a \texttt{float} konstruktor használata; a fordítónak ilyen esetekben be kell szúrnia a konstruktor meghívását.
+    \item[Szemantikai elemzés.] Ahogy azt az előző két pont megköveteli, a fordító nem csupán szöveg-alapú mintaillesztéssel és cserével generálja a kódot, hanem először szintaktikailag, majd szemantikailag ellenőrzi és dolgozza fel azt.
+    \item[Elérhetőség.] A fordító könnyen integrálható tetszőleges Julia projektbe, egy, a beépített csomagkezelőn (Pkg \cite{Pkg}) keresztül használható könyvtárként.
+\end{description}
 
-Az \ref{ch:intro}. fejezet felvezeti a szakdolgozat témáját és bemutatja a megoldott feladatot.
-A \ref{ch:user}. fejezet bemutatja a fordítóprogramot felhasználói szemszögből, részletezi a használati lehetőségeket és a hibakezelést.
+\todo{eredményekbe felidézni ezt a listát, számokkal meg miegymással validálni a követelményeket}
+
+\section{A dolgozat felépítése}
+
+\ifbool{tdk}{}{
+\Aref{ch:user}. fejezet bemutatja a fordító használatát, illetve a hibák visszajelzésének módjait a felhasználó számára. Kitér a GeometryGraph alapvető használatára is, főként a parametrikus görbékre és felületekre összpontosítva. Végül bemutatja a ShaderSandbox.jl alkalmazás használatát, mely egy egyszerű prototípus a fordító integrálására a grafikus szerelőszalagban.
+}
+\Aref{ch:impl1}. fejezetben meghatározzuk a Julia azon leszűkítését, melyet a fordító támogat, majd bemutatjuk a fő algoritmusokat, melyeket használtunk az implementációja során. Bemutatjuk, hogy az algoritmusok a leszűkítés szabályainak köszönhetően hol tudnak egyszerűbb problémát megoldani, mint egy általános Julia fordítónak szükséges, ezzel gyorsítva a fordítási időt.
+Ezután \aref{ch:impl2}. fejezetben bemutatjuk az implementációs részleteket, kitérve az optimalizációkra, melyek segítik a fordítóprogram gyorsítótár-lokalitását, illetve gyorsítják az absztrakt szintaxisfa (abstract syntax tree, AST) bejárását.
+A dolgozat \aref{ch:appl}. fejezetben a fordító alkalmazására ad példákat. Bevezetjük a parametrikus görbék és felületek matematikájának alapjait, majd bemutatjuk hogyan teszi lehetővé a fordító a GeometryGraph könyvtárban a GPU-oldali tesszellációt ezen geometriák számára. Egy egyszerű, Shadertoy \cite{Shadertoy} jellegű alkalmazáson keresztül adunk példát a generált GLSL kód fragment shaderként használatára is.
+\Aref{ch:perf}. fejezetben méréseken keresztül vizsgáljuk az elért eredményeket. Bemutatjuk a fordító által lehetővé tett gyorsításokat a GeometryGraph könyvtárban, illetve a shader generálás idejének kihatását a dinamikus geometriák frissítésére nézve. Továbbá, az itt bemutatott színterek igazolják, hogy a bevezetett nyelvi leszűkítés elegendő akár komplex, iteratív számításokra épülő parametrikus függvények leírására is.
+Végül \aref{ch:sum}. fejezetben összefoglaljuk a dolgozat eredményeit, összevetjük azokat a kitűzött célokkal, valamint példát adunk néhány továbbfejlesztési lehetőségre.
+
+\begin{comment}
+\section{A dolgozat felépítése}
+
+\Aref{ch:intro}. fejezet felvezeti a szakdolgozat témáját és bemutatja a megoldott feladatot.
+\notbool{tdk}{
+\Aref{ch:user}. fejezet bemutatja a fordítóprogramot felhasználói szemszögből, részletezi a használati lehetőségeket és a hibakezelést.
 Ezután bemutatásra kerülnek a Juliagebra könyvtárba behozott új funkciók pár példaprogramon keresztül.
-A \ref{ch:impl1}. fejezet bevezeti a parametrikus reprezentáció elméletét, illetve a tesszelláció feladatát.
+}{}
+\Aref{ch:impl1}. fejezet bevezeti a parametrikus reprezentáció elméletét, illetve a tesszelláció feladatát.
 Ezt követően az implementáció során használt módszerek elmélete és az algoritmusok kerülnek bemutatásra.\todo{awkward wording}
-Az implementáció részleteit, a könyvtár struktúráját, valamint a Juliagebra-ba való integrációt a \ref{ch:impl2}. fejezet tárgyalja.
+Az implementáció részleteit, a könyvtár struktúráját, valamint a Juliagebra-ba való integrációt \Aref{ch:impl2}. fejezet tárgyalja.
 Itt kerülnek a kódban használt tervezési minták, kitérve azok teljesítményre való kihatására.
-Az \ref{ch:perf}. fejezet tartalmazza a fordító, és az új Juliagebra tesszellációs módszer teljesítményének méréseit, a korábbi módszerrel összehasonlítva.
-Végül az \ref{ch:sum}. fejezet összefoglalja a dolgozat eredményeit, és kiindulópontot nyújt a fordító továbbfejlesztéséhez.
+\Aref{ch:perf}. fejezet tartalmazza a fordító, és az új Juliagebra tesszellációs módszer teljesítményének méréseit, a korábbi módszerrel összehasonlítva.
+Végül \aref{ch:sum}. fejezet összefoglalja a dolgozat eredményeit, és kiindulópontot nyújt a fordító továbbfejlesztéséhez.
 
 \todo{Átnézni, ha már jobban látszik a fejezetek belső felépítése.}
+\end{comment}
 
+\ifbool{tdk}{}{
 \section{Hozzájárulások a könyvtárhoz}
 \todo{felsorolás véglegesítése, frissítése leadás előtt}
 
+A GeometryGraph az ELTE Informatikai Kar modellalkotó laborjának közös fejlesztése.
+
 A továbbiakban bemutatott fordítóprogram teljes egészében a szakdolgozathoz lett fejlesztve, így csak általam írt kódot tartalmaz; a forráskód egésze a dolgozat részét képezi.
 
-A Juliagebra azonban egy, a kari modellalkotó labor keretein belül, folyamatos fejlesztés alatt álló könyvtár.
+A GeometryGraph azonban egy, a kari modellalkotó labor keretein belül, folyamatos fejlesztés alatt álló könyvtár.
 Ennek köszönhetően a könyvtár forráskódjának jelentős része nem az én munkám.
 Az általam írt hozzájárulások az alábbi listában kerültek összegyűjtésre:
 \begin{description}
@@ -80,7 +146,8 @@ Az általam írt hozzájárulások az alábbi listában kerültek összegyűjté
     \item[GPU-oldali tesszelláció] A fordítóprogram tesszellációra való alkalmazásának jelentős része a \texttt{src/Dependents}-beli \texttt{parametric\_dependent.jl}, \texttt{curve.jl} és \texttt{surface.jl} fájlokban került implementálásra.
     \item[Makró konstruktorok] A nyelvi alapú automatikus függőség felismerés objektumok között szintén egy általam implementált kiegészítés a könyvtárban. Az új konstruktorok a \texttt{Dependents} mappa fájljai között találhatóak, ez geometriánként egy-egy új makrót jelent. a \texttt{src/Helpers/dependency\_lookup.jl} fájl kizárólag ehhez szükséges feldolgozó függvényeket tartalmaz.
     \item[Tesztek, példák] A \texttt{tests/} mappában találhatóak az új funkciókhoz írt tesztesetek. Továbbá az \texttt{examples/} mappa tartalmaz pár példakódot, amik az új funkciók használatát mutatják be.
-    \item[Wiki] A ``Macro Constructors'' wiki oldal a könyvtár GitHub-ján a \ref{sec:macro-ctors}. fejezetben bemutatott funkciókhoz tartozó, általam megírt fejlesztői segédlet.
+    \item[Wiki] A ``Macro Constructors'' wiki oldal a könyvtár GitHub-ján \aref{sec:macro-ctors}. fejezetben bemutatott funkciókhoz tartozó, általam megírt fejlesztői segédlet.
 \end{description}
 
 \todo{lista véglegesítése}
+}
