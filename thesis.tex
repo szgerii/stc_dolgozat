@@ -23,7 +23,7 @@
 \tikzstyle{block} = [rectangle, draw, text width=10em, text centered, rounded corners, minimum height=3em]
 
 \tikzexternalize[prefix=tikz/, optimize command away=\includepdf]
-\tikzset{external/system call={pdflatex \tikzexternalcheckshellescape -halt-on-error -interaction=batchmode -jobname "\image" "\string\def\string\tikzexternalrealjob{\pgfactualjobname}\string\input{thesis}"}}
+\tikzset{external/system call={pdflatex \tikzexternalcheckshellescape -halt-on-error -interaction=batchmode -jobname "\image" "\string\PassOptionsToPackage{cachedir=_minted_ext}{minted}\string\def\string\tikzexternalrealjob{\pgfactualjobname}\string\input{thesis}"}}
 \AddToHook{env/tikzcd/begin}{\tikzexternaldisable}
 \AddToHook{env/tikzcd/after}{\tikzexternalenable}
 

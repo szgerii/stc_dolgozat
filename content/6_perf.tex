@@ -1,96 +1,194 @@
 \chapter{Mérések és eredmények}
 \label{ch:perf}
 
-\todo{itt minden}
+\section{Mérési környezet és módszertan}
 
-\section{Mérések során használt jelenetek}
+\todo{táblázatokban sortörés}
+
+\begin{thesisonly}
+\begin{table}[H]
+\centering
+\caption{A mérések során használt számítógép fő paraméterei}
+\label{tab:bench-specs}
+\begin{tabular}{l l}
+  CPU             & AMD Ryzen 7 3800X (8 mag, 16 szál) \\
+  GPU             & NVIDIA GeForce RTX 4060 \\
+  Rendszermemória & 16 GB, DDR4, 3200 MHz \\
+  Busz            & PCIe 3.0 x8 \\
+  Illesztőprogram & 617.42 \\
+  OS              & Windows 11 \\
+\end{tabular}
+\end{table}
+\end{thesisonly}
+
+\begin{tdkonly}
+\todo{B gép memória, PCIe ellenőrzése}
+\begin{table}[H]
+\centering  
+\caption{A mérések során használt számítógépek fő paraméterei. Az egyes számítógépekre innentől a GPU paraméterük alapján hivatkozunk.}
+\label{tab:bench-specs}
+\begin{tabular}{l l l}
+  CPU             & AMD Ryzen 7 3800X (8 mag, 16 szál) & Intel Core i5-12400F (6 mag, 12 szál) \\
+  GPU             & NVIDIA GeForce RTX 4060            & NVIDIA GeForce RTX 3050 \\
+  Rendszermemória & 16 GB, DDR4, 3200 MHz              & 16 GB \\
+  Busz            & PCIe 3.0 x8                        & PCIe 4.0 x8 \\
+  Illesztőprogram & 617.42                             & 610.88 \\
+  OS              & Windows 11                         & Windows 11 \\
+\end{tabular}
+\end{table}
+\end{tdkonly}
+
+A méréseket a Julia 1.13.4-os verziója mellett végeztük el, amely azok rögzítésekor a legfrissebb stabil verzió volt. Az egységes kirajzolási teher érdekében a GeometryGraph minden elvégzett mérés során egy 1280 x 720 pixel felbontású ablakot használt. A \ifbool{tdk}{GPU-k}{GPU} és az operációs rendszer energiagazdálkodási beállítása a legjobb teljesítményre törekvő értékekre lett állítva a mérések megkezdése előtt.\footnote{Ez NVIDIA alatt pontosan a ,,Power management mode'' beállítás ,,Prefer maximum performance'' értékét jelenti.} \todo{Ha lesz AMD mérés, az ide külön cucc} A mérések során kizárólag egy terminál, és a belőle indított Julia folyamatok futottak a számítógépeken.
+
+Minden mérés egy önálló Julia folyamatot indít, mely az adott rendszeren elérhető összes logikai szálat felhasználhatja. A futtatás egy GeometryGraph színteret jelenít meg, mérésenként rögzített felosztás mellett. A folyamat minden 8. képkockában felhasználói interakciót szimulálva érvényteleníti a jelenetet, ezzel kiváltva a geometriák frissítését. Ezeket a képkockákat a továbbiakban kiváltott képkockának nevezzük. Az első 80 képkocka méréseit eldobjuk (itt történik javarészt a Julia JIT fordítása, illetve a különböző gyorsítótárjainak feltöltése), majd 20 kiváltott képkocka adatait mérjük (legköltségesebb CPU-oldali méréseknél 10-et, 24 eldobott képkocka után). A mérésekben ismertetett szórás értékek alátámasztják, hogy a használt eldobott képkocka mennyiség megfelelő a stabil futás eléréséhez. A méréseket 5 különálló folyamatban ismételjük meg (az inicializációra vonatkozó méréseket 20-szor, és csak a geometria létrehozása által érintett 2 képkockát rögzítjük).
+
+A felhasználó szempontjából a legmeghatározóbb intervallum az, amely egy módosítástól az érintett geometriák frissített alakjának első kirajzolásáig tart. Ezt a kiváltott képkocka CPU-oldali kezdete és a képkocka GPU munkájának befejezése között eltelt időként mérjük, és a továbbiakban késleltetésnek hívjuk. Mivel a késleltetéshez tartozó mérések egyetlen képkockán belülről származnak, így minden kiváltott képkocka elején egy \texttt{glFinish} hívást teszünk, biztosítva, hogy a mérés kezdetére ne maradjon függőben lévő OpenGL parancs. A mérésekben az eltelt időt CPU oldalon a Julia beépített \texttt{time\_ns} függvénye által, GPU oldalon az OpenGL \texttt{glQueryCounter} függvénye által rögzített időbélyegek különbségeként számítjuk. A CPU- és GPU-oldali időbélyegek egymástól vett eltérését képkockánként rögzítjük\footnote{Ezt a képkocka elején, 5 egymást követő, \texttt{time\_ns} hívásokkal körbevett \texttt{glGetInteger64v(GL\_TIMESTAMP)} lekérdezéssel kapjuk, a legrövidebb megfordulási idővel rendelkező minta időbélyegeinek különbségeként, ahol a CPU idő a két \texttt{time\_ns} eredményének középpontja. Az 5 minta vizsgálata $\sim$10 \textmu{}s-ről $\le$0,3 \textmu{}s-re csökkenti a képkockánként vett eltérést a CPU és GPU időbélyegek között folyamatonként.}, és a CPU és GPU időbélyegek különbségével kapott időtartam méréseket az adott képkocka eltérése alapján korrigáljuk.
+
+Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az ismételt folyamatok képkockánként vett méréseinek összesítéseként számoljuk (5 folyamat x 20 minta, inicializációnál 20 folyamat x 1 minta). A mérések \ifbool{tdk}{az RTX 4060 gépen}{} megismétlésre kerültek egy későbbi időpontban, azonos körülmények között: a medián 252 mérésből 237 esetén maximum 5\%-on belüli eltérést mutatott; a kivételek mind a többszálas CPU végrehajtásra épülő módszerben jelentkeztek, valószínűleg eltérő ütemezésnek köszönhetően, és egyik sem haladja meg a folyamatok közötti szórást.
+
+\section{Mérések során használt színterek}
 \label{sec:perf-scenes}
 
+\begin{thesisonly}
 \begin{figure}[H]
   \centering
-  \includegraphics[width=1\textwidth]{images/timing_scenes/torus.png}
-  \caption{Tórusz}
-  \label{fig:perf-scene-torus}
-\end{figure}
-
-\begin{figure}[H]
+  \begin{subfigure}[b]{0.45\textwidth}
     \centering
-    \begin{subfigure}[b]{0.7\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{images/timing_scenes/bk_no_noise.png}
-        \caption{\texttt{noise\_amplitude} = 0}
-        \label{subfig:perf-scene-bk-no-noise}
-    \end{subfigure}
-    \begin{subfigure}[b]{0.7\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{images/timing_scenes/bk_noise.png}
-        \caption{\texttt{noise\_amplitude} > 0}
-        \label{subfig:perf-scene-bk-noise}
-    \end{subfigure}
-    \caption{Boy-féle felület, Bryant-Kusner parametrizáció $\mathbb{C}$ felett, szimmetrikus differenciával kapott normálisok mentén vett torzítással}
-    \label{fig:perf-scene-bk}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=1\textwidth]{images/timing_scenes/fbm.png}
-  \caption{FBM}
-  \label{fig:perf-scene-fbm}
-\end{figure}
-
-\begin{figure}[H]
+    \includegraphics[width=\linewidth]{images/timing_scenes/torus.png}
+    \caption{Tórusz}
+    \label{subfig:perf-scenes-torus}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
     \centering
-    \begin{subfigure}[b]{0.7\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{images/timing_scenes/abs_extrema.png}
-        \caption{Abszolút szélsőértékhelyek}
-        \label{subfig:perf-scene-abs-extrema}
-    \end{subfigure}
-    \begin{subfigure}[b]{0.7\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{images/timing_scenes/local_extrema.png}
-        \caption{Lokális szélsőértékhelyek}
-        \label{subfig:perf-scene-local-extrema}
-    \end{subfigure}
-    \caption{CPU-oldali szélsőértékhely keresés egy GPU-tesszellált felületen (FBM)}
-    \label{fig:perf-scene-extrema}
-\end{figure}
+    \includegraphics[width=\linewidth]{images/timing_scenes/bk_noise.png}
+    \caption{Boy-féle felület Bryant--Kusner parametrizációval, normálisok menti torzítással}
+    \label{subfig:perf-scenes-bk-noise}
+  \end{subfigure}
 
-Lokális szélsőérték algóhoz: \cite{GilWerman}
+  \vspace{1em}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=1\textwidth]{images/timing_scenes/intersection.png}
-  \caption{Gömb-gömb metszés, parametrikus felületeken keresztül}
-  \label{fig:perf-scene-intersection}
-\end{figure}
-
-\begin{figure}[H]
+  \begin{subfigure}[b]{0.45\textwidth}
     \centering
-    \begin{subfigure}[b]{0.7\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{images/timing_scenes/wave_single_alt.png}
-        \caption{Egy ütés}
-        \label{subfig:perf-scene-wave-single}
-    \end{subfigure}
-    \begin{subfigure}[b]{0.7\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{images/timing_scenes/wave_multiple.png}
-        \caption{Több ütés}
-        \label{subfig:perf-scene-wave-multiple}
-    \end{subfigure}
-    \caption{Dob membrán ütése (2D hullámegyenlet, Kelvin-Voigt-modell alapú csillapítással)}
-    \label{fig:perf-scene-wave}
+    \includegraphics[width=\linewidth]{images/timing_scenes/wave_single.png}
+    \caption{Dobmembrán rezgése (2D hullámegyenlet, Kelvin--Voigt-modell alapú csillapítással)}
+    \label{subfig:perf-scenes-wave}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/torus_knot.png}
+    \caption{Tóruszcsomó}
+    \label{subfig:perf-scenes-torus-knot}
+  \end{subfigure}
+  \caption{A mérések során használt színterek}
+  \label{fig:perf-scenes}
 \end{figure}
+\end{thesisonly}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=1\textwidth]{images/timing_scenes/torus_knot.png}
-  \caption{Tóruszcsomó}
-  \label{fig:perf-scene-torus-knot}
-\end{figure}
+\begin{tdkonly}
+  \todo{TDK mérések színtér táblázat}
+\end{tdkonly}
 
-\section{GPU-oldali és CPU-oldali tesszelláció összehasonlítás}
+\paragraph{\textbf{Tórusz}}
+A tórusz parametrikus függvényét, adott $0 < R \in \mathbb{R}$ és $0 < r < R$ értékek mellett a következő módon kapjuk:
+\[
+  \sigma(u, v) =
+  \begin{pmatrix}
+    (R + r \cdot \cos(v)) \cdot \cos(u) \\
+    (R + r \cdot \cos(v)) \cdot \sin(u) \\
+    r \cdot \sin(v)
+  \end{pmatrix}
+  \quad (u, v \in [0, 2\pi])
+\]
+Emellett alkalmazunk egy eltolást is az így kapott pontokra, melyet a felhasználó egy, a színtérben megjelenő ponton keresztül irányíthat.
+A geometria érvénytelenítése az eltolást megadó pont egy XY-síkon vett kör menti mozgatását, és az $r$ érték 0,1 és 1 közötti mozgatását jelenti.
+A színtér az egyszerű felületek esetét vizsgálja, ahol a mintánkénti számítások egyszerűek.
+
+\paragraph{\textbf{Boy-féle felület}}
+A Boy-féle felületet a Bryant--Kusner parametrizáció szerint kapjuk:
+\begin{align*}
+  g_1(w) &= -\frac 32 \cdot \Im\left(\frac{w(1 - w^4)}{w^6 + \sqrt{5}w^3 - 1}\right) \quad (w \in \mathbb{C}) \\
+  g_2(w) &= -\frac 32 \cdot \Re\left(\frac{w(1 + w^4)}{w^6 + \sqrt{5}w^3 - 1}\right) \quad (w \in \mathbb{C}) \\
+  g_3(w) &= \Im\left(\frac{1 + w^6}{w^6 + \sqrt{5}w^3 - 1}\right) - \frac 12 \quad (w \in \mathbb{C}) \\
+  \sigma_{\mathbb{C}}(w) &=
+              \frac 1
+              {g_1(w)^2 + g_2(w)^2 + g_3(w)^2}
+              \cdot
+              \begin{pmatrix}
+                g_1(w) \\
+                g_2(w) \\
+                g_3(w)
+              \end{pmatrix}
+              \quad (w \in \mathbb{C}, |w| \le 1)
+\end{align*}
+
+A parametrikus felület $u, v$ paramétereiből a következő módon kapjuk a parametrizáció komplex $w$ paraméterét:
+\[ T(u, v) = u \cdot \cos(v) + u \cdot \sin(v) \cdot i \]
+
+Ekkor minden $u \in [0, 1]$ és $v \in [0, 2\pi]$ mellett $|T(u, v)| \le 1$ teljesül, tehát a végleges alak:
+\[ \sigma(u, v) = \sigma_{\mathbb{C}}(T(u, v)) \quad (u \in [0, 1], v \in [0, 2\pi]) \]
+
+Emellett a tóruszhoz hasonlóan alkalmazunk egy eltolást a kapott képre, valamint alkalmazunk egy futás közben módosítható $0 \le A \in \mathbb{R}$ értékkel skálázott, egyszerű trigonometrikus függvényekre alapuló torzítást a közelítő normális mentén. A normálist előre lépő differenciával közelítjük, tehát adott $0 < \varepsilon \in \mathbb{R}$ mellett a $\sigma(u + \varepsilon, v) - \sigma(u, v)$ és $\sigma(u, v + \varepsilon) - \sigma(u, v)$ vektorok keresztszorzatának egységhosszra normalizált vektoraként.
+
+A kiváltott képkockák a tórusz példához hasonlóan mozgatják a felület eltolását, valamint a $[0, 1]$ intervallumon belül mozgatják $A$ értékét.
+A színtér a közepesen összetett felületek esetét vizsgálja, ahol a mintánkénti számítások terhe nem elhanyagolható (komplex hatványozás, három különböző kiértékelés), de nem végzünk iteratív számításokat.
+
+\paragraph{\textbf{Dobmembrán}}
+Ez a színtér egy $a \times b \quad (0 < a, b \in \mathbb{R})$ méretű, széleinél rögzített, téglalap alakú membrán rezgését modellezi.\footnote{Mivel a színtér célja elsősorban a számítási költség növelése, így a felület nem kíván fizikailag pontos közelítést adni.} A $t = 0$ időpillanatban egy $(x_0, y_0)$ pontban ütést szimulálunk, majd a membrán $u(x, y, t)$ kitérését a kétdimenziós hullámegyenleten keresztül kapjuk \cite{Wave2D}. A kitérést a Kelvin--Voigt-modell \cite[22.~o.]{LakesViscoelastic} szerint csillapítjuk, a \cite{BurqKelvinVoigtWave} cikkben tárgyaltak szerint, a csillapítási tényező állandó együtthatóként rögzítésével.
+A problémát a következő parciális differenciálegyenlet írja le:
+\[
+  \partial_{33} u = c^2 \left( \partial_{11} u + \partial_{22} u \right)
+                  + \mu \left( \partial_{311} u + \partial_{322} u \right),
+\]
+ahol $0 < c \in \mathbb{R}$ a hullám terjedési sebessége, $0 \le \mu \in \mathbb{R}$ pedig a csillapítási együttható ($\mu = 0$ a csillapítás nélküli esetet adja).
+Az ütés után a membrán szabad rezgést végez, melyet rezgési módusainak összegeként kapunk. Kikötjük a nyugalmi kezdőállapotot, tehát az $u(x, y, 0) = 0 \quad (0 \le x \le a, 0 \le y \le b)$ feltételt, a kezdeti ütést pedig a Dirac-delta-függvénnyel modellezzük.\footnote{Ezek a feltételezések egyszerűen megoldhatóvá teszik a \cite[3--4.~o.]{Wave2D} integráljait.} Ekkor a \cite{Wave2D} jegyzetben tárgyalt számítások hasonlóan elvégezhetőek a csillapítással kiegészített képleten, és hasonlóan zárt alakra hozható a megoldás.
+Az
+$X_n(x) = \sin\left(\frac{n\pi x}a\right)$, $Y_m(y) = \sin\left(\frac{m\pi y}b\right)$,
+$\omega_{nm} = \sqrt{\left(\frac{n\pi}a\right)^2 + \left(\frac{m\pi}b\right)^2}$,
+$\beta_{nm} = \frac{\mu \omega_{nm}^2} 2$ és
+$\omega^d_{nm} = \sqrt{c^2\omega_{nm}^2 - \beta_{nm}^2}$
+jelölések mellett a megoldás a következő alakú:
+\[
+  u(x, y, t) = \sum_{n,m=1}^{\infty} \frac{4}{ab\,\omega^d_{nm}}\,
+    X_n(x_0)\,Y_m(y_0)\;
+    e^{-\beta_{nm} t} \sin\!\left(\omega^d_{nm} t\right)\;
+    X_n(x)\,Y_m(y).
+\]
+A képlet a csillapított rezgés esetét ($\beta_{nm} < c \, \omega_{nm}$) feltételezi, ami a mérések során használt paraméterek mellett minden összegzett módusra teljesül. A megoldást a végtelen sor első $M \times M$ tagjával
+közelítjük, és a $\sigma(x,y) = (x, y, u(x, y, t)) \quad (0 \le x \le a, 0 \le y \le b)$ függvény által adott parametrikus felületként jelenítjük meg.
+
+A kiváltott képkockák a $t$ időértéket léptetik. Egy minta kiszámítása $M^2$ tagot jelent, melyek mindegyike nem-triviális, különálló matematikai számításokat igényel, így a mintánkénti költség $M$-mel négyzetes arányban növekszik.
+\begin{tdkonly}
+Továbbá, a színtér tartalmaz további $K^2 \quad (0 \le K \in \mathbb{N})$ mennyiségű felületet, rácsba rendezve, melyek a végtelen sor tagjait képező módusokat jelenítik meg.
+A színtér így a nagy mintánkénti költségű, iteratív számítások esetét vizsgálja.
+$M$ és $K$ értékei mérésenként rögzítettek; $M$ 1 és 128 között változik, míg $K$ 0 és 16 között.
+\end{tdkonly}
+\begin{thesisonly}
+A színtér így a nagy mintánkénti költségű, iteratív számítások esetét vizsgálja.
+$M$ értéke mérésenként rögzített; 1 és 128 között változik.
+\end{thesisonly}
+
+\paragraph{\textbf{Tóruszcsomó}}
+A tóruszcsomó parametrikus egyenletét adott $p, q \in \mathbb{N}$ relatív prímek mellett a következő módon kapjuk:
+\[
+  \gamma(t) =
+  \begin{pmatrix}
+    (\cos(q \cdot t) + 2) \cdot \cos(p \cdot t) \\
+    (\cos(q \cdot t) + 2) \cdot \sin(p \cdot t) \\
+    \sin(q \cdot t)
+  \end{pmatrix}
+  \quad (t \in [0, 2\pi])
+\]
+
+Itt is alkalmazunk egy eltolást a görbe képére. A kiváltott képkockák a $p, q$ értékeket módosítják, egy előre definiált, relatív prímekből álló lista alapján.
+A színtér a parametrikus görbék esetét vizsgálja, melyeket a felületekkel ellentétben elegendő egy paraméter mentén mintavételezni.
+
+\section{Fordítási idő}
+
+\section{GPU-oldali tesszelláció inicializációja}
+
+\section{GPU-oldali és CPU-oldali tesszelláció összehasonlítása}
 \label{sec:perf-gpu-vs-cpu}
 
 \begin{figure}[H]
@@ -161,3 +259,5 @@ Tóruszcsomó    &  200 & 0,315 & 0,304 & 0,494 & 0,377 \\
 \hline
 \end{tabular}
 \end{table}
+
+\subsection{Parametrikus görbék}
