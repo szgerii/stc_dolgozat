@@ -38,15 +38,20 @@
 \usepackage{tabularx}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash\hsize=#1\hsize}X}
 
+\usepackage{xspace}
+
 \newcommand{\multilinecomment}[1]{}
-\newcommand{\spirv}{\mbox{SPIR-V}}
+\newcommand{\spirv}{SPIR\nobreakdash-V\xspace}
 
 % ================
 % !! TDK SWITCH !!
 % ================
 \newbool{tdk}
-\booltrue{tdk}
-%\boolfalse{tdk}
+%\booltrue{tdk}
+\boolfalse{tdk}
+
+\ifbool{tdk}{\excludecomment{thesisonly}}{\includecomment{thesisonly}}
+\ifbool{tdk}{\includecomment{tdkonly}}{\excludecomment{tdkonly}}
 
 \lstset{
   xleftmargin=0.5cm,
@@ -105,24 +110,27 @@ Bemutatjuk, hogyan alkalmaztuk a módszert a Julia nyelven írt GeometryGraph in
 \cleardoublepage
 
 % Main content
-\input{content/intro.tex}
+\input{content/1_intro.tex}
 \cleardoublepage
 
 \notbool{tdk}{
-\input{content/user.tex}
+\input{content/2_user.tex}
 \cleardoublepage
 }
 
-\input{content/impl1.tex}
+\input{content/3_theory.tex}
 \cleardoublepage
 
-\input{content/impl2.tex}
+\input{content/4_impl.tex}
 \cleardoublepage
 
-\input{content/perf.tex}
+\input{content/5_appl.tex}
 \cleardoublepage
 
-\input{content/sum.tex}
+\input{content/6_perf.tex}
+\cleardoublepage
+
+\input{content/7_sum.tex}
 \cleardoublepage
 
 % Acknowledgements (optional) - in case your thesis received funding or would like to express special thanks to someone

@@ -1,0 +1,11 @@
+% -*- mode: LaTeX -*-
+% Quick local preview build, about twice as fast per pass as the full build:
+%   latexmk quick.tex        -> quick.pdf (thesis.pdf from `latexmk thesis.tex` is left alone)
+% Images render as empty boxes (graphicx draft), and minted reuses its cache without starting Python
+% (frozencache): a new or edited code listing fails here until one normal build has cached it.
+% Externalized TikZ figures are shared with the normal build (same figure names), so they aren't regenerated.
+% Overleaf ignores this file as long as thesis.tex stays the main document.
+\PassOptionsToPackage{draft}{graphicx}
+\PassOptionsToPackage{frozencache}{minted}
+\AddToHook{begindocument/before}{\tikzsetfigurename{thesis-figure}}
+\input{thesis}

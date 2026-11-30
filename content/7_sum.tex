@@ -1,0 +1,16 @@
+\chapter{Összegzés}
+\label{ch:sum}
+
+\todo{bevezetésbeli követelmények és célok igazolása a mérési eredményekkel}
+
+\todo{ide lehet jobbakat is ennél}
+\section{Továbbfejlesztési lehetőségek}
+
+A jelenlegi implementáció továbbfejleszthető többféleképpen is. Az alábbiakban néhány látványosabb lehetőséget sorolok fel.
+
+\begin{description}
+    \item[A támogatott nyelv bővítése] A Julia nyelv támogatott részhalmazának bővítése növelné a GPU oldali tesszellációra alkalmas parametrikus függvények lehetőségeit.
+    \item[Új célnyelvek] GLSL mellett a fordító nyújthatna lehetőséget egyéb shader nyelvekre való fordításra is, mint például az MSL (Metal Shading Language), vagy a HLSL (High-Level Shading Language)
+    \item[Dinamikus típusozás részleges támogatás] Bizonyos dinamikus típusozású kódrészleteket statikus analízis segítségével át lehetne fordítani teljesen statikus típusozású shader kódra, ezzel növelve a felhasználó lehetőségeit GPU tesszelláció során is. 
+\end{description}
+

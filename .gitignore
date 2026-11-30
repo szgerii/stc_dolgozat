@@ -16,5 +16,16 @@ _minted*/
 *.lol
 *.nlo
 *.nls
+*.idx
+*.ilg
+*.ind
+*.tdo
+*.auxlock
 thesis.pdf
+quick.pdf
+tikz/*
+!tikz/placeholder.txt
 images/**/*-eps-converted-to.pdf
+.dir-locals.el
+auto/
+comment.cut

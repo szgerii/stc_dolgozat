@@ -1,9 +1,15 @@
-\chapter{Implementáció és tesztelés}
-\label{ch:impl2}
+\ifbool{tdk}{
+    \chapter{Implementáció}
+  }{
+    \chapter[Fejlesztői dokumentáció II.: Implementáció]{Fejlesztői dokumentáció II.\\Implementáció}
+  }
+\label{ch:impl}
 
-Ebben a fejezetben bemutatásra kerülnek a fordítóprogram megvalósításának részletei, a tervezés során hozott döntések, illetve azok indoklásai. Hasonlóan körbejárom a Juliagebra integráció felépítését és implementációját, és a GPU-oldali tesszelláció folyamatát. A fentiek során kitérek az alkalmazott tervezési minták hatékonyságára, a felhasználásuk során tett optimalizációkra. A fejezetet a tesztelési eszközök bemutatása zárja.
+Ebben a fejezetben bemutatjuk a fordító főbb implementációs részleteit. Kitérünk a kódbázisban használt memóriakezelési módszerekre, illetve programozási mintákra, melyek a \ref{ch:theory}. fejezetben tárgyalt egyszerűítések mellett hozzájárultak a ... \todo{ref} fejezetben bemutatott fordítási idő eléréséhez.
 
 \section{A projekt felépítése}
+
+\todo{jelentősen lerövidíteni ezt a szekciót}
 
 \subsection{Julia-ban írt implementáció}
 \label{sec:julia-impl}
@@ -95,7 +101,7 @@ Ebben a szekcióban bemutatásra kerül a fordítóprogram kódfeldolgozásának
 
 A fordítási folyamat kiindulópontja a Julia-ból lekérhető AST. Ez olyan, a Julia GC által kezelt memóriaterület, mely a nyelv \texttt{Expr} típusán keresztül írja le egy kifejezés felépítését. A fordító első lépése, hogy ebből a formátumból alkot egy saját modellt, ami egyrészt már a fordító által birtokolt memóriaterületen él, másrészt kedvezőbb struktúrát nyújt a hatékony bejáráshoz. Ennek, az első lépésre feleslegesnek tűnhető lépésnek, a részletes indoklása \aref{sec:julia-ast}. fejezetben olvasható. Az AST feldolgozása során a Julia C könyvtárban elérhető lekérdező függvényekre hagyatkozik, melyeken keresztül be tudja járni a Julia oldalon létrehozott memóriát.
 
-A következő lépés a szemantikus ellenőrzés, melynek algoritmusa \aref{sec:sema-algo}. fejezetben került kifejtésre. Az ellenőrző, és az őt kiegészítő szimbólum rezolúciós lépés felváltva járják be a fát, felcímkézve közben a bemenetként kapott AST-t a megfelelő típusokkal és deklarációkkal, ellenőrízve közben a kód típushelyességét.
+A következő lépés a szemantikus ellenőrzés, melynek algoritmusa \aref{ch:theory}. fejezetben került kifejtésre. Az ellenőrző, és az őt kiegészítő szimbólum rezolúciós lépés felváltva járják be a fát, felcímkézve közben a bemenetként kapott AST-t a megfelelő típusokkal és deklarációkkal, ellenőrízve közben a kód típushelyességét.
 
 Mivel a jövőben szeretnék a fordítóprogramban további célnyelvekre való fordítást is implementálni, a Julia kódot feldolgozó rész többnyire általánosan került megírásra. Elkerülhetetlen azonban, hogy a szemantikus ellenőrző információval rendelkezzen a célnyelv beépített globális változóiról, függvényeinek szignatúrájáról és a típuskonverziós szabályairól. Ezek számára a könyvtár egy absztrakt leíró osztályt biztosít, amin keresztül a szemantikus ellenőrző általános lekérdezéseket tud tenni, a célnyelv konkrét ismerete nélkül.
 
@@ -167,6 +173,8 @@ Hagyományos fordítókkal ellentétben egy forráskódok között fordító pro
 
 \section{A fordítás lépései}
 \label{sec:transpiler-steps}
+
+\todo{jelentősen lerövidíteni + befejezni}
 
 \subsection{Szintaktikai feldolgozás és a Julia AST}
 \label{sec:julia-ast}
@@ -406,51 +414,14 @@ A fentiek következtében a shader fordító a magas szintű AST alakot használ
 
 \subsection{Szemantikus elemzés}
 
-Mivel a szemantikus elemzésnek inkább a használt algoritmusai érdekesek, mint azok tényleges implementációja, ez a lépés \aref{sec:sema-algo}. fejezetben került részletezésre.  
+Mivel a szemantikus elemzésnek inkább a használt algoritmusai érdekesek, mint azok tényleges implementációja, ez a lépés \aref{ch:theory}. fejezetben került részletezésre.  
 
 \subsection{Shader AST}
 
 \subsection{Kódgenerálás}
 
-\section{Interaktív tesszelláció}
-\label{sec:impl2-interactive-tess}
-
-\todo{jobb szekció cím}
-
-A parametrikus görbék és felületek tesszellációjának kezelése között jelentős az átfedés, így azok közös adatszerkezetek és függvényeken keresztül történnek. A modell alapvető működése azonos a két eset között, az eltérő részleteket pedig a görbék és felületek külön kezelik általános "hook"-okon keresztül, metódusok formájában. Ez lehetővé teszi a jövőben más geometriák GPU kiértékelését is, ha olyan esetek merülnek fel, melyek tesszellációja megfelel ennek a modellnek.
-
-Az adatszerkezetek magába foglalják a tesszellációhoz szükséges adatokat és GPU-oldali erőforrásokat (pufferek, tesszellációs shader, uniform változók helye és aktuális értéke, stb.). Ezek osztálydiagramja \aref{fig:param-tess-class} ábrán látható.
-
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=1\textwidth]{images/impl1/param_tess_class.pdf}
-  \caption[A parametrikus tesszellációért felelő adatszerkezetek osztálydiagramja]{A parametrikus tesszellációért felelő adatszerkezetek osztálydiagramja. A \texttt{TranspilationSource} tárolja a kiértékelő függvény forráskód információját, a \texttt{ParamTessGPUData} felelős bármely kifejezetten GPU-oldali tesszellációhoz tartozó adatért és erőforrásért, a \texttt{ParamTessMode} pedig egy felsorolása a parametrikus csúcsok lehetséges állapotainak. A \texttt{ParamTessData} struktúra pedig ezek összekötéséért, és általános tesszellációs adatok tárolásáért felelős. Mivel Julia-ban minden mező publikus, így a diagram nem tartalmazza a szokásos láthatósági jelölőket.}
-  \label{fig:param-tess-class}
-\end{figure}
-
-A gráfban szereplő csúcsok a \texttt{ParamTessData} egy-egy példányát tárolják, azok tesszellációja pedig elvégezhető az ezeken definiált központi függvényeken keresztül.
-
-\begin{figure}[H]
-\centering
-\begin{subfigure}{0.45\textwidth}
-\centering
-\includegraphics{images/impl1/sync_injection_before.pdf}
-\end{subfigure}
-\begin{subfigure}{0.45\textwidth}
-\centering
-\includegraphics{images/impl1/sync_injection_after.pdf}
-\end{subfigure}
-\caption[Szinkronizációs csúcsok helye a gráfban]{A szinkronizációs csúcsok helye a gráfban. A hagyományos elrendezés egy parametrikus geometria ($P$) és két gyerek csúcsa ($G_1$ és $G_2$) között kiegészül egy köztes $S$ csúccsal. Ez biztosítja a GPU-n tárolt adatok visszaolvasását a CPU-ra, megfelelő szinkronizáció alkalmazásával.}
-\end{figure}
-
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=1\textwidth]{images/impl1/tess_cpu_gpu_data_flow.pdf}
-  \caption[CPU-GPU adatmozgatás a tesszelláció során]{A parametrikus tesszelláció során történő adatmozgatás CPU és GPU között. A szaggatott keretek az erőforrásokat csoportosítják birtoklás szerint, a pontozott nyilak által jelzett lépések pedig kizárólag akkor futnak le, ha a csúcsnak vannak gyerekei a gráfban.}
-  \label{fig:param-tess-data-flow}
-\end{figure}
-
-
+% tesztelés
+\begin{thesisonly}
 \section{A fordító tesztelése}
 
 \subsection{Egységtesztek}
@@ -475,6 +446,8 @@ A következő osztályok rendelkeznek egységtesztekkel:
 A \texttt{BumpArena} és a pool osztályok tesztelése során a fő szempont a memóriakezelés ellenőrzése volt, mivel a fordító memóriahasználatának nagy része ezeken az osztályokon keresztül történik.
 
 \subsection{Megfelelőségi tesztek}
+
+\todo{befejezni}
 
 A fordító tesztjeinek jelentős részét a megfelelőségi tesztek adják. Ezek fekete doboz tesztek, melyek a nyelv (és annak a korábban bevezetett leszűkítésének) az egyes eseteihez rögzíthetik az elvárt fordítói kimenetet bizonyos szabályok szerint. Minden tesztfájl Julia forráskódot tartalmaz, melyet a fordítónak vagy el kell fogadnia helyes működés mellett, vagy el kell utasítania. A tesztfájlok kommentekben jelölhetik, hogy mely soroknak szükséges hibához vezetnie, milyen hibatípust kell kiváltania (figyelmeztetés, vagy fordítást akadályozó hiba), illetve esetlegesen milyen szövegrészletet kell tartalmaznia a hibaüzenetnek. Továbbá lehetőség van megjelölni GLSL kód részleteket is, melyeknek szerepelnie kell a generált GLSL kódban ahhoz, hogy a teszt sikeres legyen.
 
@@ -525,6 +498,8 @@ A tesztek lefedik az összes fordítási végpontot, a magas szintű konfigurác
 
 \subsection{ShaderSandbox.jl}
 
+\todo{ShaderSandbox leírást átvinni tesztelés/felhasználóiba, itt pedig csak hivatkozni rá és a manuális tesztelésre ami rajta keresztül történt}
+
 A fordító fekete dobozos teszteléséhez továbbá egy külön segédprogram is készült, ez a ShaderSandbox.jl. Ez egy, a Shadertoy-hoz\footnote{\url{https://shadertoy.com}} hasonló ``sandbox'' környezet, ahol egyszerűen lehet OpenGL fragment shadereket futtatni.
 
 A programba integrálásra került a fordító a ShaderTranspiler.jl csomagon keresztül. A \textit{Julia Transpiler} ablakban, a kód szövegdobozba másolása utána egy gombnyomásra lehet Julia-ban írt shader-eket lefordítani és futtatni a fordítón keresztül.
@@ -537,3 +512,6 @@ A programmal könnyen tesztelhető a fordító módosítások után, mivel a sha
 \subsection{Statikus analízis}
 
 A fordító fejlesztése során a kód ellenőrzésére a Clang-Tidy\footnote{\url{https://clang.llvm.org/extra/clang-tidy/}} statikus kódellenőrző került alkalmazásra. Több ponton segített a program korán elkapni nehezen észrevehető problémákat, például implicit int típuskonverzióról.
+
+\end{thesisonly}
+
