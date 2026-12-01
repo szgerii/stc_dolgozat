@@ -6,13 +6,13 @@
 \label{ch:theory}
 
 \todo{kitalálni ez hogy legyen itt, de vmi ilyesmi intro kell a többinek}
-Ebben a fejezetben először definiáljuk a fordító által támogatott leszűkítését a Julia nyelvnek. Bemutatjuk a fordító által végzett szemantikus analízis fő algoritmusait és megvizsgáljuk a nyelvi korlátozások milyen módon teszik az egyszerűbb és gyorsabb fordítást lehetővé egy általános Julia fordítóhoz képest, mely hozzájárul a ... \todo{ref} fejezetben bemutatott fordítási idő eléréséhez.
+Ebben a fejezetben először definiáljuk a Julia nyelv fordító által támogatott leszűkítését. Bemutatjuk a fordító által végzett szemantikus analízis fő algoritmusait, és megvizsgáljuk, hogy a nyelvi korlátozások milyen módon teszik lehetővé az egyszerűbb és gyorsabb fordítást egy általános Julia fordítóhoz képest, ami hozzájárul a ... \todo{ref} fejezetben bemutatott fordítási idő eléréséhez.
 
 A fordítási folyamat legösszetettebb része a szemantikai elemzés. A fordító ebben a lépésben dönti el, hogy a bemeneti kód megfelel-e a Julia nyelvi szabályainak a szintaktikán felül is, illetve ellenőrzi, hogy be lettek-e tartva a shader kódba fordításhoz szükséges, Julia nyelvre kiszabott korlátozások (ezeket \aref{sec:lang-subset}. fejezet részletezi).
 
 A fázis bemenete a Julia kód absztrakt szintaxisfája (abstract syntax tree, AST). Ez azon fastruktúra neve, ami a felhasználótól érkező kódot kívánja reprezentálni hierarchikusan. A csúcsok a fában az egyes nyelvi konstrukcióknak felelnek meg, és a szülő-gyerek kapcsolaton keresztül állnak össze belőlük teljes kifejezések és utasítások.
 
-A szemantikus elemző két feladattal rendelkezik. Egyrészt el kell döntenie, hogy az adott AST szemantikailag is helyes-e, és jelezni a felhasználónak, amennyiben nem az. Másrészt rezolválnia is kell a fát, ami a csúcsok típusának eldöntését, a deklarációk és azokra tett hivatkozások feloldását jelenti. Fontos kiemelni, hogy mivel Julia-ban minden nyelvi elem egy kifejezés\footnote{Érdemes megemlíteni, hogy a vezérlést megtörő elemek, azaz a \texttt{return}, \texttt{break} és \texttt{continue} is rendelkeznek típussal, hiába nem adhatnak vissza természetükből adódóan soha értéket. A Julia erre a \texttt{Union\{\}} típust, azaz az üres uniót használja, ami megfeleltethető a típuselméletből ismert nulla elemű Bottom típusnak.}, ezért minden csúcsnak rendelkeznie kell egy típussal rezolválás után.
+A szemantikus elemző két feladattal rendelkezik. Egyrészt el kell döntenie, hogy az adott AST szemantikailag is helyes-e, és jelezni a felhasználónak, amennyiben nem az. Másrészt rezolválnia is kell a fát, ami a csúcsok típusának eldöntését, a deklarációk és azokra tett hivatkozások feloldását jelenti. Fontos kiemelni, hogy mivel Juliában minden nyelvi elem egy kifejezés\footnote{Érdemes megemlíteni, hogy a vezérlést megtörő elemek, azaz a \texttt{return}, \texttt{break} és \texttt{continue} is rendelkeznek típussal, hiába nem adhatnak vissza természetükből adódóan soha értéket. A Julia erre a \texttt{Union\{\}} típust, azaz az üres uniót használja, ami megfeleltethető a típuselméletből ismert nulla elemű Bottom típusnak.}, ezért minden csúcsnak rendelkeznie kell egy típussal rezolválás után.
 
 \begin{figure}[H]
 \centering
@@ -56,14 +56,14 @@ A szemantikus elemző két feladattal rendelkezik. Egyrészt el kell döntenie, 
 \section{A támogatott nyelvi leszűkítés}
 \label{sec:lang-subset}
 
-A Julia egy dinamikusan típusozott nyelv, vagyis a változók típusa a futási idő során változhat. Ezzel szemben a shader nyelvek, és így a GLSL is, statikus típusozásra épülnek, ahol fordításnál ismert minden változó típusa. Ez jelentősen megnehezíti a szemantikus elemző feladatát, mivel egy olyan nyelv kódjából kell statikus típusozású kódot generálnia, amely típusrendszere a futtatási környezetre hagyatkozik.
+A Julia egy dinamikusan típusozott nyelv, vagyis a változók típusa a futási idő során változhat. Ezzel szemben a shader nyelvek, és így a GLSL is, statikus típusozásra épülnek, ahol fordításnál ismert minden változó típusa. Ez jelentősen megnehezíti a szemantikus elemző feladatát, mivel egy olyan nyelv kódjából kell statikus típusozású kódot generálnia, amelynek típusrendszere a futtatási környezetre hagyatkozik.
 
-A dolgozat célkitűzései közé nem tartozott bele olyan statikus analízist végző algoritmus tervezése és implementálása, amely megvizsgálja a kódot, és megpróbálja a dinamikus típusozást feloldani. Ez általánosan nézve egy eldönthetetlen probléma, mivel bizonyos kifejezések típusa már önmagukban, a természetükből következően eldönthetetlenek (pl. \mintinline{julia}{x = eval(some_string)}). Azonban vezérlésfolyamgráfokon (control flow graph, CFG) és hasonló komplex statikus analízis eszközökön keresztül bizonyos kifejezések eldönthetőek, vagy átalakítható a kód statikus típusozást használó formába.
+A dolgozat célkitűzései közé nem tartozott bele olyan statikus analízist végző algoritmus tervezése és implementálása, amely megvizsgálja a kódot, és megpróbálja a dinamikus típusozást feloldani. Ez általánosan nézve egy eldönthetetlen probléma, mivel bizonyos kifejezések típusa már önmagukban, a természetükből következően eldönthetetlen (pl. \mintinline{julia}{x = eval(some_string)}). Azonban vezérlésfolyamgráfokon (control flow graph, CFG) és hasonló komplex statikus analízis eszközökön keresztül bizonyos kifejezések eldönthetőek, vagy átalakítható a kód statikus típusozást használó formába.
 
 Mivel ezek megvalósítása már önmagában jelentős kihívást jelent, így a fordítóhoz egy egyszerűbb megközelítést választottunk. Ahhoz, hogy egy kód shader-re fordítható legyen, be kell tartania a Julia típusrendszerének szabályai mellett a következőket is:
 
 \begin{description}
-    \item[GLSL-kötött típusok] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. A tömböknek az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{JuliaGLM} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok. Egy $T$ Julia-beli típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza, valamint ehhez hasonló stílusban $\mathcal D_{GL}$ jelöli a GLSL-ben is reprezentálható Julia típusok halmazát.
+    \item[GLSL-kötött típusok] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. A tömböknek az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{GLUtils} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok. Egy $T$ Julia-beli típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza, valamint ehhez hasonló stílusban $\mathcal D_{GL}$ jelöli a GLSL-ben is reprezentálható Julia típusok halmazát.
     \item[Statikus típusozás] A deklarációkhoz tartozó típusok nem változhatnak a kód végrehajtása során.
     \item[Deklarációkor ismert típusok] Egy deklaráció pillanatában az ahhoz tartozó típusnak vagy explicit jelen kell lennie a deklarációban, vagy kikövetkeztethetőnek kell lennie anélkül, hogy az AST-ben vissza kelljen lépnie az elemzőnek a szülőcsúcsra. Tehát egy deklaráció típusa vagy explicit módon jelölt, vagy kikövetkeztethető a gyerekcsúcsokból.
 \end{description}
@@ -116,16 +116,16 @@ A szemantikus ellenőrző legfontosabb feladata az AST csúcsaihoz tartozó típ
 
 A fordító a kétirányú típusozás (bidirectional typing) \cite{DunfieldBidirTyping, PierceLocalTypeInf} algoritmusát használja kiindulópontként. Ez egy olyan megközelítés, ahol a típushelyességet vizsgáló algoritmus tekinthető egy állapotgépként is, mely vagy ellenőrző (checking), vagy kikövetkeztető (inferring) állapotban lehet. A fa bejárása során, ha bizonyos szabályokat észlel a fában, akkor állapotot válthat.
 
-Kikövetkeztető módban az algoritmus egy adott csúcs látogatása során megpróbálja megállapítani, hogy az milyen típussal rendelkezik. Siker esetén felcímkézi azt, majd visszalép a szülőcsúcsba, amennyiben a csúcs típusa nem eldönthető, hibát jelez.
+Kikövetkeztető módban az algoritmus egy adott csúcs látogatása során megpróbálja megállapítani, hogy az milyen típussal rendelkezik. Siker esetén felcímkézi azt, majd visszalép a szülőcsúcsba; amennyiben a csúcs típusa nem eldönthető, hibát jelez.
 
-Ellenőrző módban az algoritmus feladata megvizsgálni azt, hogy a jelenlegi csúcs ``megfelel-e'' egy adott $T$ típusnak. Az algoritmus ettől lesz rendkívül rugalmas, ugyanis ez a megfelelés rengeteg módon definiálható. A legalapvetőbb eset, ha a csúcs $S$ típussal rendelkezik és $T = S$. A fordító például itt alkalmazza a fent bemutatott típuskonverzió szabályokat, illetve az olyan általános ellenőrzéseket, mint például a tetszőleges dimenzióval rendelkező, \texttt{float}-okat tartalmazó vektor típusok.
+Ellenőrző módban az algoritmus feladata megvizsgálni azt, hogy a jelenlegi csúcs ,,megfelel-e'' egy adott $T$ típusnak. Az algoritmus ettől lesz rendkívül rugalmas, ugyanis ez a megfelelés rengeteg módon definiálható. A legalapvetőbb eset, ha a csúcs $S$ típussal rendelkezik és $T = S$. A fordító például itt alkalmazza a később bemutatott típuskonverziós szabályokat, illetve az olyan általános ellenőrzéseket, mint például annak vizsgálata, hogy egy típus tetszőleges dimenziójú, \texttt{float}-okat tartalmazó vektortípus-e.
 
-Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus specifikusan látogasson az algoritmus. Például egy optimalizációs lehetőség, hogy az algoritmus csak akkor kérdezi le egy szimbólum feldolgozása során a Julia futási környezettől, hogy az megfeleltethető-e egy függvénynek, ha az ellenőrzött típus az általános függvénytípus.\footnote{Érdemes megjegyezni, hogy a fordító kezel belső jelölő típusokat is, mint például egy függvény típusa. A függvénytípus létezése így, bár elsőre úgy tűnhet, de nem mond ellen a nyelvre kiszabott korlátozásoknak, mivel se a bemenetben, se a kimenetben nem jelenhetnek meg ezek.}
+Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus specifikusan látogasson az algoritmus. Például egy optimalizációs lehetőség, hogy az algoritmus csak akkor kérdezi le egy szimbólum feldolgozása során a Julia futási környezettől, hogy az megfeleltethető-e egy függvénynek, ha az ellenőrzött típus az általános függvénytípus.\footnote{Érdemes megjegyezni, hogy a fordító kezel belső jelölő típusokat is, mint például egy függvény típusa. A függvénytípus létezése így, bár elsőre úgy tűnhet, nem mond ellent a nyelvre kiszabott korlátozásoknak, mivel se a bemenetben, se a kimenetben nem jelenhetnek meg ezek.}
 
 \Aref{fig:bidir_typing_steps}. ábra bemutatja lépésről lépésre, hogy az algoritmus hogyan dönti el az \mintinline{julia}{x < 10 ? 2 : x + 1} kifejezés típushelyességét.
 
-\newcommand{\infer}[1]{\;\textcolor{blue}{\Rightarrow \text{#1}}}
-\newcommand{\chk}[1]{\;\textcolor{red}{\Leftarrow \text{#1}}}
+\newcommand{\infer}[1]{\;\textcolor{red}{\Rightarrow \text{#1}}}
+\newcommand{\chk}[1]{\;\textcolor{blue}{\Leftarrow \text{#1}}}
 \newcommand{\ok}{\;\textcolor{green!60!black}{\checkmark}}
 
 \begin{figure}[htbp]
@@ -212,15 +212,15 @@ Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus s
         \caption{Ha az algoritmus hiba nélkül végigér az AST-n, minden csúcs garantáltan rendelkezik egy típuscímkével, ami használható a fordítás későbbi lépéseiben.}
     \end{subfigure}
     
-    \caption[Kétirányú típusozás példa]{A kétirányú típusozás algoritmusának futása egy \texttt{if} kifejezésen. A szakirodalomhoz hasonlóan \textcolor{blue}{$\Rightarrow$} jelöli a kikövetkeztetést, \textcolor{red}{$\Leftarrow$} pedig az ellenőrzést.}
+    \caption[Kétirányú típusozás példa]{A kétirányú típusozás algoritmusának futása egy \texttt{if} kifejezésen. A szakirodalomhoz hasonlóan \textcolor{red}{$\Rightarrow$} jelöli a kikövetkeztetést, \textcolor{blue}{$\Leftarrow$} pedig az ellenőrzést.}
     \label{fig:bidir_typing_steps}
 \end{figure}
 
 Az algoritmus kiválasztásának három fő oka volt:
 
 \begin{itemize}
-    \item Az algoritmus logikája jól illeszthető volt a már meglévő szemantikus ellenőrző implementációnkba, amely rekurzív bejárást végez az AST-n. Az ellenőrző egy gyerekcsúcs látogatása előtt el tudja menteni egyszerűen a jelenlegi állapotát az algoritmusnak mielőtt az új állapotba belépne, majd mikor a rekurzív hívások visszatérnek, a korábbi állapot automatikusan visszaállításra kerül.
-    \item Az ellenőrző mód logikáján keresztül természetesen tudja támogatni az altípusos típusrendszereket. Bár a fordító jelenlegi implementációja ezek használatát többnyire tiltja jelenleg, a jövőben jó lenne olyan elemzéseket is végezni, melyek mélyebb átalakításokat is tudnak végezni a kódon, shader kompatibilissé téve azt. Ehhez szükséges lesz a típusrendszert is kibővíteni.
+    \item Az algoritmus logikája jól illeszthető volt a már meglévő szemantikus ellenőrző implementációnkba, amely rekurzív bejárást végez az AST-n. Az ellenőrző egy gyerekcsúcs látogatása előtt egyszerűen el tudja menteni az algoritmus jelenlegi állapotát, mielőtt az új állapotba belépne, majd mikor a rekurzív hívások visszatérnek, a korábbi állapot automatikusan visszaállításra kerül.
+    \item Az ellenőrző mód logikáján keresztül természetesen tudja támogatni az altípusos típusrendszereket. Bár a fordító jelenlegi implementációja ezek használatát többnyire tiltja, a jövőben jó lenne olyan elemzéseket is végezni, melyek mélyebb átalakításokat is tudnak végezni a kódon, shader kompatibilissé téve azt. Ehhez szükséges lesz a típusrendszert is kibővíteni.
     \item A nyelvre alkalmazott korlátozások mellett a típusellenőrzési kérdések eldönthetőek csupán a lokális kontextusra hagyatkozva, mely csökkenti a kétirányú típusellenőrzés fals negatív eredményeit, azaz eldönthető kikövetkeztetések elmulasztását \cite{PierceLocalTypeInf}.
 \end{itemize}
 
@@ -229,7 +229,7 @@ Az algoritmus kiválasztásának három fő oka volt:
 A típuskonverziók során a fordító próbálja megőrizni a Julia kód szemantikáját, közben figyelve arra, hogy a GLSL konverziók szabályait hogyan kell alkalmazni, hogy ezt elérje.
 
 A korábban deklarált változónak történő értékadást például a következő szabály szerint dönti el:
-Ha a változó $T$ típusú, akkor minden későbbi értékadás jobb oldalának típusa is vagy $T$ kell legyen, vagy olyan $S$ típus, ami Julia-ban implicit konvertálható $T$-re, GLSL-ben pedig $GL(S)$ implicit, vagy explicit módon konvertálható $GL(T)$-re.
+Ha a változó $T$ típusú, akkor minden későbbi értékadás jobb oldalának típusa is vagy $T$ kell legyen, vagy olyan $S$ típus, ami Juliában implicit konvertálható $T$-re, GLSL-ben pedig $GL(S)$ implicit, vagy explicit módon konvertálható $GL(T)$-re.
 
 Ezzel eléri, hogy a GLSL kód kövesse a Julia által használt konverziós szabályokat (amíg ez lehetséges). Enélkül generálhatna olyan GLSL kódot, ahol egy változó típusa eltér a Julia szabályai által meghatározott típustól.
 
@@ -238,7 +238,7 @@ Ezzel eléri, hogy a GLSL kód kövesse a Julia által használt konverziós sza
 
 A Julia nyelv a hatókörök, láthatóság és a szimbólumok kötésének kezelése során is próbál egy nagyon engedékeny szabályrendszert nyújtani, ami a fejlesztők számára nagy szabadságot ad programozás során. Azonban ez gyakran szemantikus analízis során jelentősen megnehezíti az elemző feladatát.
 
-Nehezen kezelhető például a ``forward capture'' kezelése, vagyis amikor egy lokális függvény definícióban egy szimbólum olyan deklarációra hivatkozik, amely az AST-ben a függvény definíció után található. \Aref{src:fwd-capture}. kódrészlet bemutatja ezt az esetet, futtatás során \texttt{true} fog a képernyőre kerülni.
+Nehezen kezelhető például a ,,forward capture'' kezelése, vagyis amikor egy lokális függvény definícióban egy szimbólum olyan deklarációra hivatkozik, amely az AST-ben a függvény definíció után található. \Aref{src:fwd-capture}. kódrészlet bemutatja ezt az esetet, futtatás során \texttt{true} fog a képernyőre kerülni.
 
 \begin{listing}[H]
 \begin{minted}{julia}
@@ -258,7 +258,7 @@ f()
 \label{src:fwd-capture}
 \end{listing}
 
-Hasonlóan nehéz a kései hatókör deklarációk feldolgozása. A Julia-ban ha expliciten meg szeretné adni a fejlesztő egy változó hatókörét, azt a \texttt{local} és \texttt{global} kulcsszavakon keresztül megteheti. Azt azonban nem köti ki a Julia, hogy ezeknek az első használatnál, vagy az előtt kell szerepelnie.\footnote{Bár egy \texttt{global} deklaráció után kötelező legalább egyszer felhasználni a szimbólumot, de az előtte lévő használatokra nem tesz kikötést a nyelv.}
+Hasonlóan nehéz a kései hatókör deklarációk feldolgozása. Juliában, ha a fejlesztő explicit módon szeretné megadni egy változó hatókörét, azt a \texttt{local} és \texttt{global} kulcsszavakon keresztül megteheti. Azt azonban nem köti ki a Julia, hogy ezeknek az első használatnál, vagy az előtt kell szerepelniük.\footnote{Bár egy \texttt{global} deklaráció után kötelező legalább egyszer felhasználni a szimbólumot, az előtte lévő használatokra nem tesz kikötést a nyelv.}
 Az is része továbbá a Julia szabályrendszerének, hogy minden szimbólum egy hatókörben kizárólag egy másik hatókörre köthet. Tehát, ha egy szimbólum explicit hatókör deklarációval van megjelölve bárhol egy adott hatókörben, akkor a korábbi előfordulásait is aszerint kell kezelni.
 
 \begin{figure}[H]
@@ -301,11 +301,11 @@ println(x) # kimenet: 3
 
 Ez azt jelenti, hogy \aref{fig:impl-expl-decl}. ábrán látható kód feldolgozása során, amikor az AST bejárásánál a szemantikus ellenőrző eléri az \texttt{x = 3} részfát, tudnia kell, hogy később szerepel-e egy \texttt{global} deklaráció \texttt{x}-re.
 
-A fenti két eset jól illusztrálja, hogy miért nem lehetséges egyetlen bejárással elvégezni a szemantikus analízist, még a nyelvi szabályok korlátozások mellett se. Továbbá, ha a fordító szeretné megtartani a Julia-ban írt kód szemantikáját fordítás során, meg kell tudnia állapítani a forward capture-ök előfordulását is, még ha nem is támogatja azokat, különben helytelen kódot generálhatna. \Aref{src:fwd-capture}. kódrészleten például a belső függvény elemzése során tudnia kell a fordítónak, hogy a függvénytörzsben található \texttt{x} nem egy értékadással deklarált változó.
+A fenti két eset jól illusztrálja, hogy miért nem lehetséges egyetlen bejárással elvégezni a szemantikus analízist, még a nyelvi korlátozások mellett sem. Továbbá, ha a fordító szeretné megtartani a Juliában írt kód szemantikáját fordítás során, meg kell tudnia állapítani a forward capture-ök előfordulását is, még ha nem is támogatja azokat, különben helytelen kódot generálhatna. \Aref{src:fwd-capture}. kódrészleten például a belső függvény elemzése során tudnia kell a fordítónak, hogy a függvénytörzsben található \texttt{x} nem egy értékadással deklarált változó.
 
-Mindezek mellett a Julia megkülönbözteti a ``global'', a ``hard local'', illetve a ``soft local'' hatókörtípusokat is, amelyeket a hatókört nyitó kifejezésének fajtája határoz meg. Ezek különböző rezolválási szabályokkal rendelkeznek a szimbólumok kötésére nézve, amiket figyelemben kell tartani a szimbólumok kezelése során. Az is kihatással lehet arra, hogy a Julia hogy határozza meg egy szimbólum kötését, hogy interaktív módban fut-e (vagyis a REPL-ön keresztül) \cite{JuliaScopes}.
+Mindezek mellett a Julia megkülönbözteti a ,,global'', a ,,hard local'', illetve a ,,soft local'' hatókörtípusokat is, amelyeket a hatókört nyitó kifejezésének fajtája határoz meg. Ezek különböző rezolválási szabályokkal rendelkeznek a szimbólumok kötésére nézve, amiket figyelembe kell venni a szimbólumok kezelése során. Az is kihatással lehet arra, hogy a Julia hogyan határozza meg egy szimbólum kötését, hogy interaktív módban fut-e (vagyis a REPL-ön keresztül) \cite{JuliaScopes}.
 
-Fontos tehát, hogy a szemantikus elemző már biztos legyen egy szimbólum kötésében, mikor találkozik azzal az AST-ben. Az általunk használt algoritmus úgy oldja fel ezt a problémát, hogy két lépésben végzi el a lokális hatókörök feldolgozását. Amikor egy új hatókör nyílik a programkódban, először a szimbólum rezolúció fut le, ami egy egyszerű, csupán a szimbólumok használatára figyelő visitor. Ahogy bejárja a fát, összegyűjti minden változóhoz, hogy melyik a ``legerősebb'' kötést meghatározó nyelvi elem, ami hatással lehet rá. Ezek csökkenő sorrendben az explicit deklaráció, az értékadás, és a hivatkozás.
+Fontos tehát, hogy a szemantikus elemző már biztos legyen egy szimbólum kötésében, mikor találkozik azzal az AST-ben. Az általunk használt algoritmus úgy oldja fel ezt a problémát, hogy két lépésben végzi el a lokális hatókörök feldolgozását. Amikor egy új hatókör nyílik a programkódban, először a szimbólum rezolúció fut le, ami egy egyszerű, csupán a szimbólumok használatára figyelő visitor. Ahogy bejárja a fát, összegyűjti minden változóhoz, hogy melyik a ,,legerősebb'' kötést meghatározó nyelvi elem, ami hatással lehet rá. Ezek csökkenő sorrendben az explicit deklaráció, az értékadás, és a hivatkozás.
 
 \begin{listing}[H]
 \begin{minted}{julia}
@@ -321,9 +321,9 @@ end
 \label{src:bindings}
 \end{listing}
 
-\Aref{src:bindings}. kódrészletben például az \texttt{x}-et a deklaráció határozná meg, az \texttt{y}-t az értékadás, \texttt{z}-t pedig a \texttt{println}-beli hivatkozása. Ennek a fázisnak nem célja elödönteni, hogy \texttt{x} értékadás előtt kerül-e felhasználásra, vagy hogy létezik-e olyan külső hatókör-beli \texttt{z} szimbólum, amire az \texttt{f}-beli \texttt{z}-t rá lehet kötni. Egyszerűen bejárja a hatókör részfáját (megállva belső hatókörök nyitásánál), és ha talál egy erősebb kötés fajtát egy szimbólumhoz, akkor felülírja az ahhoz tartozó kötéstípust.
+\Aref{src:bindings}. kódrészletben például az \texttt{x}-et a deklaráció határozná meg, az \texttt{y}-t az értékadás, \texttt{z}-t pedig a \texttt{println}-beli hivatkozása. Ennek a fázisnak nem célja eldönteni, hogy \texttt{x} értékadás előtt kerül-e felhasználásra, vagy hogy létezik-e olyan külső hatókör-beli \texttt{z} szimbólum, amire az \texttt{f}-beli \texttt{z}-t rá lehet kötni. Egyszerűen bejárja a hatókör részfáját (megállva belső hatókörök nyitásánál), és ha talál egy erősebb kötés fajtát egy szimbólumhoz, akkor felülírja az ahhoz tartozó kötéstípust.
 
-Kivételt képez a fenti szabályrendszer alól, ha a szimbólum rezolúció során a feldolgozott szimbólum megegyezik egy, a célnyelvben beépített globális változóként megtalálható elnevezés. Ez megkönnyíti a végfelhasználó dolgát, mivel nem kell a Julia hatókör szabályainak szélső eseteivel bajlódnia, amikor egyértelműen globális változókkal dolgozik (GLSL-ben ilyen például a \texttt{gl\_FragCoord}).
+Kivételt képez a fenti szabályrendszer alól, ha a szimbólum rezolúció során a feldolgozott szimbólum megegyezik egy, a célnyelvben beépített globális változóként megtalálható elnevezéssel. Ez megkönnyíti a végfelhasználó dolgát, mivel nem kell a Julia hatókör szabályainak szélső eseteivel bajlódnia, amikor egyértelműen globális változókkal dolgozik (GLSL-ben ilyen például a \texttt{gl\_FragCoord}).
 
 Ezek után már eldönthető, hogy a hatókörön belül az egyes szimbólumoknak hova \textit{kell} kötnie, ha valóban szemantikailag helyes a programkód. Az eldöntési logikát nagy vonalakban \aref{alg:infer_bindings}. algoritmus mutatja be.
 
@@ -364,7 +364,7 @@ Ezek után már eldönthető, hogy a hatókörön belül az egyes szimbólumokna
 
         \Else \Comment{infer\_src = Access}
             \If{$has\_binding\_above$}
-                \If{\Call{BindingOf}{$binding_scope,\ sym$} $ = Local$}
+                \If{\Call{BindingOf}{$binding\_scope,\ sym$} $ = Local$}
                     \State $binding := Captured$
                 \Else
                     \State $binding := Global$
@@ -380,10 +380,10 @@ Ezek után már eldönthető, hogy a hatókörön belül az egyes szimbólumokna
 \end{algorithmic}
 \end{algorithm}
 
-Ez az algoritmus felállít tehát egy, az adott hatókörhöz tartozó kötési táblát, amelyben minden szimbólum globális, lokális vagy ``captured'' állapotban lehet.
+Ez az algoritmus felállít tehát egy, az adott hatókörhöz tartozó kötési táblát, amelyben minden szimbólum globális, lokális vagy ,,captured'' állapotban lehet.
 
 A kötési táblát a második bejárás, ami a tényleges szemantikus ellenőrzésért felel, már szabadon felhasználhatja az analízis során. Ha egy olyan szimbólummal találkozik, ami ebben a táblában nem szerepel, az kizárólag a szimbólum rezolúció hibájából eredhet. Ennek segítségével már képes megbízhatóan felismerni például az értékadás előtti hivatkozásokat, amelyek akkor jelentenek csak problémát, ha a szimbólum kötése lokális.
 
 Ezután a második bejárás leellenőrzi az AST-t, és hiba esetén elutasítja azt, a megfelelő hibaüzenet és forráskód információk kiírása mellett. \Aref{sec:bidirectional-typing}. fejezetben bemutatott algoritmus ekkor kerül alkalmazásra, a megfelelő részfák típusa ellenőrzésre kerül, a többit pedig a típuskikövetkeztető rendszeren keresztül megpróbálja megállapítani.
 
-A bejárás során előállítja a kód szimbólumtábláját is, ebben a hatókörök szimbólumaihoz már egyenesen azok deklarációját rendeli hozzá. Ez szükséges például a hivatkozások megfelelő ellenőrzéséhez, például az ismételt deklarációk felismerése során: amikor egy szimbólum először kerül deklarálásra (ez történhet akár implicit módon, értékadáson keresztül), akkor az elemző ellenőrzi, hogy szerepel-e már deklaráció az adott szimbólumhoz a hatókörben. Mivel ez az első deklaráció, ez nem teljesül, úgyhogy felvesz egy új bejegyzést a táblába, amely a szimbólumot a deklarációhoz köti. Ha ugyanezen hatókörön belül elé kerül egy újabb deklaráció, újra megvizsgálja a táblát, és mivel megtalálja az első szimbólumot, jelzi az ismételt deklarációt hibaként a felhasználó számára.
+A bejárás során előállítja a kód szimbólumtábláját is, ebben a hatókörök szimbólumaihoz már egyenesen azok deklarációját rendeli hozzá. Ez szükséges például a hivatkozások megfelelő ellenőrzéséhez, például az ismételt deklarációk felismerése során: amikor egy szimbólum először kerül deklarálásra (ez történhet akár implicit módon, értékadáson keresztül), akkor az elemző ellenőrzi, hogy szerepel-e már deklaráció az adott szimbólumhoz a hatókörben. Mivel ez az első deklaráció, ez nem teljesül, úgyhogy felvesz egy új bejegyzést a táblába, amely a szimbólumot a deklarációhoz köti. Ha ugyanezen hatókörön belül előkerül egy újabb deklaráció, újra megvizsgálja a táblát, és mivel megtalálja az első szimbólumot, jelzi az ismételt deklarációt hibaként a felhasználó számára.
