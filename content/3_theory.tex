@@ -5,7 +5,6 @@
 }
 \label{ch:theory}
 
-\todo{kitalálni ez hogy legyen itt, de vmi ilyesmi intro kell a többinek}
 Ebben a fejezetben először definiáljuk a Julia nyelv fordító által támogatott leszűkítését. Bemutatjuk a fordító által végzett szemantikus analízis fő algoritmusait, és megvizsgáljuk, hogy a nyelvi korlátozások milyen módon teszik lehetővé az egyszerűbb és gyorsabb fordítást egy általános Julia fordítóhoz képest, ami hozzájárul \aref{sec:perf-transpile-time}. fejezetben bemutatott fordítási idő eléréséhez.
 
 A fordítási folyamat legösszetettebb része a szemantikai elemzés. A fordító ebben a lépésben dönti el, hogy a bemeneti kód megfelel-e a Julia nyelvi szabályainak a szintaktikán felül is, illetve ellenőrzi, hogy be lettek-e tartva a shader kódba fordításhoz szükséges, Julia nyelvre kiszabott korlátozások (ezeket \aref{sec:lang-subset}. fejezet részletezi).
@@ -63,7 +62,7 @@ A dolgozat célkitűzései közé nem tartozott bele olyan statikus analízist v
 Mivel ezek megvalósítása már önmagában jelentős kihívást jelent, így a fordítóhoz egy egyszerűbb megközelítést választottunk. Ahhoz, hogy egy kód shader-re fordítható legyen, be kell tartania a Julia típusrendszerének szabályai mellett a következőket is:
 
 \begin{description}
-    \item[GLSL-kötött típusok] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. A tömböknek az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{GLUtils} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok. Egy $T$ Julia-beli típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza, valamint ehhez hasonló stílusban $\mathcal D_{GL}$ jelöli a GLSL-ben is reprezentálható Julia típusok halmazát.
+    \item[GLSL-kötött típusok] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. A tömböknek az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{GLUtils} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok. Egy $T$ Juliabeli típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza, valamint ehhez hasonló stílusban $\mathcal D_{GL}$ jelöli a GLSL-ben is reprezentálható Julia típusok halmazát.
     \item[Statikus típusozás] A deklarációkhoz tartozó típusok nem változhatnak a kód végrehajtása során.
     \item[Deklarációkor ismert típusok] Egy deklaráció pillanatában az ahhoz tartozó típusnak vagy explicit jelen kell lennie a deklarációban, vagy kikövetkeztethetőnek kell lennie anélkül, hogy az AST-ben vissza kelljen lépnie az elemzőnek a szülőcsúcsra. Tehát egy deklaráció típusa vagy explicit módon jelölt, vagy kikövetkeztethető a gyerekcsúcsokból.
 \end{description}
@@ -118,11 +117,10 @@ A fordító a kétirányú típusozás (bidirectional typing) \cite{DunfieldBidi
 
 Kikövetkeztető módban az algoritmus egy adott csúcs látogatása során megpróbálja megállapítani, hogy az milyen típussal rendelkezik. Siker esetén felcímkézi azt, majd visszalép a szülőcsúcsba; amennyiben a csúcs típusa nem eldönthető, hibát jelez.
 
-Ellenőrző módban az algoritmus feladata megvizsgálni azt, hogy a jelenlegi csúcs ,,megfelel-e'' egy adott $T$ típusnak. Az algoritmus ettől lesz rendkívül rugalmas, ugyanis ez a megfelelés rengeteg módon definiálható. A legalapvetőbb eset, ha a csúcs $S$ típussal rendelkezik és $T = S$. A fordító például itt alkalmazza a később bemutatott típuskonverziós szabályokat, illetve az olyan általános ellenőrzéseket, mint például annak vizsgálata, hogy egy típus tetszőleges dimenziójú, \texttt{float}-okat tartalmazó vektortípus-e.
+Ellenőrző módban az algoritmus feladata megvizsgálni azt, hogy a jelenlegi csúcs ,,megfelel-e'' egy adott $T$ típusnak, vagy típusmintának.
+Az algoritmus attól válik rugalmassá, hogy ez a megfelelési reláció különböző módokon definiálható. A legalapvetőbb eset, ha a csúcs $S$ típussal rendelkezik és $T = S$. A fordítóban itt kerülnek alkalmazásra a később bemutatott típuskonverziós szabályok, illetve az olyan általános ellenőrzések, mint például annak vizsgálata, hogy egy típus tetszőleges dimenziójú, \texttt{float}-okat tartalmazó vektortípus-e. Ez lehetőséget nyújt továbbá a fordítóban az altípusok támogatására is a jövőben, ugyanis a leszármaztatási reláció is beleépíthető ebbe a megfelelési relációba.
 
-Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus specifikusan látogasson az algoritmus. Például egy optimalizációs lehetőség, hogy az algoritmus csak akkor kérdezi le egy szimbólum feldolgozása során a Julia futási környezettől, hogy az megfeleltethető-e egy függvénynek, ha az ellenőrzött típus az általános függvénytípus.\footnote{Érdemes megjegyezni, hogy a fordító kezel belső jelölő típusokat is, mint például egy függvény típusa. A függvénytípus létezése így, bár elsőre úgy tűnhet, nem mond ellent a nyelvre kiszabott korlátozásoknak, mivel se a bemenetben, se a kimenetben nem jelenhetnek meg ezek.}
-
-\Aref{fig:bidir_typing_steps}. ábra bemutatja lépésről lépésre, hogy az algoritmus hogyan dönti el az \mintinline{julia}{x < 10 ? 2 : x + 1} kifejezés típushelyességét.
+\Aref{fig:bidir_typing_steps}. ábra bemutatja lépésről lépésre, hogy az algoritmus hogyan dönti el a \mintinline{julia}{local y::Float32 = x < 10 ? true : x + 1} deklaráció jobb oldalának típushelyességét, feltételezve, hogy \texttt{x} egy \texttt{Int32} típusú változó. \Aref{subfig:bidir-true-to-bool}. ábrán látott lépésben az algoritmus azt is megállapítja, hogy érvényes GLSL kód generálásához szükséges beszúrnia a literál köré egy explicit konverziót az AST-be (tehát \texttt{float(true)}).
 
 \newcommand{\infer}[1]{\;\textcolor{red}{\Rightarrow \text{#1}}}
 \newcommand{\chk}[1]{\;\textcolor{blue}{\Leftarrow \text{#1}}}
@@ -130,14 +128,14 @@ Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus s
 
 \begin{figure}[htbp]
     \centering
-    \tikzcdset{every matrix/.append style={font=\footnotesize}}
+    \tikzcdset{every matrix/.append style={font=\scriptsize}}
 
     \begin{subfigure}{0.9\textwidth}
         \centering
-        \begin{tikzcd}[column sep=2.5em, row sep=0.6cm]
-            &&& {\text{if}} &&& \\
+        \begin{tikzcd}[column sep=0.25cm, row sep=0.6cm]
+            &&& {\text{if}\chk{Float32}} &&& \\
             \\
-            & {\text{<} \chk{Bool}} && {\text{2}} && {+} \\
+            & {\text{<} \chk{Bool}} && {\text{true}} && {+} \\
             \\
             {\text{x}} && {\text{10}} && {\text{x}} && {\text{1}}
             \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
@@ -148,18 +146,18 @@ Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus s
             \arrow[from=3-6, to=5-5]
             \arrow[from=3-6, to=5-7]
         \end{tikzcd}
-        \caption{Az \texttt{if} feltétele mindig ellenőrizhető kell, hogy legyen \texttt{Bool}-ra}
+        \caption{Egyrészt az értékadás bal oldala miatt elvárjuk, hogy az egész kifejezés ellenőrizhető legyen \texttt{Float32}-re, másrészt egy \texttt{if} feltétele mindig ellenőrizhető kell, hogy legyen \texttt{Bool}-ra}
     \end{subfigure}
     \vspace{1.5em}
     
     \begin{subfigure}{0.9\textwidth}
         \centering
-        \begin{tikzcd}[column sep=2.25em, row sep=0.6cm]
-            &&& {\text{if}} &&& \\
+        \begin{tikzcd}[column sep=0.25cm, row sep=0.6cm]
+            &&& {\text{if}\chk{Float32}} &&& \\
             \\
-            & {\text{<} \chk{Bool}} && {\text{2}} && {+} \\
+            & {\text{<} \chk{Bool}} && {\text{true}} && {+} \\
             \\
-            {\text{x}\infer{Int}} && {\text{10}\infer{Int}} && {\text{x}} && {\text{1}}
+            {\text{x}\infer{Int32}} && {\text{10}\infer{Int32}} && {\text{x}} && {\text{1}}
             \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
             \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
             \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
@@ -168,19 +166,19 @@ Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus s
             \arrow[from=3-6, to=5-5]
             \arrow[from=3-6, to=5-7]
         \end{tikzcd}
-        \caption{Az operandusok típusának kikövetkeztetése (itt \texttt{x} például egy lokális \texttt{Int}). Mivel két \texttt{Int} valóban összehasonlítható a \texttt{<} operátorral, ez egy helyes kifejezés, szóval a feltétel ellenőrzése sikeres.}
+        \caption{Mivel két \texttt{Int32} összehasonlítása a \texttt{<} operátorral \texttt{Bool}-t eredményez, a feltétel típusellenőrzése sikeres.}
     \end{subfigure}
     
     \vspace{1.5em}
 
     \begin{subfigure}{0.9\textwidth}
         \centering
-        \begin{tikzcd}[column sep=0.4cm, row sep=0.6cm]
-            &&& {\text{if}} &&& \\
+        \begin{tikzcd}[column sep=0.25cm, row sep=0.6cm]
+            &&& {\text{if}\chk{Float32}} &&& \\
             \\
-            & {\text{<} \chk{Bool}\ok} && {\text{2}\infer{Int}} && {+\chk{Int}} \\
+            & {\text{<} \chk{Bool}\ok} && {\text{true}\chk{Float32}} && {+\chk{Float32}} \\
             \\
-            {\text{x}\infer{Int}} && {\text{10}\infer{Int}} && {\text{x}} && {\text{1}}
+            {\text{x}\infer{Int32}} && {\text{10}\infer{Int32}} && {\text{x}} && {\text{1}}
             \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
             \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
             \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
@@ -189,18 +187,19 @@ Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus s
             \arrow[from=3-6, to=5-5]
             \arrow[from=3-6, to=5-7]
         \end{tikzcd}
-        \caption{A nyelvre kiszabott korlátozások miatt az \texttt{if} kifejezés csak akkor lehet érvényes, ha a hamis ág ellenőrizhető az igaz ágról kikövetkeztetett típussal.}
+        \caption{Mivel a \texttt{true} literálhoz ellenőrző módban ér az algoritmus, így a vizsgált kérdés, hogy egy \texttt{Bool} konvertálható-e \texttt{Float32} típusra, mely Juliában típusozott értékadás esetében implicit módon, GLSL-ben explicit módon történik.}
+        \label{subfig:bidir-true-to-bool}
     \end{subfigure}
     \vspace{1.5em}
     
-    \begin{subfigure}{0.9\textwidth}
+    \begin{subfigure}{\textwidth}
         \centering
-        \begin{tikzcd}[column sep=0.3cm, row sep=0.6cm]
-            &&& {\text{if}\infer{Int}} &&& \\
+        \begin{tikzcd}[column sep=0.15cm, row sep=0.6cm]
+            &&& {\text{if}\chk{Float32}\ok} &&& \\
             \\
-            & {\text{<} \chk{Bool}\ok} && {\text{2}\infer{Int}} && {+\chk{Int}\ok} \\
+            & {\text{<} \chk{Bool}\ok} && {\text{true}\chk{Float32}\ok} && {+\chk{Float32}\ok} \\
             \\
-            {\text{x}\infer{Int}} && {\text{10}\infer{Int}} && {\text{x}\infer{Int}} && {\text{1}\infer{Int}}
+            {\text{x}\infer{Int32}} && {\text{10}\infer{Int32}} && {\text{x}\infer{Int32}} && {\text{1}\infer{Int32}}
             \arrow["{\text{feltétel}}"'{pos=0.5}, from=1-4, to=3-2]
             \arrow["{\text{igaz ág}}"{description, pos=0.4}, from=1-4, to=3-4]
             \arrow["{\text{hamis ág}}"{pos=0.5}, from=1-4, to=3-6]
@@ -214,29 +213,31 @@ Az ellenőrző mód azt is lehetővé teszi, hogy egy adott csúcsot kontextus s
     
     \caption[Kétirányú típusozás példa]{A kétirányú típusozás algoritmusának futása egy \texttt{if} kifejezésen. A szakirodalomhoz hasonlóan \textcolor{red}{$\Rightarrow$} jelöli a kikövetkeztetést, \textcolor{blue}{$\Leftarrow$} pedig az ellenőrzést.}
     \label{fig:bidir_typing_steps}
-\end{figure}
+  \end{figure}
 
 Az algoritmus kiválasztásának három fő oka volt:
 
 \begin{itemize}
     \item Az algoritmus logikája jól illeszthető volt a már meglévő szemantikus ellenőrző implementációnkba, amely rekurzív bejárást végez az AST-n. Az ellenőrző egy gyerekcsúcs látogatása előtt egyszerűen el tudja menteni az algoritmus jelenlegi állapotát, mielőtt az új állapotba belépne, majd mikor a rekurzív hívások visszatérnek, a korábbi állapot automatikusan visszaállításra kerül.
-    \item Az ellenőrző mód logikáján keresztül természetesen tudja támogatni az altípusos típusrendszereket. Bár a fordító jelenlegi implementációja ezek használatát többnyire tiltja, a jövőben jó lenne olyan elemzéseket is végezni, melyek mélyebb átalakításokat is tudnak végezni a kódon, shader kompatibilissé téve azt. Ehhez szükséges lesz a típusrendszert is kibővíteni.
-    \item A nyelvre alkalmazott korlátozások mellett a típusellenőrzési kérdések eldönthetőek csupán a lokális kontextusra hagyatkozva, mely csökkenti a kétirányú típusellenőrzés fals negatív eredményeit, azaz eldönthető kikövetkeztetések elmulasztását \cite{PierceLocalTypeInf}.
+    \item Az ellenőrző mód logikáján keresztül természetesen tudja támogatni az altípusos típusrendszereket. Bár a fordító jelenlegi implementációja ezek használatát többnyire tiltja, a jövőben hasznos lenne olyan elemzéseket is végezni, melyek mélyebb átalakításokat is tudnak végezni a kódon, shader kompatibilissé téve azt. Ehhez szükséges lesz a típusrendszert is kibővíteni.
+    \item A nyelvi leszűkítés úgy került kialakításra, hogy a típusellenőrzési kérdések eldönthetőek legyenek kizárólag a lokális kontextus felhasználásával. A lokális típuskikövetkeztetés általános esetben elmulaszthat eldönthető kikövetkeztetéseket \cite{PierceLocalTypeInf}, ezt a leszűkítés csökkenti.
 \end{itemize}
 
-A nyelvi leszűkítés egy általános Julia fordítóhoz képest több ponton is egyszerűbb feladatot eredményez. Mivel minden deklaráció típusa explicit módon adott, vagy a gyerekcsúcsokból lokálisan kikövetkeztethető, a típusok a kétirányú típusozás egyetlen bejárásával meghatározhatóak, nincs szükség a Julia fordító típuskikövetkeztetéséhez hasonló, fixpont iterációra épülő elemzésre. Továbbá, mivel a fordító a bemenetet egyetlen, előre lefordítandó egységként kezeli, nem szükséges kezelnie a Julia ún. \textit{world age} mechanizmusát, vagyis a metódusdefiníciók futás közbeni változásait.
+A nyelvi leszűkítés egy általános Julia fordítóhoz képest több ponton is egyszerűbb feladatot eredményez. Mivel minden deklaráció típusa explicit módon adott, vagy a gyerekcsúcsokból lokálisan kikövetkeztethető, a típusok a kétirányú típusozás egyetlen bejárásával meghatározhatóak (a kötések előzetes feloldása után, lásd \ref{sec:scopes-and-bindings}. fejezet), nincs szükség a Julia fordító típuskikövetkeztetéséhez hasonló, fixpont iterációra épülő elemzésre. Továbbá, mivel a fordító a bemenetet egyetlen, előre lefordítandó egységként kezeli, nem szükséges kezelnie a Julia ún. \textit{world age} mechanizmusát sem, vagyis a metódusdefiníciók futás közbeni változásait.
 
 \subsection{Típuskonverziók}
+\label{sec:type-conversions}
 
-A típuskonverziók során a fordító próbálja megőrizni a Julia kód szemantikáját, közben figyelve arra, hogy a GLSL konverziók szabályait hogyan kell alkalmazni, hogy ezt elérje.
+A típuskonverziók során a fordító próbálja megőrizni a Julia kód szemantikáját, közben figyelve arra, hogy a GLSL konverziós szabályait hogyan kell alkalmazni, hogy ezt elérje.
 
 A korábban deklarált változónak történő értékadást például a következő szabály szerint dönti el:
 Ha a változó $T$ típusú, akkor minden későbbi értékadás jobb oldalának típusa is vagy $T$ kell legyen, vagy olyan $S$ típus, ami Juliában implicit konvertálható $T$-re, GLSL-ben pedig $GL(S)$ implicit, vagy explicit módon konvertálható $GL(T)$-re.
+Ezzel eléri, hogy a GLSL kód kövesse a Julia által használt konverziós szabályokat (amíg ez lehetséges).
 
-Ezzel eléri, hogy a GLSL kód kövesse a Julia által használt konverziós szabályokat (amíg ez lehetséges). Enélkül generálhatna olyan GLSL kódot, ahol egy változó típusa eltér a Julia szabályai által meghatározott típustól.
+A fordító továbbá (amennyiben a használt konfiguráció ezt nem kapcsolja ki) az \texttt{Int} literálokat \texttt{Int32}-re kényszeríteni, a \texttt{Float64} literálokat pedig \texttt{Float32}-re. Ez egy szándékos eltérés a Julia szemantikájától, ugyanis egyrészt GLSL-ben nem létezik 64 bites egész típus, másrészt GPU-n a shaderek regiszter használata kihatással lehet az elérhető párhuzamosítás mértékére.
 
 \section{Hatókörök és kötések kezelése}
-
+\label{sec:scopes-and-bindings}
 
 A Julia nyelv a hatókörök, láthatóság és a szimbólumok kötésének kezelése során is próbál egy nagyon engedékeny szabályrendszert nyújtani, ami a fejlesztők számára nagy szabadságot ad programozás során. Azonban ez gyakran szemantikus analízis során jelentősen megnehezíti az elemző feladatát.
 

@@ -10,8 +10,6 @@ Először a GeometryGraph könyvtárban demonstráljuk a fordító által nyújt
 Bevezetjük a szükséges matematikai fogalmakat, melyek a tesszelláció elméleti hátterét nyújtják.
 Bemutatjuk, hogy a fordító használható a grafikus szerelőszalag programozható fázisainak megadására is, egy Shadertoy \cite{Shadertoy} jellegű alkalmazáson keresztül, mely lehetőséget nyújt a fragment shader Julia kódként megadására.
 
-\todo{jobb alfejezet címek}
-
 \section{Tesszelláció} % GG
 
 \subsection{Parametrikus reprezentáció és tesszelláció} % matematikai háttér
@@ -57,31 +55,8 @@ teljesülése esetén adja $\sigma$ az $S$ felület parametrikus alakját.
 A görbékhez hasonlóan, a $\sigma = (\sigma_x, \sigma_y, \sigma_z)$ felbontást véve átjárás adható a két forma között.
 \end{definition}
 
-Egy adott görbe vagy felület több különböző paraméterezéssel is megadható. Például a $[0,2\pi) \ni t \mapsto (\sin t, \cos t, 0)$ és $ [0,2\pi) \ni t \mapsto (\cos t, \sin t, 0)$ leképezések egyaránt az egységkört írják le, de a bejárási irányuk ellenkező.
-Tehát, amíg a $\gamma, \sigma$ függvények egyértelműen meghatározzák rendre $C$-t és $S$-et, fordítva ez nem állítható.
-
-Általánosan a görbék és felületek differenciálgeometriai értelmezéséből adódóan egy $f$ paraméterezésre általában további alapfeltevéseket is szokás adni, például
-$f \in C^1$
-\nomenclature{$f \in C^1$}{$f$ folytonosan differenciálható $\mathcal D_f$ minden pontjában},
-azaz a függvény folytonosan differenciálható. Azonban a folytonos differenciálhatóság, illetve a görbék és felületek egyéb matematikai tulajdonságai nem befolyásolják érdemben az itt tárgyalt algoritmusokat, így ezek bemutatása nem célja a dolgozatnak.\footnote{Megjegyzendő, hogy ez szigorúan az itt bemutatott fordítóra és tesszellációs folyamatra érvényes. Általános esetben persze a tesszelláció során gyakran alkalmaznak olyan numerikus algoritmusokat, amelyek kihasználják ezeket a feltételezéseket.}
-
-A parametrikus alak tehát tulajdonképpen egy függvény, amelynek értékkészlete meghatározza az eredeti geometriát. A számítógépes grafika területén fontos kérdés, hogy milyen módokon lehet egy így eltárolt egzakt reprezentációból előállítani egy olyan megjelenítésre alkalmas, véges alakot, amely megfelelően közelíti a modellezett ponthalmazt. Ezen feladat megoldását nevezzük tesszellációnak, amelyre természetesen rengeteg különböző algoritmus létezik.
-A görbék tesszellációja például történhet a beírt töröttvonal használatával, a GeometryGraph könyvtár is ezt a megközelítést használja jelenleg. Az ehhez tartozó alapfogalmak a következő definíciókban olvashatóak.
-
-\begin{definition}[töröttvonal]
-A töröttvonalakat csatlakozó szakaszok uniójaként értelmezzük. Legyen tehát $2 \le n \in \mathbb{N}$\nomenclature{$\mathbb{N}$}{A természetes számok halmaza, beleértve a nullát.}, ekkor ha adottak az $a_0, \ldots, a_n \in \mathbb{R}^3$ pontok, akkor az ezeket összekötő töröttvonal a következő szakaszok pontjainak uniójaként értelmezendő:
-\[
-[a_0,a_1], [a_1, a_2], \ldots, [a_{n-1},a_n]
-\]
-\end{definition}
-
-\begin{definition}[felosztás]
-Legyen $a,b \in \mathbb{R}$ és $I := [a,b] \subseteq \mathbb {R}$ intervallum. Ekkor a
-\[
-\tau = \{a = t_0 < t_1 < \ldots < t_m = b\} \qquad (m \in \mathbb{N}^+)
-\]
-halmaz $I$ egy felosztása.
-\end{definition}
+A parametrikus alak tehát tulajdonképpen egy függvény, amelynek értékkészlete meghatározza az eredeti geometria ponthalmazát. A számítógépes grafika területén fontos kérdés, hogy milyen módokon lehet egy így eltárolt egzakt reprezentációból előállítani egy olyan megjelenítésre alkalmas, véges alakot, amely megfelelően közelíti a modellezett ponthalmazt. Ezen feladat megoldását nevezzük tesszellációnak, amelyre természetesen rengeteg különböző algoritmus létezik.
+A görbék tesszellációja például történhet a beírt töröttvonal használatával, a GeometryGraph könyvtár is ezt a megközelítést használja jelenleg.
 
 \begin{definition}[görbe beírt töröttvonala]
 Legyen $a,b \in \mathbb{R}$ úgy, hogy $a < b$ teljesül, és $I := [a,b] \subseteq \mathbb{R}$. Legyen továbbá $\gamma : I \to \mathbb{R}^3$ egy térbeli görbe egy paraméterezése, illetve valamely $m \in \mathbb{N}$ mellett  $\tau := \{a = t_0 < t_1 < \ldots < t_m = b\}$ az $I$ egy felosztása.
@@ -92,72 +67,43 @@ Ekkor a görbe egy beírt töröttvonala a következő pontokat összekötő tö
 \]
 \end{definition}
 
-A legtöbb görbe esetén a beírt töröttvonal megfelelő közelítését nyújtja az eredeti görbének, így a görbe megjelenítés során közelíthető kizárólag szakaszok használatával. A szakaszok meghatározásához pedig elegendő a $\gamma$ függvényt kiértékelni $m$ számú pontban.
+A legtöbb görbe esetén a beírt töröttvonal megfelelő közelítését nyújtja az eredeti görbének, mely szakaszainak meghatározásához elegendő a $\gamma$ függvényt kiértékelni $m + 1$ számú pontban.
 
-Fontos kérdés a felosztás $t_i$ pontjainak meghatározása. A GeometryGraph jelenleg egyenletes felosztást használ, tehát bármely $i,j = 1,\ldots,m$ számok mellett $t_i - t_{i-1} = t_j - t_{j-1}$. Ebből következően az új tesszellációs módszer is eszerint a logika szerint került implementálásra. Persze a módszer kiterjeszthető később nem-egyenletes felosztásokra is, viszont az egyenletesség jelentősen csökkenti a feldolgozás előtt CPU-ról GPU-ra másolandó adat mennyiségét.
+A felosztás $t_i$ pontjainak meghatározására több megközelítés is lehetséges. A GeometryGraph jelenleg egyenletes felosztást használ, tehát bármely $i,j = 1,\ldots,m$ számok mellett $t_i - t_{i-1} = t_j - t_{j-1}$. Ebből következően az új tesszellációs módszer is e logika szerint került implementálásra. Persze a módszer kiterjeszthető később nem-egyenletes felosztásokra is, viszont az egyenletesség csökkenti a feldolgozás előtt CPU-ról GPU-ra másolandó adat mennyiségét.
 
 Gyakran az is igaz, hogy $m$ növelése elegendő egy pontosabb közelítő alak előállításához, vagyis a pontosság könnyen szabályozható a felhasználó által is, az algoritmus egyetlen bemenetén keresztül.
 
-A parametrikus felületeket is hasonlóan közelíti a könyvtár, a két paramétertartományuk mentén vett egyenletes felosztások alapján. Az függvény kiértékelésével kapott pontokat utána téglalapokként kezeli, azt a raszterizált megjelenítés érdekében téglalaponként két háromszögre osztja.
+A parametrikus felületeket is hasonlóan közelíti a könyvtár, a két paramétertartományuk mentén vett egyenletes felosztások alapján. A függvény kiértékelésével kapott pontokat utána téglalapokként kezeli, ezeket a raszterizált megjelenítés érdekében továbbá két háromszögre osztja.
 
-\todo{egyéb megközelítések említése tesszellációra}
+\begin{tdkonly}
+\todo{egyéb megközelítések említése tesszellációra (ha van idő)}
+\end{tdkonly}
 
 \subsection{GeometryGraph alapjai}
 
-A GeometryGraph a geometriákat azok egymás közötti interakciója szerint egy irányított, körmentes gráfba (directed acyclic graph, DAG) rendezi \cite{LeviTDK}. A gráf segítségével egy geometriában történő változás (például egy pont pozíciójának változása) után az attól közvetlenül, vagy közvetetten függő geometriák egy gráfbejárás segítségével frissíthetőek. Azonban a GeometryGraph nem követeli meg, hogy egy csúcs a matematikai értelemben ténylegesen geometriát határozzon meg. A gráf így a geometriák mellett tárolhat részszámításokat, a grafikus felhasználói felület (graphical user interface, GUI) elemeit, függvényeket, stb. Ennek megfelelően innentől a geometria szó helyett az általánosabb \textit{csúcs} fogalom kerül bevezetésre.
+A GeometryGraph a geometriákat azok egymás közötti interakciója szerint egy irányított, körmentes gráfba (directed acyclic graph, DAG) rendezi \cite{LeviTDK}. A gráf segítségével egy geometriában történő változás (például egy pont pozíciójának változása) után az attól közvetlenül, vagy közvetetten függő geometriák egy gráfbejárás segítségével frissíthetőek. Azonban a GeometryGraph nem követeli meg, hogy a gráf egy csúcsa a matematikai értelemben ténylegesen geometriát határozzon meg. A gráf így a geometriák mellett tárolhatja részszámítások eredményét, általános függvényeket, a grafikus felhasználói felület (graphical user interface, GUI) elemeit, stb. Ennek megfelelően innentől a geometria szó helyett az általánosabb \textit{csúcs} fogalmat használjuk.
 
-\begin{definition}[csúcs]
-A GeometryGraph geometria modelljének alapegysége a \textit{csúcs}. Egy csúcs képes eltárolni tetszőleges adatot, azt frissíteni a könyvtár frissítési szabályainak megfelelően, illetve opcionálisan kirajzolni valamit a képernyőre a tárolt adat alapján.
+Egy csúcs képes eltárolni tetszőleges adatot, azt frissíteni a könyvtár frissítési szabályainak megfelelően, illetve opcionálisan kirajzolni valamit a képernyőre a tárolt adat alapján.
+A csúcsok állapotát, amennyiben nem csak statikus adatot tárolnak, a \textit{kiértékelő függvény} határozza meg.
+Például parametrikus geometriáknál ez megfelel a parametrikus függvénynek, mely a paraméter(ek)hez rendeli a hozzájuk tartozó térbeli pontot, majd ezekből a pontokból áll elő a geometria közelítő ponthalmaza.
 
-A csúcsok tehát saját állapottal rendelkező objektumok, melyek képesek frissíteni az állapotukat a gráfban történt változásokra reagálva.
-\end{definition}
-
-Példa csúcstípusokra a pontok, parametrikus görbék és felületek, tetraéderek, GUI kapcsolók és csúszkák, függvények, vagy akár egyszerű skaláris értékek is. A gráfba illeszthető típusokra nem tesz megkötéseket a GeometryGraph, a felhasználó bevezethet saját, egyedi csúcsokat is, melyek tetszőleges komplexitású adatszerkezeteket tárolhatnak.
-
-\begin{definition}[kiértékelő függvény]
-A \textit{kiértékelő függvény} az a Julia függvény, melynek visszatérési értéke valamilyen módon meghatározza a csúcs állapotát. Ez történhet közvetlenül, amikor a visszatérési érték megfelel az új állapotnak, illetve valamilyen absztrakción keresztül. Például parametrikus geometriáknál a kiértékelő függvény megfelel a parametrikus függvénynek, a paraméter(ek)hez rendeli a hozzájuk tartozó térbeli pontot. Ezek a pontok utána a kiértékelés végén összesítésre kerülnek, és előáll belőlük a geometria közelítő ponthalmaza.
-\end{definition}
-
-A kiértékelő függvény alakja nincs általánosan meghatározva, a különböző csúcstípusok különböző módon határozhatják meg, milyen bemeneteket adnak pontosan a felhasználónak, illetve milyen visszatérési értékeket támogatnak. Egy pont kiértékelő függvénye lehet például egy bemenet nélküli függvény, melynek visszatérési értéke egy három komponensű vektor. A visszatérési érték ekkor a pont jelenlegi pozícióját határozza meg.
-
-\begin{definition}[csúcsok közötti közvetlen függőség]
-Egy $A$ csúcs \textit{közvetlenül függ} egy $B$ csúcstól, ha $A$ kiértékelő függvénye felhasználja $B$ csúcs aktuális állapotát.
-
-Eszerint ekkor $A$ csúcsot $B$ egy \textit{gyerekének} nevezzük, $B$ csúcsot pedig $A$ egy \textit{szülőjének}.
-
-A függőségek alapértelmezetten explicit módon kerülnek megadásra. A felhasználó egy új csúcs létrehozásakor meghatározza, mely csúcsoktól függ közvetlenül, ezek aktuális állapotának egy projekciója ekkor bemenetként kerül átadásra $A$ kiértékelő függvényének. 
-\end{definition}
-
-A fent említett projekciót a csúcstípusok határozhatják meg. A GUI csúszkák például az általuk eltárolt címkét, értékkorlátokat és egyéb adatokat is tartalmazó struktúra helyett kizárólag a jelenlegi értékükre vetítik le magukat. Ennek köszönhetően az attól függő csúcsok számukra felesleges adatok helyett egyenesen egyetlen \texttt{Float64} értéket kapnak bemenetként.
-
-Egy $G$ csúcs ezen projekciójának jelölésére a dolgozat a $Proj(G)$ jelölést fogja alkalmazni, amely a könyvtárban a \texttt{convert\_callback\_entry} függvénynek feleltethető meg.
+Egy $A$ csúcs \textit{közvetlenül függ} egy $B$ csúcstól (ekkor $A$ a $B$ \textit{gyereke}, $B$ pedig $A$ \textit{szülője}), ha $A$ kiértékelő függvénye felhasználja $B$ aktuális állapotát.
+A felhasználó egy új csúcs létrehozásakor meghatározza, hogy mely csúcsoktól függ közvetlenül, és ezek aktuális állapotának egy projekciója kerül átadásra bemenetként a kiértékelő függvénynek.
+A projekciót a csúcstípusok határozzák meg, a GUI csúszkák például kizárólag a jelenlegi értékükre vetítik le magukat.
+Egy $G$ csúcs ezen projekciójának jelölésére a továbbiakban a $Proj(G)$ jelölést alkalmazzuk (ennek a könyvtárban a \texttt{convert\_callback\_entry} függvény feleltethető meg).
 Például egy origóbeli $P$ pontra $Proj(P) = \text{Vec3D}(0, 0, 0)$.
 
-\begin{definition}[függőségi gráf]
-A függőségeik alapján a csúcsok egy gráfba rendezhetőek, ez a \textit{függőségi gráf}. A gráf csúcsai a felhasználó által létrehozott csúcsok, egy $A$ csúcsból pedig pontosan akkor megy él $B$ csúcsba, ha $B$ közvetlenül függ $A$-tól.
-\end{definition}
+A függőségeik alapján a csúcsok egy gráfba, a \textit{függőségi gráfba} rendezhetőek.
 
-Egy példa színtér felépíthető a következőképpen: vegyük a $P_1$, $P_2$ és $P_3$ pontokat. Vegyünk $T_1$ és $T_2$ tóruszokat (parametrikus felületként reprezentálva), melyek csupán pozíciójukban térnek el; $T_1$ helyezkedjen el $P_1$ alatt, $T_2$ pedig $P_1$ felett. Vegyük hasonlóan a $T_3$ és $T_4$ tóruszokat, melyek rendre $P_2$ és $P_3$ felett helyezkednek el. Vegyünk továbbá a $T_1$ és $T_2$ tóruszok metszésgörbéjét kiszámoló $I_1$ csúcsot. Vegyünk végül tetszőleges $n \in \mathbb N^+$ darab $C_i\ (1 \le i\le n)$ parametrikus görbét, melyek töröttvonalként megjelenítik az $I_1$ csúcs által meghatározott metszésgörbét. Az így kapott függőségi gráfot \aref{fig:example-graph}. ábra mutatja be, a GeometryGraph-ben így kapott színtér pedig \aref{fig:example-graph-scene}. ábrán látható.
-
+\Aref{fig:example-graph}. ábra egy függőségi gráfot mutat be: pontok ($P_i$), hozzájuk igazodó tóruszok ($T_i$), a $T_1$ és $T_2$ tóruszok metszésgörbéje ($I_1$), valamint az azt megjelenítő görbék ($C_i$). Ha $P_3$ kerül mozgatásra, elegendő a belőle elérhető részgráfot frissíteni; minden más csúcs megtartja a korábbi állapotát.
 \begin{figure}[htb]
   \centering
   \includegraphics[width=0.75\textwidth]{images/impl1/example_graph.pdf}
-  \caption[Példa függőségi gráf]{Példa függőségi gráfra. $P_i$, $T_i$, $I_i$ és $C_i$ rendre pont, tórusz (mint parametrikus felület), metszés és parametrikus görbe csúcsokat jelölnek, a szövegben bevezetett elrendezés szerint. A függőségi gráf nem kell, hogy összefüggő legyen, állhat több gyengén összefüggő részgráfból. Az is látható, hogy egy csúcs rendelkezhet több szülővel és több gyerekkel, akár egyszerre is.}
+  \caption[Példa függőségi gráf]{Példa függőségi gráfra. $P_i$, $T_i$, $I_i$ és $C_i$ rendre pont, tórusz, metszés és görbe csúcsokat jelölnek, a szövegben bevezetett elrendezés szerint. A függőségi gráf nem kell, hogy összefüggő legyen, állhat több gyengén összefüggő részgráfból. Az is látható, hogy egy csúcs rendelkezhet több szülővel és több gyerekkel, akár egyszerre is.}
   \label{fig:example-graph}
 \end{figure}
 
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=1\textwidth]{images/impl1/example_graph_scene.png}
-  \caption[GeometryGraph példa színtér]{Példa színtér GeometryGraph-ben. Balról jobbra $P_1$, $P_2$ és $P_3$ (lila) pontok, valamint a hozzájuk igazodó (sötét kék) tóruszok láthatóak. A világos kék görbe jelöli a $T_2$ és $T_3$ csúcsokból számolt metszésgörbét. Ha a felhasználó mozgatja a pontokat, a hozzájuk rendelt tórusz, vagy tóruszok frissülnek. Ha az érintett tórusz a metszésben is részt vesz, akkor az is megfelelően frissítésre kerül.}
-  \label{fig:example-graph-scene}
-\end{figure}
-
-\Aref{fig:example-graph}. ábra a gráf reprezentáció hasznosságát is megmutatja: ahhoz, hogy a színtér frissítésre kerüljön egy csúcs változtatása után, elég az érintett csúcsból elérhető csúcsok által alkotott részgráfot bejárni, és kiszámítani a csúcsok kiértékelő függvényét az új állapotok szerint. Ha $P_3$ kerül mozgatásra, a $T_1$, $T_2$ és $T_3$ tóruszokat, valamint a metszésgörbét és az azt megjelenítő parametrikus görbéket felesleges újraszámítani.
-
-\subsection{Tesszelláció gyorsítása}
-
-\todo{merge with next subsec, shorten, quick macro captures note}
+\subsection{GPU-oldali tesszelláció inicializációja és állapotai}
 
 A parametrikus görbék és felületek tesszellációjáért felelős rendszernek tehát figyelembe kell vennie a csúcs szüleit és gyerekeit, valamint frissítenie magát a változásoknak megfelelően.
 
@@ -203,23 +149,15 @@ Jól látható, hogy GPU állapotból CPU állapotba egyenesen kizárólag akkor
 
 A különböző tesszellációs módok közötti váltás tehát a gráfban ezek alapján történik. \Aref{sec:impl2-interactive-tess}. fejezet kitér a GPU-oldali tesszelláció, és a bizonyos esetekben szükséges plusz szinkronizáció megvalósítására is.
 
-\subsection{Interaktív tesszelláció}
+\subsection{A GPU-oldali tesszelláció menete}
 \label{sec:impl2-interactive-tess}
 
-\todo{jobb szekció cím}
+Egy GPU-n tesszellált csúcs kiértékelése során a könyvtár először kiszámítja a szülők vetített értékeit, majd ellenőrzi, hogy azok típusa, illetve a mintaszám megegyezik-e az inicializáció során használtakkal. Amennyiben eltérést észlel, újrainicializálja a csúcsot. Ez lehetővé teszi, hogy a szülők típusának változása ne akadályozza a további GPU-oldali tesszellációt, egyszerűen újrafordítjuk a shadert.
+Ezután aktiváljuk a csúcs compute shaderét, a kimeneti puffert egy shader storage buffer objektumként (SSBO) köti be, majd uniform változókként feltölti a szülők vetített értékeit, a jelenlegi mintaszámot és a csúcs további paramétereit.
+Végül a mintaszámnak megfelelő számú munkacsoporttal elindítja a compute shader végrehajtását.
+A kiértékelés eredménye így teljes egészében a GPU memóriájában maradhat: felületek esetén a könyvtár kirajzolója egy további compute shaderrel közvetlenül ebből a pufferből állítja elő a megjelenítéshez használt háromszöghálót, majd kiszámítja a normálisokat és kirajzolja a felületet, a minták CPU-ra másolása nélkül.
 
-A parametrikus görbék és felületek tesszellációjának kezelése között jelentős az átfedés, így azok közös adatszerkezeteken és függvényeken keresztül történnek. A modell alapvető működése azonos a két eset között, az eltérő részleteket pedig a görbék és felületek külön kezelik általános ,,hook''-okon keresztül, metódusok formájában. Ez lehetővé teszi a jövőben más geometriák GPU kiértékelését is, ha olyan esetek merülnek fel, melyek tesszellációja megfelel ennek a modellnek.
-
-Az adatszerkezetek magukba foglalják a tesszellációhoz szükséges adatokat és GPU-oldali erőforrásokat (pufferek, tesszellációs shader, uniform változók helye és aktuális értéke, stb.). Ezek osztálydiagramja \aref{fig:param-tess-class}. ábrán látható.
-
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=1\textwidth]{images/impl1/param_tess_class.pdf}
-  \caption[A parametrikus tesszellációért felelő adatszerkezetek osztálydiagramja]{A parametrikus tesszellációért felelő adatszerkezetek osztálydiagramja. A \texttt{TranspilationSource} tárolja a kiértékelő függvény forráskód információját, a \texttt{ParamTessGPUData} felelős bármely kifejezetten GPU-oldali tesszellációhoz tartozó adatért és erőforrásért, a \texttt{ParamTessMode} pedig egy felsorolása a parametrikus csúcsok lehetséges állapotainak. A \texttt{ParamTessData} struktúra pedig ezek összekötéséért, és általános tesszellációs adatok tárolásáért felelős. Mivel Juliában minden mező publikus, így a diagram nem tartalmazza a szokásos láthatósági jelölőket.}
-  \label{fig:param-tess-class}
-\end{figure}
-
-A gráfban szereplő csúcsok a \texttt{ParamTessData} egy-egy példányát tárolják, azok tesszellációja pedig elvégezhető az ezeken definiált központi függvényeken keresztül.
+Ha a csúcsnak van olyan gyerek, mely a kiértékelés eredményét a CPU-n használja fel, a könyvtár a csúcs és gyerekei közé automatikusan egy szinkronizációs csúcsot illeszt (lásd \ref{fig:sync-injection}. ábra). Ez a saját kiértékelő függvényének részeként, a megfelelő szinkronizáció alkalmazáse mellett, a szülője kimeneti GPU pufferét (egy köztes, \textit{mapped} pufferen keresztül) és annak adataival feltölti a szülő csúcs CPU-oldali kimeneti pufferét. A gyerekek számára pedig a szülő csúcsra vetíti magát, így azok úgy kapják meg a GPU-n tesszellált csúcsot, mintha az a CPU-n lett volna kiértékelve. Az adatmozgatás teljes folyamatát \aref{fig:param-tess-data-flow}. ábra foglalja össze. Görbék esetén a könyvtár vonalrajzolója jelenleg a CPU-n dolgozza fel a pontokat, így a GPU-n tesszellált görbék mindig kapnak egy szinkronizációs csúcsot gyerekként.
 
 \begin{figure}[H]
 \centering
@@ -231,10 +169,11 @@ A gráfban szereplő csúcsok a \texttt{ParamTessData} egy-egy példányát tár
 \centering
 \includegraphics{images/impl1/sync_injection_after.pdf}
 \end{subfigure}
-\caption[Szinkronizációs csúcsok helye a gráfban]{A szinkronizációs csúcsok helye a gráfban. A hagyományos elrendezés egy parametrikus geometria ($P$) és két gyerek csúcsa ($G_1$ és $G_2$) között kiegészül egy köztes $S$ csúccsal. Ez biztosítja a GPU-n tárolt adatok visszaolvasását a CPU-ra, megfelelő szinkronizáció alkalmazásával.}
+\caption[Szinkronizációs csúcsok helye a gráfban]{A szinkronizációs csúcsok helye a gráfban. A hagyományos elrendezés egy parametrikus geometria ($P$) és két gyerek csúcsa ($G_1$ és $G_2$) között kiegészül egy köztes $S$ csúccsal.}
+\label{fig:sync-injection}
 \end{figure}
 
-\begin{figure}[htb]
+\begin{figure}[H]
   \centering
   \includegraphics[width=1\textwidth]{images/impl1/tess_cpu_gpu_data_flow.pdf}
   \caption[CPU-GPU adatmozgatás a tesszelláció során]{A parametrikus tesszelláció során történő adatmozgatás CPU és GPU között. A szaggatott keretek az erőforrásokat csoportosítják birtoklás szerint, a pontozott nyilak által jelzett lépések pedig kizárólag akkor futnak le, ha a csúcsnak vannak gyerekei a gráfban.}
@@ -248,7 +187,7 @@ A fordító nem csupán compute shaderek generálására alkalmas (mint azt a Ge
 
 Ennek bemutatására, és a generált GLSL kimenet validálására implementáltunk egy egyszerű, Shadertoy-szerű \cite{Shadertoy} alkalmazást, mely képes Julia fragment shader kód gyors megjelenítésére egy, a képernyőt lefedő, két háromszögből felépített téglalapra rajzolva. Az alkalmazás a \texttt{ShaderSandbox} elnevezést kapta.
 
-Az integráció itt jelentősen kevesebb munkát igényelt, mint a GeometryGraph-beli alkalmazás: az alkalmazás az ImGui-n \cite{ImGui} keresztül megjelenített felhasználói felületén biztosít egy szövegdobozt, melybe a felhasználó Julia kódot gépelhet. A ,,Transpile'' gomb lenyomására átadja a szövegdoboz tartalmát a fordítónak a \mintinline{julia}{ShaderTranspiler.transpile_code} végponton keresztül. A sikeres fordítás esetén keletkező GLSL kódot utána az OpenGL hagyományos shader fordítási és linkelési API-ján keresztül shaderré alakítja, melyre végül lecseréli az aktuálisan használt fragment shadert. Sikertelen fordítás esetén az STC által generált hibaüzenet megjelenik a standard hibakimeneten, és az előző shader pedig aktív marad.
+Az integráció itt jelentősen kevesebb munkát igényelt, mint a GeometryGraph-beli alkalmazás: az alkalmazás az ImGui-n \cite{ImGui} keresztül megjelenített felhasználói felületén biztosít egy szövegdobozt, melybe a felhasználó Julia kódot gépelhet. A ,,Transpile'' gomb lenyomására átadja a szövegdoboz tartalmát a fordítónak a \mintinline{julia}{ShaderTranspiler.transpile_code} végponton keresztül. A sikeres fordítás esetén keletkező GLSL kódot utána az OpenGL hagyományos shader fordítási és linkelési API-ján keresztül shaderré alakítja, melyre végül lecseréli az aktuálisan használt fragment shadert. Sikertelen fordítás esetén az STC által generált hibaüzenet megjelenik a standard hibakimeneten, az előző shader pedig aktív marad.
 
 \begin{thesisonly}
 A program használatát \aref{sec:user-shader-sandbox}. fejezetben mutatjuk be.
