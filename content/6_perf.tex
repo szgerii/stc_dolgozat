@@ -51,13 +51,13 @@
 \end{table}
 \end{tdkonly}
 
-A méréseket a Julia 1.13.4-os verziója mellett végeztük el, amely azok rögzítésekor a legfrissebb stabil verzió volt. Az egységes kirajzolási teher érdekében a GeometryGraph minden elvégzett mérés során egy 1280 x 720 pixel felbontású ablakot használt. A \ifbool{tdk}{GPU-k}{GPU} és az operációs rendszer energiagazdálkodási beállítása a legjobb teljesítményre törekvő értékekre lett állítva a mérések megkezdése előtt.\footnote{Ez NVIDIA alatt pontosan a ,,Power management mode'' beállítás ,,Prefer maximum performance'' értékét jelenti.} \todo{Ha lesz AMD mérés, az ide külön cucc} A mérések során kizárólag egy terminál, és a belőle indított Julia folyamatok futottak a számítógépeken.
+A méréseket a Julia 1.13.4-os verziója mellett végeztük el, amely azok rögzítésekor a legfrissebb stabil verzió volt. Az egységes kirajzolási teher érdekében a GeometryGraph minden elvégzett mérés során egy 1280 x 720 pixel felbontású ablakot használt. A \ifbool{tdk}{GPU-k}{GPU} és az operációs rendszer energiagazdálkodási beállítása a legjobb teljesítményre törekvő értékekre lett állítva a mérések megkezdése előtt.\footnote{Ez NVIDIA alatt pontosan a ,,Power management mode'' beállítás ,,Prefer maximum performance'' értékét jelenti.} \todo{Ha lesz AMD mérés, az ide külön cucc} A mérések során kizárólag egy terminál, és a belőle indított Julia folyamatok futottak a számítógépeken. Minden mérés egy önálló, újonnan indított Julia folyamatban futott, mely az adott rendszeren elérhető összes logikai szálat felhasználhatja. A mérések a színteret nem igénylő esetekben is (például fordítási idők mérése) a GeometryGraph munkafolyamatának részeként kerültek rögzítésre, hogy az adatok a fordítót a valós felhasználás körülményei között jellemezzék. Ez alól kivételt képeznek a generált fordítási bemenetek, melyekhez nem lenne köthető GeometryGraph színtér.
+A CPU időtartamokat a Julia beépített \texttt{time\_ns} függvénye által adott időbélyegek különbségeként rögzítjük, mely a méréshez használt rendszeren 100 ns-os léptéket használ.
+\begin{tdkonly}
+  \todo{ha maradnak a 3050 mérések, akkor ahhoz is megnézni}
+\end{tdkonly}
 
-Minden mérés egy önálló Julia folyamatot indít, mely az adott rendszeren elérhető összes logikai szálat felhasználhatja. A futtatás egy GeometryGraph színteret jelenít meg, mérésenként rögzített felosztás mellett. A folyamat minden 8. képkockában felhasználói interakciót szimulálva érvényteleníti a jelenetet, ezzel kiváltva a geometriák frissítését. Ezeket a képkockákat a továbbiakban kiváltott képkockának nevezzük. Az első 80 képkocka méréseit eldobjuk (itt történik javarészt a Julia JIT fordítása, illetve a különböző gyorsítótárjainak feltöltése), majd 20 kiváltott képkocka adatait mérjük (legköltségesebb CPU-oldali méréseknél 10-et, 24 eldobott képkocka után). A mérésekben ismertetett szórás értékek alátámasztják, hogy a használt eldobott képkocka mennyiség megfelelő a stabil futás eléréséhez. A méréseket 5 különálló folyamatban ismételjük meg (az inicializációra vonatkozó méréseket 20-szor, és csak a geometria létrehozása által érintett 2 képkockát rögzítjük).
-
-A felhasználó szempontjából a legmeghatározóbb intervallum az, amely egy módosítástól az érintett geometriák frissített alakjának első kirajzolásáig tart. Ezt a kiváltott képkocka CPU-oldali kezdete és a képkocka GPU munkájának befejezése között eltelt időként mérjük, és a továbbiakban késleltetésnek hívjuk. Mivel a késleltetéshez tartozó mérések egyetlen képkockán belülről származnak, így minden kiváltott képkocka elején egy \texttt{glFinish} hívást teszünk, biztosítva, hogy a mérés kezdetére ne maradjon függőben lévő OpenGL parancs. A mérésekben az eltelt időt CPU oldalon a Julia beépített \texttt{time\_ns} függvénye által, GPU oldalon az OpenGL \texttt{glQueryCounter} függvénye által rögzített időbélyegek különbségeként számítjuk. A CPU- és GPU-oldali időbélyegek egymástól vett eltérését képkockánként rögzítjük\footnote{Ezt a képkocka elején, 5 egymást követő, \texttt{time\_ns} hívásokkal körbevett \texttt{glGetInteger64v(GL\_TIMESTAMP)} lekérdezéssel kapjuk, a legrövidebb megfordulási idővel rendelkező minta időbélyegeinek különbségeként, ahol a CPU idő a két \texttt{time\_ns} eredményének középpontja. Az 5 minta vizsgálata $\sim$10 \textmu{}s-ről $\le$0,3 \textmu{}s-re csökkenti a képkockánként vett eltérést a CPU és GPU időbélyegek között folyamatonként.}, és a CPU és GPU időbélyegek különbségével kapott időtartam méréseket az adott képkocka eltérése alapján korrigáljuk.
-
-Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az ismételt folyamatok képkockánként vett méréseinek összesítéseként számoljuk (5 folyamat x 20 minta, inicializációnál 20 folyamat x 1 minta). A mérések \ifbool{tdk}{az RTX 4060 gépen}{} megismétlésre kerültek egy későbbi időpontban, azonos körülmények között: a medián 252 mérésből 237 esetén maximum 5\%-on belüli eltérést mutatott; a kivételek mind a többszálas CPU végrehajtásra épülő módszerben jelentkeztek, valószínűleg eltérő ütemezésnek köszönhetően, és egyik sem haladja meg a folyamatok közötti szórást.
+Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az összes ismételt folyamat mintáinak összesítéseként számoljuk. A mérések \ifbool{tdk}{az RTX 4060 gépen}{} megismétlésre kerültek egy későbbi időpontban, azonos körülmények között: a medián 252 mérésből 237 esetén maximum 5\%-on belüli eltérést mutatott. A kivételek mind a többszálas CPU végrehajtásra épülő módszerben jelentkeztek, valószínűleg eltérő ütemezésnek köszönhetően, és egyik sem haladja meg a folyamatok közötti szórást.
 
 \section{Mérések során használt színterek}
 \label{sec:perf-scenes}
@@ -103,6 +103,8 @@ Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az
   \todo{TDK mérések színtér táblázat}
 \end{tdkonly}
 
+\Aref{sec:perf-gpu-vs-cpu}. fejezetben végzett mérésekhez szükséges kényszeríteni a geometria frissítését. Ehhez a mérések minden 8. képkockában felhasználói interakciót szimulálva érvénytelenítik a színteret, és kiváltják a geometriák frissítését. Ezeket a képkockákat a továbbiakban \textit{kiváltott képkockának} nevezzük, és a színtereknél egyenként megadjuk, hogy mi történik pontosan ezekben a képkockákban.
+
 \paragraph{\textbf{Tórusz}}
 A tórusz parametrikus függvényét, adott $0 < R \in \mathbb{R}$ és $0 < r < R$ értékek mellett a következő módon kapjuk:
 \[
@@ -115,7 +117,7 @@ A tórusz parametrikus függvényét, adott $0 < R \in \mathbb{R}$ és $0 < r < 
   \quad (u, v \in [0, 2\pi])
 \]
 Emellett alkalmazunk egy eltolást is az így kapott pontokra, melyet a felhasználó egy, a színtérben megjelenő ponton keresztül irányíthat.
-A geometria érvénytelenítése az eltolást megadó pont egy XY-síkon vett kör menti mozgatását, és az $r$ érték 0,1 és 1 közötti mozgatását jelenti.
+A kiváltott képkockák az eltolást megadó pontot egy XY-síkon vett kör mentén, az $r$ értéket 0,1 és 1 között mozgatják.
 A színtér az egyszerű felületek esetét vizsgálja, ahol a mintánkénti számítások egyszerűek.
 
 \paragraph{\textbf{Boy-féle felület}}
@@ -264,7 +266,7 @@ A mérést első és későbbi fordítások összehasonlításával végezzük e
 \end{tabular}
 \end{table}
 
-\Aref{tab:transpile-times}. táblázat mutatja a mérés eredményeit. Jól látható, hogy a fordító a színterek parametrikus függvényeinek mindegyikét képes volt a mérések 95\%-ában 1 ms alatt lefordítani, első fordítás során is. A fordító a G1000 bemenetet (mely a várható felhasználásnál jelentősen hosszabb minta) is 3,1--3,6 ms alatt fordítja. A 60 FPS képfrissítési ráta mellett elérhető képkockánkénti időkerethez (16,667 ms) viszonyítva, a parametrikus függvények fordítása jellemzően a keret 2,3--5,2\%-át használja, G1000 fordítása pedig a 19,5--22,4\%-át (a 95. percentilisek alapján számolva).
+\Aref{tab:transpile-times}. táblázat mutatja a mérés eredményeit. Jól látható, hogy a fordító a színterek parametrikus függvényeinek mindegyikét képes volt a mérések 95\%-ában 1 ms alatt lefordítani, első fordítás során is. A fordító a G1000 bemenetet (mely a várható felhasználásnál jelentősen hosszabb minta) is 3,1--3,6 ms alatt fordítja. A 60 FPS képfrissítési ráta mellett elérhető képkockánkénti időkerethez (16,67 ms) viszonyítva, a parametrikus függvények fordítása jellemzően a keret 2,3--5,2\%-át használja, G1000 fordítása pedig a 19,5--22,4\%-át (a 95. percentilisek alapján számolva).
 A mérések szórása minden esetben 0,08 ms alatti, a 95. percentilis pedig legrosszabb esetben is a medián 21\%-án belül marad, tehát a fordítási időköltség adott bemenetre nézve többnyire stabil.
 
 Az első fordítás minden bemenetnél valamennyi többletköltséggel jár: a színterekből átvett bemeneteknél ez kb. 0,2 ms, a generált bemeneteknél 0,4--0,5 ms. Mivel maga a többlet a teljes fordítási időnél jelentősen lassabban nő, így az első és későbbi fordítások aránya a bemenet mérete szerint csökken.
@@ -349,14 +351,25 @@ lépései a folyamat második csúcsának létrehozásakor, üres illesztőprogr
 \end{figure}
 
 A JIT-fordítási költségek egyszeri jellegét \aref{fig:gpu-init-bars-l2}. ábra támasztja alá, amely egy későbbi, új shadert igénylő csúcs inicializációját vizsgálja. A Julia-oldali lépések összesítve $\sim$0,25 ms-ra csökkennek, a teljes idő pedig 6,7--23,0 ms-ra. Ekkor az STC fordítás a teljes idő 2,5--4,8\%-át adja, az illesztőprogram pedig a 88,4--94,9\%-át. Jól látható, hogy miután a Julia kód fordításra került, az inicializációt domináló lépés a tényleges shader fordítás. A grafikus illesztőprogram fordítási ideje a mintákban 18--39-szerese az STC fordítási idejének.
-Tehát a mérések során az STC fordító maga nem válik a valós idejű végrehajtást megakadályozó tényezővé a geometriák futásidejű újrainicializálást követelő, dinamikus frissítései során, illetve új parametrikus görbék és felületek létrehozásakor. A grafikus illesztőprogram azonban bizonyos esetekben (például a Boy-féle felület esetében) magában is meghaladja a 60 FPS melletti 16,667 ms-os időkorlátot.
+Tehát a mérések során az STC fordító maga nem válik a valós idejű végrehajtást megakadályozó tényezővé a geometriák futásidejű újrainicializálást követelő, dinamikus frissítései során, illetve új parametrikus görbék és felületek létrehozásakor. A grafikus illesztőprogram azonban bizonyos esetekben (például a Boy-féle felület esetében) magában is meghaladja a 60 FPS melletti 16,67 ms-os időkorlátot.
 
 Összességében, az STC fordítás minden olyan esetben, mikor a grafikus illesztőprogramnak ténylegesen fordítania kell, legalább egy nagyságrenddel (18--39-szer) kevesebb időt vesz igénybe a GLSL fordításánál. Tehát \aref{sec:intro-goals}. fejezetben adott követelmény lista gyorsaságra vonatkozó kritériuma teljesül.
 
 \subsection{GPU-oldali és CPU-oldali tesszelláció összehasonlítása}
 \label{sec:perf-gpu-vs-cpu}
 
-\todo{szöveg}
+A mért folyamatok egy GeometryGraph színteret jelenítenek meg, mérésenként rögzített felosztás mellett. A folyamat kiváltott képkockáiban \aref{sec:perf-scenes}. fejezetben megadott, színterenként eltérő módszerrel érvénytelenítjük a geometriát. Az első 80 képkocka méréseit eldobjuk (itt történik javarészt a Julia JIT fordítása, illetve a különböző gyorsítótárak feltöltése), majd 20 kiváltott képkocka adatait mérjük (legköltségesebb CPU-oldali méréseknél 10-et, 24 eldobott képkocka után). A méréseket 5 különálló folyamatban ismételjük meg.
+
+A felhasználó szempontjából a legmeghatározóbb intervallum az, amely egy módosítástól az érintett geometriák frissített alakjának első kirajzolásáig tart. Ezt a kiváltott képkocka CPU-oldali kezdete és a képkocka GPU munkájának befejezése között eltelt időként mérjük, és a továbbiakban \textit{késleltetésnek} hívjuk. Mivel a késleltetéshez tartozó mérések egyetlen képkockán belülről származnak, így minden kiváltott képkocka elején egy \texttt{glFinish} hívást teszünk, biztosítva, hogy a mérés kezdetére ne maradjon függőben lévő OpenGL parancs. A mérésekben a GPU-oldali időtartamokat az OpenGL \texttt{glQueryCounter} függvénye által rögzített időbélyegek különbségeként számítjuk. A CPU- és GPU-oldali időbélyegek egymástól vett eltérését képkockánként rögzítjük\footnote{Ezt a képkocka elején, 5 egymást követő, \texttt{time\_ns} hívásokkal körbevett \texttt{glGetInteger64v(GL\_TIMESTAMP)} lekérdezéssel kapjuk, a legrövidebb megfordulási idővel rendelkező minta időbélyegeinek különbségeként, ahol a CPU idő a két \texttt{time\_ns} eredményének középpontja. Az 5 minta vizsgálata $\sim$10 \textmu{}s-ről $\le$0,3 \textmu{}s-re csökkenti a képkockánként vett eltérést a CPU és GPU időbélyegek között folyamatonként.}, és a különbségükként kapott időtartam méréseket az adott képkocka eltérése alapján korrigáljuk.
+
+A következő összehasonlításokban négy végrehajtási módszert vizsgálunk:
+\begin{description}
+\item[CPU, eredeti.] A GeometryGraph eredeti megvalósítása. A parametrikus függvények kiértékelése a CPU-n történik, egyszálas végrehajtással. A háromszögelést szintén a CPU végzi, majd az így kapott háromszögháló kerül feltöltésre a GPU-ra.
+\item[CPU, 1 szál és CPU, 16 szál.] A kiértékelést a CPU végzi (1 vagy 16 szálon), majd a kapott pontok feltöltésre kerülnek a GPU-ra, ahol a háromszögháló összeállítása történik.
+\item[GPU.] A kiértékelés az STC által generált compute shader segítségével történik, a GPU-n. A háromszögelés itt is a GPU-n történik, azonban nem szükséges előtte az adatokat feltölteni. 
+\end{description}
+
+A képkockánkénti munkafolyamat többi része megegyezik a különböző módszerek között. A \textit{CPU, 1 szál} és \textit{CPU, 16 szál} módszerek kifejezetten a mérésekhez kerültek megvalósításra, ezek célja, hogy a GPU-n kiértékelő módszer előnyeit ne csak az eredeti, egyszálas és CPU-központú megközelítéshez, hanem egy erősebb CPU-módszerhez is viszonyíthassuk.
 
 \begin{figure}[H]
 \centering
@@ -376,6 +389,13 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
 \caption{A Boy-féle felület tesszellációjának késleltetése a minták számának függvényében (mediánok).}
 \label{fig:perf-bk-latency}
 \end{figure}
+
+\Aref{fig:perf-bk-latency}. ábra a Boy-féle felület tesszellációjának késleltetését mutatja, a minták számának függvényében. A GPU-módszer a 60 FPS-hez tartozó 16,67 ms-os időkereten belül marad $2500^2$ mintáig (14,4 ms), a 16 szálas CPU-módszer csupán $750^2$ mintáig (13,1 ms), az egyszálas módszer $250^2$ mintáig (8,7 ms), az eredeti megközelítés pedig már $250^2$ mintánál is túllépi azt (17,1 ms).
+A GPU-alapú módszer $1000^2$ mintától kezdve közel állandóan $\sim$8-szor gyorsabb a 16 szálas CPU-módszernél (7,6--8,1$\times$). Kisebb mintaszámok mellett kisebb az előnye is ($250^2$ esetén 2,9$\times$), hiszen itt a mintaszámtól független munka nagyobb részét teszi ki a késleltetésnek.
+Az egyszálas módszerhez képest a gyorsulás 39--56$\times$-os, az eredeti megvalósításhoz képest 78--112$\times$-es ($750^2$ és $4500^2$ minta között).
+
+A GPU-módszer mérési idejei stabilak: a Boy-féle felület $2500^2$ mintaszámú esetében a késleltetés szórása 0,13 ms (mely a medián kevesebb mint 1\%-a).
+A 16 szálas CPU-módszer mérései ezzel ellentétben a legzajosabbak, itt a szórás $\sim$7,9 ms, mely valószínűleg a szálak különböző ütemezéseivel magyarázható.
 
 \begin{figure}[H]
 \centering
@@ -397,9 +417,14 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
   \addplot table[x expr=100*\thisrow{other}/\thisrow{latency},   y expr=\coordindex] {\bkbd}; \addlegendentry{egyéb}
 \end{axis}
 \end{tikzpicture}
-\caption{A Boy-féle felület tesszellációs késleltetésének összetétele $2500^2$ minta mellett, utanként (mediánok).}
+\caption{A Boy-féle felület tesszellációs késleltetésének összetétele $2500^2$ minta mellett, módszerenként (mediánok).}
 \label{fig:perf-bk-breakdown}
 \end{figure}
+
+A késleltetés pontos összetételét \aref{fig:perf-bk-breakdown}. ábra vizsgálja. A 16 szálas CPU-alapú módszernél a kiértékelés $\sim$66\%-át (73,11 ms), az egyszálas esetben 95,1\%-át (736,05 ms) teszi ki a késleltetésnek. A GPU-n keresztül azonban ez a lépés a késleltetés 2,4\%-ára, összesen 0,35 ms-ra csökken. Ekkor a késleltetést túlnyomóan már nem a kiértékelés határozza meg, hanem a könyvtár megjelenítési lépései.
+Jól látható továbbá, hogy a CPU párhuzamos végrehajtásra kínált lehetőségei nem bizonyulnak elegendőnek a valós időben történő tesszellációhoz nagy mintaszámok mellett, a GPU-val ellentétben.
+
+Az eredeti megvalósításban a CPU-oldali kiértékelés (47,4\%) mellett hasonló terhet jelentett a háromszögelés is (45,8\%), melynek GPU-oldali számítása önmagában is jelentős gyorsítást eredményez (1555 ms-ról 774 ms-ra).
 
 \begin{figure}[H]
 \centering
@@ -417,9 +442,14 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
   \addplot table[x=cpu1,  y expr=\coordindex] {\evalonly}; \addlegendentry{CPU, 1 szál}
 \end{axis}
 \end{tikzpicture}
-\caption{A parametrikus függvény kiértékelésének ideje a teljes mintahalmazon, utanként (mediánok, logaritmikus skála).}
+\caption{A parametrikus függvény kiértékelésének ideje a teljes mintahalmazon, módszerenként (mediánok, logaritmikus skála).}
 \label{fig:perf-eval-only}
 \end{figure}
+
+A kiértékelés önmagában tekintve jóval nagyobb mértékben gyorsul, ahogy azt \aref{fig:perf-eval-only}. ábra mutatja. A GPU a 16 szálas CPU kiértékeléshez képest a tórusz esetén 51-szer, a Boy-féle felület esetén 209-szer, a dobmembrán esetén ($M = 8$ mellett) 364-szer gyorsabb. Az egyszálas kiértékeléshez viszonyítva pedig rendre 297-, 2102- és 3424-szeres a gyorsulás.
+Érdemes még kiemelni, hogy $2500^2$ minta mellett a tórusz és a Boy-féle felület GPU-oldali kiértékelése közel azonos időt vesz igénybe (rendre 0,343 és 0,350 ms), míg a CPU-n az utóbbi kiértékelése 16 szál esetén 4,2-szer, egyszálas esetben 7,2-szer tovább tart (rendre 17,57 ms-ról 73,11 ms-ra, illetve 102,05 ms-ról 736,05 ms-ra ugrik). Ezek alapján arra következtetünk, hogy ekkora mintaszám és komplexitás mellett a GPU-oldali kiértékelési időt nem a számítás dominálja, hanem egyéb tényezők (például a kimeneti puffer írása).
+
+A késleltetésben mért felgyorsulás az itt mutatott számok alatt marad, mivel magas mintaszám mellett a GPU-oldali kiértékelés a késleltetés egy elhanyagolható részét teszi csak ki, a további megjelenítési lépések költségéhez képest. \Aref{fig:perf-bk-breakdown}. ábra alátámasztja azt is, hogy ez kizárólag a GPU-oldali kiértékelés mellett állítható, CPU-n a kiértékelés könnyen a domináns tényezővé válik.
 
 \begin{figure}[H]
 \centering
@@ -428,7 +458,7 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
 \begin{subfigure}[b]{0.49\textwidth}
 \centering
 \begin{tikzpicture}
-\begin{axis}[scale only axis, width=0.78\linewidth, height=5cm, xmode=log, ymode=log,
+\begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, ymode=log,
              xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
              legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\scriptsize}]
   \addplot[route cpu1]  table[x=samples, y=cpu1]  {\toruslat}; \addlegendentry{CPU, 1 szál}
@@ -444,7 +474,7 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
 \begin{subfigure}[b]{0.49\textwidth}
 \centering
 \begin{tikzpicture}
-\begin{axis}[scale only axis, width=0.78\linewidth, height=5cm, xmode=log, log basis x=2, ymode=log,
+\begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, log basis x=2, ymode=log,
              unbounded coords=jump, xlabel={Módusok száma tengelyenként ($M$)}, ylabel={Késleltetés (ms)},
              grid=major, legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\scriptsize}]
   \addplot[route cpu1]  table[x=modes, y=cpu1]  {\drumlat}; \addlegendentry{CPU, 1 szál}
@@ -459,6 +489,14 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
 \caption{A tórusz és a dobmembrán tesszellációjának késleltetése (mediánok).}
 \label{fig:perf-torus-drum}
 \end{figure}
+
+Az egyszerű tórusz esetén (lásd \ref{subfig:perf-torus-latency}. ábra) a késleltetés csökkenése kisebb mértékű \aref{fig:perf-bk-latency}. ábrán látható, Boy-féle felületnél kapott csökkenéshez képest.
+A GPU-módszer ráadásul itt hasonló késleltetést eredményez a Boy-féle felülethez (14,4 ms) $2500^2$ mintánál. A 16 szálas CPU-módszer $1000^2$ mintáig (9,6 ms), az egyszálas $750^2$ mintáig (13,9 ms) képes a 60 FPS-es időkereten belül maradni.
+
+A dobmembrán (\aref{subfig:perf-drum-latency}. ábra) a nagy mintánkénti számítási költség esetét mutatja be. $750^2$ minta mellett a GPU-módszer a vizsgált módusok közül az $M = 48$ esetig (14,7 ms) marad a 60 FPS időkeretén belül, míg a 16 szálas CPU-módszer $M = 2$ (13,8 ms) felett lépi át ezt a küszöböt. Egyszálas esetben már az $M = 1$ (29,6 ms) is meghaladja a keretet.
+
+A GPU-módszer késleltetése $M = 8$-ig alig változik (1,8--2,2 ms), ekkor ugyanis a további kirajzolási lépések ideje dominál. Az $M > 8$ esetekben pedig a kirajzolás állandó költségei feletti rész körülbelül $M^2$ szerint növekszik.
+A 16 szálas CPU-módszerrel összevetve, a GPU-módszer $M = 8$ mellett 70-szer, $M = 16$ mellett 188-szor, $M = 32$ mellett 343-szor gyorsabb. A CPU-módszerek mérését az egyszálas esetben $M = 8$, 16 szál esetén $M = 32$ felett nem folytattuk a négyzetesen növekedő képkockánkénti költség miatt.
 
 \begin{figure}[H]
 \centering
@@ -476,3 +514,9 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
 \caption{A tóruszcsomó tesszellációjának késleltetése (mediánok).}
 \label{fig:perf-knot-latency}
 \end{figure}
+
+A görbék esetét vizsgálva (lásd \ref{fig:perf-knot-latency}. ábra) a GPU-oldali tesszelláció nem nyújt előnyt: a GPU-módszer a 16 szálas CPU-módszerhez képest minden vizsgált mintaszámnál 3--10\%-kal lassabb, az egyszálasnál pedig körülbelül $10^5$ minta felett gyorsabb. Mivel a görbét egyetlen paraméter mentén mintavételezünk, így a gyakorlatban előforduló mintaszámok jelentősen kisebbek a felületeknél látottaknál. Nagy mintaszámnál itt is a kiértékelésen kívüli lépések dominálnak. Továbbá, a jelenlegi implementáció minden görbét visszaolvas a CPU-ra, hogy a könyvtár vonal kirajzolója el tudja rajta végezni a megfelelő előkészítéseket új shaderek bevezetése nélkül. Emiatt a kiértékelésen nyert időt felemészti a visszaolvasás.
+
+Bár lehetséges lenne a görbék tesszellációjának további optimalizációja (például a visszaolvasás elkerülésével), a görbéknél jellemző mintaszámok mellett a CPU egyszálas kiértékelése már bőven elegendő a valós idejű tesszellációhoz. Megállapítjuk tehát, hogy bár a módszer alkalmazható parametrikus görbék és felületek esetében egyaránt, a felületekre nézve jelentősebb gyorsulás érhető el, mint a görbék esetében.
+
+Összességében a GPU-oldali tesszelláció minden vizsgált felület és mintaszám mellett gyorsabb volt a CPU-oldali módszereknél. Az új, GPU-oldali tesszellációs módszer felületek esetén minden vizsgált esetben legalább 1,7$\times$-szeres, $1000^2$ minta felett legalább 3,5$\times$-szeres, számításigényes felületek esetén akár 343$\times$-os gyorsítást is elért, a legerősebb CPU-oldali módszerhez (16 szálas) viszonyítva.
