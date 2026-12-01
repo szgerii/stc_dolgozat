@@ -26,7 +26,7 @@ pkg> app add https://github.com/ShaderTranspiler/ShaderTranspiler.jl
 
 Fontos az \texttt{app} kulcsszó megléte, különben a Julia könyvtár csomag fog telepítésre kerülni az aktuális környezetben a CLI program helyett.
 
-A fenti parancs létrehoz egy \texttt{stc} (Shader Transpiler Core) nevű szkriptet a felhasználó \texttt{\textasciitilde/.julia/bin} mappájában, aminek futtatása meghívja a CLI futtatható állományát Julián keresztül.
+A fenti parancs létrehoz egy \texttt{stc} nevű szkriptet a felhasználó \texttt{\textasciitilde/.julia/bin} mappájában, aminek futtatása meghívja a CLI futtatható állományát Julián keresztül.
 A Julia nem adja automatikusan hozzá a \texttt{\textasciitilde/.julia/bin} mappát a felhasználó \texttt{PATH} környezeti változójához, így ha bárhonnan elérhetővé kívánjuk tenni, szükséges ezt manuálisan megtennünk.
 
 \subsection{A CLI használata}
@@ -265,7 +265,7 @@ GeometryGraph.Wait()
 \end{listing}
 
 Ekkor a középpontra való függőség a kiértékelő függvény argumentumaként jelenik meg.
-GPU-n tesszellált görbék esetén erre nincs lehetőség, mivel a módszer a függvény absztrakt szintaxisfájának (AST) lekérésén alapszik, melyre a Julia a makrók formájában nyújtja a felhasználók számára legergonomikusabb megoldást.
+GPU-n tesszellált görbék esetén erre nincs lehetőség, mivel a módszer a függvény AST-jének lekérésén alapszik, melyre a Julia a makrók formájában nyújtja a felhasználók számára legergonomikusabb megoldást.
 
 Parametrikus felületek esetén a használat többnyire megegyezik a görbékével, ezek a \texttt{@ParametricSurface} makrón, illetve a \texttt{ParametricSurface} függvényen keresztül definiálhatóak.
 Ekkor egy helyett kettő paraméterrel dolgozik a kiértékelő függvény, és így kettő felosztás megadása szükséges.
