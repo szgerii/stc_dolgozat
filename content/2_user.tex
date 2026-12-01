@@ -270,24 +270,37 @@ GPU-n tesszellált görbék esetén erre nincs lehetőség, mivel a módszer a f
 Parametrikus felületek esetén a használat többnyire megegyezik a görbékével, ezek a \texttt{@ParametricSurface} makrón, illetve a \texttt{ParametricSurface} függvényen keresztül definiálhatóak.
 Ekkor egy helyett kettő paraméterrel dolgozik a kiértékelő függvény, és így kettő felosztás megadása szükséges.
 
-\todo{example code for CPU and GPU surface (can go into one snippet)}
-
 GPU-n történő tesszelláció során értelemszerűen felületek esetén sincs lehetőség a függvényalapú konstruktorok használatára. 
 
-Az \texttt{examples} mappában megtalálható a példakód a következő ábrákon látható parametrikus görbékhez és felületekhez.
+A könyvtár \texttt{examples} mappájában találhatóak példák néhány GPU-oldalon tesszellált geometriára, ezek az \textit{m55}, \textit{m56} és \textit{m57} azonosítóval rendelkeznek.
 
-\begin{figure}
-    \centering
-    \includegraphics[width=0.8\linewidth]{images/user/torus.png}
-    \caption{CPU-n (kék) és GPU-n (zöld) tesszellált tóruszcsomók}
-    \label{fig:torus-knot}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/user/m55.png}
+  \caption[Az \textit{m55} példa]{Az \textit{m55} példa: azonos $(8, 9)$ tóruszcsomó CPU-n (piros) és GPU-n (zöld) tesszellálva, görbénként 250\,000 mintával.}
+  \label{fig:example-m55}
 \end{figure}
 
-\begin{figure}
-    \centering
-    \includegraphics[width=0.8\linewidth]{images/user/dupin.png}
-    \caption{CPU-n és GPU-n tesszellált parametrikus felület}
-    \label{fig:dupin-knot}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/user/m56.png}
+  \caption[Az \textit{m56} példa]{Az \textit{m56} példa: a Boy-féle felület (Bryant--Kusner parametrizáció, normális menti torzítással) CPU-n (lila) és GPU-n (zöld) tesszellálva, $750 \times 750$ mintával. A torzítás mértéke felületenként egy-egy csúszkával állítható.}
+  \label{fig:example-m56}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{images/user/m57.png}
+  \caption[Az \textit{m57} példa]{Az \textit{m57} példa: GPU-n tesszellált felületek a GPU-oldali tesszelláció határeseteinek bemutatására. A tórusz (sárga) két kapcsolóval vezérelt szülőtől függ: az egyik két GPU-kompatibilis típus között vált (ekkor a shader újrafordul), a másik egy GPU-kompatibilis és egy inkompatibilis (komplex szám) típus között, mely utóbbi esetén a könyvtár a CPU-oldali tesszellációra vált vissza. A két paraboloid (lila és zöld) metszésgörbéjét a CPU számítja ki, így ezekhez a könyvtár automatikusan szinkronizációs csúcsot illeszt.}
+  \label{fig:example-m57}
+\end{figure}
+
+A felhasználó \aref{fig:user-node-props}. ábrán látható ,,Node Properties'' ablakban tudja ellenőrizni, hogy az adott parametrikus görbe vagy felület a CPU- vagy GPU-oldalon tesszellált. Továbbá amennyiben teljesülnek a GPU-tesszellációhoz szükséges feltételek, a ,,-> CPU'' és ,,-> GPU'' gombokkal explicit módon is kiváltható a két tesszellációs módszer közötti váltás.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{images/user/node_props.png}
+  \caption[A Node Properties ablak]{A Node Properties ablak, melyben az egyes geometriák adatai megtekinthetőek, és bizonyos esetekben módosíthatóak. Itt kerül megjelenítésre a tesszellációs módszer is.}
+  \label{fig:user-node-props}
 \end{figure}
 
 \section{ShaderSandbox}
