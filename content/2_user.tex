@@ -3,7 +3,7 @@
 
 \section{Command Line Interface}
 
-\todo{A fordító alapvetően egy Julia-oldali API-t nyújt, stb.}
+A fordító elsődlegesen a ShaderTranspiler.jl Julia csomagon keresztül használható (pl. a \texttt{transpile} és \texttt{transpile\_code} függvényekkel).
 A fordító használatához továbbá elérhető egy CLI (command line interface, vagyis parancssorból használható felület) is.
 A fordító felhasználásának eredetéből adódóan ez inkább fejlesztői eszközként szolgál, mint tényleges felhasználói felületként, azonban a fordító funkcióihoz teljes hozzáférést nyújt, így annak esetleges egyéb alkalmazásai során hasznossá válhat.
 
@@ -11,7 +11,7 @@ A fordító felhasználásának eredetéből adódóan ez inkább fejlesztői es
 
 A CLI könnyen elérhető egy Pkg App-ként, ami a Julia által biztosított, programok egyszerű disztribúciójára szolgáló környezet.
 Ennek következtében szükséges a Julia telepítése is, ami ezután a program egysoros letöltésére nyújt lehetőséget.
-Fontos kiemelni, hogy a Pkg App-ok Julia 1.12-ben kerültek bevezetésre, így bár a könyvtár az 1.11-es kiadásokat is támogatja, a CLI egyszerű telepítésére kizárólag 1.12-es verzió mellett van lehetőség.
+Fontos kiemelni, hogy a Pkg App-ok Julia 1.12-ben kerültek bevezetésre; mivel a fordító maga is legalább 1.12-es Julia verziót igényel, ez nem jelent további megkötést.
 
 A telepítésre a Julia REPL-ből van lehetőség, azon belül is a Pkg felületen keresztül.
 Ez indítás után a \texttt{]} gomb lenyomásával érhető el, ekkor a terminál aktuális sorának színe kékre vált, és a Julia verziója jelenik meg.
@@ -29,8 +29,6 @@ Fontos az \texttt{app} kulcsszó megléte, különben a Julia könyvtár csomag 
 A fenti parancs létrehoz egy \texttt{stc} (Shader Transpiler Core) nevű szkriptet a felhasználó \texttt{\textasciitilde/.julia/bin} mappájában, aminek futtatása meghívja a CLI futtatható állományát Julián keresztül.
 A Julia nem adja automatikusan hozzá a \texttt{\textasciitilde/.julia/bin} mappát a felhasználó \texttt{PATH} környezeti változójához, így ha bárhonnan elérhetővé kívánjuk tenni, szükséges ezt manuálisan megtennünk.
 
-\todo{manuális build említése}
-
 \subsection{A CLI használata}
 
 Egy egyszerű fordítás elvégzése a következő módon történik:
@@ -39,14 +37,14 @@ $ stc my_file.jl
 \end{lstlisting}
 
 Ekkor a fordító betölti a \texttt{my\_file.jl} relatív útvonalon található fájl tartalmát, majd továbbítja azt a fordító könyvtárnak.
-A standard kimenetre ezután kiírásra kerül egyrészt az egyes fordítási lépések sebessége, másrészt a fordítás eredményeként kapott GLSL kód.
+A standard kimenetre ezután kiírásra kerül egyrészt az egyes fordítási lépések időtartama, másrészt a fordítás eredményeként kapott GLSL kód.
 
 A CLI a fordítóprogramoktól megszokott módon különböző kapcsolókat fogad el a fordítási folyamat, illetve a kimenet irányításához.
 A \texttt{-h} és a \texttt{-{}-help} kapcsolók ezek összegyűjtésére szolgálnak, rövid leírásokkal kiegészítve őket.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{images/cli/help.png}
+  \includegraphics[width=\textwidth]{images/cli/stc_help.png}
   \caption[A CLI súgója]{A súgó menüből elérhető a kapcsolók teljes listája, illetve azok rövid leírása.}
 \end{figure}
 
@@ -54,7 +52,7 @@ A CLI által használt fordító könyvtár verziószáma, illetve annak tovább
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.6\textwidth]{images/cli/version.png}
+  \includegraphics[width=0.5\textwidth]{images/cli/stc_version.png}
   \caption[A CLI verzióinformáció menüje]{A verzió menü információt nyújt fejlesztőknek a pontos build információk kiírásával, de felhasználók számára is hasznos lehet, mivel itt található a Julia kompatibilitást jelölő verziószám is.}
 \end{figure}
 
@@ -76,7 +74,7 @@ A program az elvárásoknak megfelelően kezeli a hibás felhasználói bemenete
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.9\textwidth]{images/cli/flag_conflict.png}
+  \includegraphics[width=0.8\textwidth]{images/cli/stc_flag_conflict.png}
   \caption[Példa CLI figyelmeztetésre]{Ha a felhasználó egyszerre kéri a kimenet fájlba írását, valamint a kimenet teljes elhagyását, a program egy figyelmeztetéssel jelez, majd a szigorúbb opciót választja.}
 \end{figure}
 
@@ -84,15 +82,15 @@ Ha fordítási hiba merül fel, azt egy egyértelmű hibaüzenettel jelzi a prog
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{images/cli/type_mismatch.png}
+  \includegraphics[width=0.6\textwidth]{images/cli/stc_error.png}
   \caption[A CLI hibakezelése]{Amennyiben a futás során fordítási hiba lép fel, a program pontos információval látja el a felhasználót, hogy hol keresse annak forrását.}
 \end{figure}
 
-A felhasználó az \texttt{-{}-err-dump} kapcsolón keresztül a hibás kifejezés absztrakt szintaxisfáját is kiírathatja a CLI-jal. A \texttt{none} az alapértelmezett néma érték, a \texttt{partial} a hibás csúcstól kezdődő részfát jeleníti meg, a \texttt{verbose} pedig minden hibához kiírja az akkori teljes szintaxisfát.
+A felhasználó az \texttt{-{}-error-dump} kapcsolón keresztül a hibás kifejezés absztrakt szintaxisfáját is kiírathatja a CLI-jal. A \texttt{none} az alapértelmezett néma érték, a \texttt{partial} a hibás csúcstól kezdődő részfát jeleníti meg, a \texttt{verbose} pedig minden hibához kiírja az akkori teljes szintaxisfát.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{images/cli/err_dump_partial.png}
+  \includegraphics[width=0.7\textwidth]{images/cli/stc_error_dump.png}
   \caption[A CLI hibás AST kiírása]{A részleges AST kiírás választása esetén a program csak az érintett részfát jeleníti meg.}
 \end{figure}
 
@@ -110,17 +108,17 @@ A felhasználó az \texttt{-{}-err-dump} kapcsolón keresztül a hibás kifejez�
 
 Julia & $\geq$ 1.12.0 \\ \hline
 
-CPU & Modern x86\_64 vagy ARM processzor \\ \hline
+CPU & x86-64 (Windows, Linux) vagy ARM64 (Linux) \\ \hline
 
 Memória (min.) & 4 GB \\ \hline
 
 Memória (ajánlott) & 8 GB vagy több \\ \hline
 
-GPU (min.)  & OpenGL-kompatibilis integrált GPU \\ \hline
+GPU (min.)  & OpenGL 4.6-ot támogató integrált GPU \\ \hline
 
-GPU (ajánlott) & OpenGL-kompatibilis dedikált GPU \\ \hline
+GPU (ajánlott) & OpenGL 4.6-ot támogató dedikált GPU \\ \hline
 
-Operációs rendszer & Linux, Windows, macOS \\ \hline
+Operációs rendszer & Linux, Windows \\ \hline
 
 Kijelző & A könyvtár használatához szükséges egy kijelző \\ \hline
 
@@ -172,7 +170,7 @@ Végül a GeometryGraph gyökérkönyvtárából a következő paranccsal futtat
 $ julia --project=. my_geometrygraph_scene.jl
 \end{lstlisting}
 
-A telepítés könnyen ellenőrizhető a következő rövid szkript fent bemutatott módon történő futtatásával:\todo{outdated}
+A telepítés könnyen ellenőrizhető a következő rövid szkript fent bemutatott módon történő futtatásával:
 
 \begin{listing}[H]
 \centering
@@ -180,11 +178,10 @@ A telepítés könnyen ellenőrizhető a következő rövid szkript fent bemutat
 \begin{minted}{julia}
 using GeometryGraph
 using GLUtils
-App()
 
 Point(0, 0, 0)
 
-play!()
+GeometryGraph.Wait()
 \end{minted}
 \end{minipage}
 \caption[Telepítés verifikáció]{Telepítés verifikálására használható, minimális színteret leíró szkript}
@@ -208,7 +205,6 @@ A GeometryGraph a következő felületet biztosítja CPU-n tesszellált parametr
 \begin{minted}{julia}
 using GeometryGraph
 using GLUtils
-App()
 
 center = Point(0,0,0)
 
@@ -216,7 +212,7 @@ center = Point(0,0,0)
     return center + vec3(sin(t), 0, cos(t))
 end
 
-play!()
+GeometryGraph.Wait()
 \end{minted}
 \end{minipage}
 \caption[CPU-n tesszellált kör]{Példa szkript, mely megjelenít egy CPU-n tesszellált kört}
@@ -233,7 +229,6 @@ GPU-n tesszellált parametrikus görbék használatához csupán az \texttt{enab
 \begin{minted}{julia}
 using GeometryGraph
 using GLUtils
-App()
 
 center = Point(0,0,0)
 
@@ -241,7 +236,7 @@ center = Point(0,0,0)
     return center + vec3(sin(t), 0, cos(t))
 end
 
-play!()
+GeometryGraph.Wait()
 \end{minted}
 \end{minipage}
 \caption[GPU-n tesszellált kör]{Példa szkript, mely megjelenít egy GPU-n tesszellált kört}
@@ -255,7 +250,6 @@ play!()
 \begin{minted}{julia}
 using GeometryGraph
 using GLUtils
-App()
 
 p = Point(0,0,0)
 
@@ -263,7 +257,7 @@ ParametricCurve(range(0, 2pi, 100), [p]) do t, center
     return center + vec3(sin(t), 0, cos(t))
 end
 
-play!()
+GeometryGraph.Wait()
 \end{minted}
 \end{minipage}
 \caption[CPU-n tesszellált kör makró használat nélkül]{Példa szkript, mely megjelenít egy CPU-n tesszellált kört, a hagyományos függvényalapú konstruktor segítségével}
@@ -305,3 +299,10 @@ pkg> app add https://github.com/szgerii/ShaderSandbox.jl
 \end{lstlisting}
 
 Telepítés után a program a \texttt{shader-sandbox} paranccsal indítható el (amennyiben a \texttt{\textasciitilde/.julia/bin} mappa szerepel a \texttt{PATH} környezeti változóban). Az ablak hátterében az aktuális fragment shader eredménye látható, a ,,Menu'' ablak ,,Playback'' fülén pedig az animáció indítható, megállítható, léptethető és visszaállítható. A ,,Julia Transpiler'' fülön található szövegdobozba írt Julia kódot a ,,Transpile'' gomb fordítja le az STC segítségével, majd megjeleníti az új aktív shaderként. A program \texttt{examples} mappája tartalmaz néhány kész Julia shadert.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/sb.png}
+  \caption[A ShaderSandbox alkalmazás]{A ShaderSandbox alkalmazás. A szövegdobozban egy Juliában írt fragment shader látható: egy kör előjeles távolságfüggvényét (signed distance function, SDF) megjelenítő shader Julia változata \cite{IQDistFunctions2D}. A shader be- és kimeneteit (\texttt{@gl\_out}, \texttt{@gl\_uniform}) a fordító jelölő makrói adják meg.}
+  \label{fig:shader-sandbox}
+\end{figure}
