@@ -242,4 +242,16 @@ A gráfban szereplő csúcsok a \texttt{ParamTessData} egy-egy példányát tár
 \section{ShaderSandbox}
 \label{sec:appl-shader-sandbox}
 
-% gyors említés, hogy később hivatkozni lehessen rá
+A fordító nem csupán compute shaderek generálására alkalmas (mint azt a GeometryGraph könyvtárban történő alkalmazás bemutatta); a grafikus szerelőszalag bármely programozható fázisához lehetséges vele shader kódot generálni. A fordító által felismert beépített globális változók, illetve ezek típusai a \cite{GLSLManual} specifikációból kerültek kigyűjtésre, így tartalmazzák az összes fázis elérhető változóit.
+
+Ennek bemutatására, és a generált GLSL kimenet validálására implementáltunk egy egyszerű, Shadertoy-szerű \cite{Shadertoy} alkalmazást, mely képes Julia fragment shader kód gyors megjelenítésére egy, a képernyőt lefedő, két háromszögből felépített téglalapra rajzolva. Az alkalmazás a \texttt{ShaderSandbox} elnevezést kapta.
+
+Az integráció itt jelentősen kevesebb munkát igényelt, mint a GeometryGraph-beli alkalmazás: az alkalmazás az ImGui-n \cite{ImGui} keresztül megjelenített felhasználói felületén biztosít egy szövegdobozt, melybe a felhasználó Julia kódot gépelhet. A ,,Transpile'' gomb lenyomására átadja a szövegdoboz tartalmát a fordítónak a \mintinline{julia}{ShaderTranspiler.transpile_code} végponton keresztül. A sikeres fordítás esetén keletkező GLSL kódot utána az OpenGL hagyományos shader fordítási és linkelési API-ján keresztül shaderré alakítja, melyre végül lecseréli az aktuálisan használt fragment shadert. Sikertelen fordítás esetén az STC által generált hibaüzenet megjelenik a standard hibakimeneten, és az előző shader pedig aktív marad.
+
+\begin{thesisonly}
+A program használatát \aref{sec:user-shader-sandbox}. fejezetben mutatjuk be.
+\end{thesisonly}
+
+\begin{tdkonly}
+\todo{ShaderSandbox screenshotok, mivel TDK-ban nincs felhasználói}
+\end{tdkonly}

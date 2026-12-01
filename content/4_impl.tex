@@ -169,7 +169,31 @@ A fordító különböző AST osztályai mind ehhez hasonlóan definiálnak X-ma
 \subsection{Típusrendszer}
 \label{sec:type-system}
 
-Hagyományos fordítókkal ellentétben egy forráskódok között fordító programnak a típusoknak
+Egy programnyelvek közötti fordítónak a típusokat több nyelv típusrendszere szerint is szükséges értelmeznie, amennyiben a kódot szemantikailag is elemezi. A fordító által támogatott nyelvi leszűkítés szándékosan úgy került definiálásra (lásd \ref{sec:lang-subset}. fejezet), hogy a típusok közvetlenül megfeleltethetőek legyenek egymásnak a forrásnyelv és célnyelv között.
+
+Ez lehetővé teszi a típusok általános kezelését, típusleírókon keresztül, melyek leírják a típus paramétereit (például egészek és lebegőpontos számok esetén a bitszélességet). A típusleírókat utáni interálni tudjuk, azaz egyszer tároljuk csak el az összes azonos paraméterezésű leírót. Ennek köszönhetően egy adott típusleíró (és így típus) egyértelműen leírható egy azonosítóval. A fordító erre jelenleg 16 bites egész számokat használ.
+Ennek előnye, hogy két típus egyenlőségének meghatározása két 16 bites szám összehasonlítását jelenti, mely olcsó művelet a teljes struktúra tagonkénti összehasonlításához képest.
+
+A típusleírókat a \spirv{} által használt típusleíró formátum alapján modelleztük \cite{SPIRVSpec}, a következő típusfajtákat és paramétereket használva:
+\begin{itemize}
+    \item Void (paraméter nélküli)
+    \item Logikai érték (paraméter nélküli)
+    \item Egész szám (bitszélesség, előjelesség)
+    \item Lebegőpontos szám (bitszélesség, kódolás)
+    \item Vektor (komponensek száma, komponensek típusa)
+    \item Mátrix (oszlopok típusa\footnote{Ez mindig egy vektor típusleíró}, oszlopok száma)
+    \item Tömb (elemek típusa, elemek száma)
+    \item Struktúra (név, mezők név/típus párokként)
+\end{itemize}
+
+Alkalmazzuk továbbá a következő ,,kvázi-típusokat''. Ezeket feldolgozás során használják az egyes AST bejárások, de a generált kódban nem jelennek meg típuspozícióban (tehát például egy változó típusaként):
+\begin{itemize}
+    \item Metódus (visszatérési típus, paraméterek típusai)
+    \item Függvény (név)
+    \item Beépített típus (egyedi azonosító) 
+\end{itemize}
+
+A beépített típusok egyszerű jelölőként szolgálnak, melyeket nyelvspecifikus típusok leírására használhatnak az AST bejárások (például a Julia-beli \texttt{Nothing} és \texttt{Symbol} típusú kifejezések feldolgozásakor, melyek a shader reprezentációban már nem szerepelnek, de a Julia kód szemantikai elemzéséhez szükségesek).
 
 \section{A fordítás lépései}
 \label{sec:transpiler-steps}
@@ -400,25 +424,19 @@ Ez az eltárolás sokkal bőbeszédűbb, egyrészt mivel minden nyelvi elem saj�
 
 A saját AST további előnye, hogy központosítja a C++ fordító és a libjulia közötti interakciót. Miután a fordítás első lépéseként megtörtént ez az átalakítás, a továbbiakban csak egy-két ,,szélsőséges'' esetben szükséges a fordítónak lekérdeznie bármit is a Julia futási környezettől (ilyen például az ismeretlen függvényhívások visszatérési típusának megállapítása). Egyrészről így, ha bármilyen változás történik a Julia AST felépítésében Julia verzióváltás során, egy helyen kell csupán a fordítóban módosítást hozni. Másrészt, az ismételt Juliára várakozás a legköltségesebb művelet az egész fordítás során, ami így egyszerre történik a fordítás legelején.
 
-\subsubsection{Indoklás a Julia IR használatának elkerülésére}
-
-% https://docs.julialang.org/en/v1/devdocs/eval/
-
-Fontos kérdés, hogy a fordítási fázisok során használt különböző modellek (és azok variánsai) közül melyik nyújt megfelelő kiindulópontot a shaderre történő fordításhoz. Ehhez először szükséges egy rövid áttekintés a Julia fordítási folyamatáról.
-
-Juliában a kód fordítása során a fent bemutatott, magas szintű AST-ből először több lépésben előáll egy static single assignment (SSA) alakú, típusinformációval rendelkező köztes reprezentáció (intermediate representation, IR). Ennek generálása egy komplex folyamat, ami során elsőként az AST-nek az IR által felismert kifejezés-, és utasítástípusok készletére redukált alakjára fordítása történik. Ezután a típuskikövetkeztetés során megjelennek benne a kifejezések típusai is, ami során a Julia felhasználhatja a jelenlegi futtatási környezetet globális változók, függvény szignatúrák, és egyéb külső típusok lekérésére. Végül a fordító bevezeti az SSA-alakot, azaz az értékadások bal oldalát egyedi változókká alakítja új köztes szimbólumok bevezetésével, illetve $\phi$-függvények alkalmazásával a kódbeli elágazások kihatásainak egyesítésére. Az SSA-alak további optimalizációkat tesz lehetővé, illetve egyszerűsíti a kód LLVM IR-re fordítását, ami szintén SSA-alakú. Ezután az LLVM saját optimalizációkat is végez, és végül futtatható gépi kódot generál.
-
-Lehetséges bizonyos köztes lépések eredményét lekérdezni, és akár ezeket is lehet közvetlenül Julián belül vizsgálni, feldolgozni.\footnote{Bár a makrókon keresztül történő Julián belüli metaprogramozás kötelezően a kezdeti AST szintjén kell történjen.} Kifejezetten előnyt is nyújtana például a típusok jelenléte a modellben, azonban a shader fordító mégis az AST alakot használja kiindulópontnak. A köztes fázisok során hamar el tud veszni az eredeti kód formája a Julia AST és IR modelljei közötti eltéréseknek köszönhetően. Ez egyrészt nehezebbé teszi a fordító által generált kód ellenőrzését és a hibakeresést, mert olyan szemantikai különbségekhez vezet a forráskód és a generált shader között, amik a Julia fordító implementációs részleteinek hatására kerülnek elő. Továbbá az IR alakból kiindulás esetlegesen vezethet később elmulasztott optimalizációs lépésekhez a GLSL fordító által. A GPU-k az architektúrájukból adódóan sok sajátos optimalizációs lehetőséggel rendelkeznek, például matematikai műveletek, és a párhuzamos kódfuttatás területén. Ha a generált GLSL kódban megjelennek olyan sajátosságok, amik attól függnek, hogy a Julia fordító éppen hogyan redukál bizonyos ,,syntactic sugar'' nyelvi elemeket, vagy milyen CPU-orientált optimalizációkat alkalmaz, akkor az közvetetten később nehezítheti a GLSL fordító számára a gyorsítási lehetőségek felismerését. Végül, míg az AST modellnek (többnyire) garantált a Julia verziók közötti stabilitása, mivel a makró, és az egész metaprogramozási rendszer erre épül, addig az alacsonyabb szintű reprezentációkról ez nem feltétlen mondható el. Ezek, bár publikusan elérhetőek, sokkal nagyobb függést jelentenek az adott Julia verzióra nézve, mint az az AST-ről elmondható.
-
-A fentiek következtében a shader fordító a magas szintű AST alakot használja a fordítás kiindulási egységének. Ez bár a fenti problémáktól megóvja az implementációt, olyan új feladatokat von maga után, mint például a saját típuskikövetkeztető algoritmus implementálása. Összességében nézve azonban úgy gondoltuk, hogy megéri az extra munkát a fordító minél átfogóbb önállósága, és a Julia verziók közötti stabilitása.
+Kiindulópontként felmerül a Julia típusinformációval rendelkező köztes reprezentációjának (intermediate representation, IR) használata, azonban a fordítóban szándékosan a magas szintű Julia AST-ből indultunk ki. Ennek felépítése a Julia metaprogramozási rendszere miatt muszáj a verziók között stabilnak maradnia, továbbá megőrzi az eredeti kód szerkezetét, mely a hibaüzenetek és a generált GLSL kód szempontjából is előnyös. Ennek egy hátránya, hogy a fordítónak szükséges saját típuskikövetkeztetést végeznie (lásd \ref{ch:theory}. fejezet).
 
 \subsection{Szemantikus elemzés}
 
 Mivel a szemantikus elemzésnek inkább a használt algoritmusai érdekesek, mint azok tényleges implementációja, ez a lépés \aref{ch:theory}. fejezetben került részletezésre.  
 
-\subsection{Shader AST}
+\subsection{Shader AST és kódgenerálás}
 
-\subsection{Kódgenerálás}
+Az utolsó két lépés a Julia AST alapján egy Shader AST létrehozása, majd az abból történő célnyelvi kód generálása. Ezek többnyire egyszerű lépések, így csak felszínesen térünk ki ezek működésére.
+
+A Shader AST előállítása többnyire az eltérő szemantikai miatt alkalmazandó átírásokat végzi, például az \texttt{if} kifejezéseket a típusuk alapján vagy egy ternáris operátor alkalmazássá, vagy egy rendes elágazássá alakítják (ezek Juliában megegyeznek). Továbbá a lépés feladata elutasítani bizonyos eseteket, melyek Juliában szemantikailag helyes kódot tartalmaznak, de a fordító nem támogatja azokat az átalakításokat, melyeket alkalmazni kéne szemantikailag egyező célnyelvi kód generálásához.
+
+A kódgenerálás a Shader AST alapján egyszerűen összeállítja a kimeneti kódot, a célnyelv szintaktikájának megfelelően (például a típusleírókhoz szükséges típus szövegek előállítása).
 
 % tesztelés
 \begin{thesisonly}
@@ -499,15 +517,11 @@ A tesztek lefedik az összes fordítási végpontot, a magas szintű konfigurác
 \subsection{ShaderSandbox.jl}
 
 \todo{ShaderSandbox leírást átvinni tesztelés/felhasználóiba, itt pedig csak hivatkozni rá és a manuális tesztelésre ami rajta keresztül történt}
+\Aref{sec:user-shader-sandbox}. és \ref{sec:appl-shader-sandbox}. fejezetekben bemutatott ShaderSandbox is használatra került a fordító manuális tesztelése során.
 
-A fordító fekete dobozos teszteléséhez továbbá egy külön segédprogram is készült, ez a ShaderSandbox.jl. Ez egy, a Shadertoy-hoz\footnote{\url{https://shadertoy.com}} hasonló ,,sandbox'' környezet, ahol egyszerűen lehet OpenGL fragment shadereket futtatni.
+A ShaderSandbox \texttt{examples} mappája 4 különböző komplexitású shader kódot tartalmaz. Ezek tartalmaznak egy egyszerű, piros színt statikusan megjelenítő shadert, valamint Íñigo Quílez Shadertoy-on elérhető GLSL shadereiből Juliába átfordított színtereket. \cite{IQJuliaSets3D, IQDistFunctions2D}
 
-A programba integrálásra került a fordító a ShaderTranspiler.jl csomagon keresztül. A \textit{Julia Transpiler} ablakban, a kód szövegdobozba másolása után egy gombnyomásra lehet Juliában írt shader-eket lefordítani és futtatni a fordítón keresztül.
-
-
-A projekt \texttt{examples} mappája 4 különböző komplexitású shader kódot tartalmaz. Ezekből az egyik egy egyszerű statikus piros színt megjelenítő shader. A többi Íñigo Quílez Shadertoy-on elérhető GLSL shadereiből került átfordításra Juliába.\footnote{\url{https://iquilezles.org/articles/juliasets3d/}}\footnote{\url{https://iquilezles.org/articles/distfunctions2d/}}
-
-A programmal könnyen tesztelhető a fordító módosítások után, mivel a shaderek tartalmaznak rengeteg különböző nyelvi konstrukciót. Továbbá, mivel a shaderek kimenete érzékeny kisebb hibákra is, így apró félrefordítások a könyvtár részéről is feltűnő eltérésekhez vezetnek a megjelenített színtérben.
+A programmal könnyen tesztelhető a fordító módosítások után, mivel a shaderek tartalmaznak rengeteg különböző nyelvi konstrukciót, a kirajzolt színteren pedig jellemzően könnyen látható, ha a generált GLSL szemantikailag eltér a forráskódtól.
 
 \subsection{Statikus analízis}
 
