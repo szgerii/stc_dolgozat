@@ -150,7 +150,7 @@ A kiváltott képkockák a tórusz példához hasonlóan mozgatják a felület e
 A színtér a közepesen összetett felületek esetét vizsgálja, ahol a mintánkénti számítások terhe nem elhanyagolható (komplex hatványozás, három különböző kiértékelés), de nem végzünk iteratív számításokat.
 
 \paragraph{\textbf{Dobmembrán}}
-Ez a színtér egy $a \times b \quad (0 < a, b \in \mathbb{R})$ méretű, széleinél rögzített, téglalap alakú membrán rezgését modellezi.\footnote{Mivel a színtér célja elsősorban a számítási költség növelése, így a felület nem kíván fizikailag pontos közelítést adni.} A $t = 0$ időpillanatban egy $(x_0, y_0)$ pontban ütést szimulálunk, majd a membrán $u(x, y, t)$ kitérését a kétdimenziós hullámegyenleten keresztül kapjuk \cite{Wave2D}. A kitérést a Kelvin--Voigt-modell \cite[22.~o.]{LakesViscoelastic} szerint csillapítjuk, a \cite{BurqKelvinVoigtWave} cikkben tárgyaltak szerint, a csillapítási tényező állandó együtthatóként rögzítésével.
+Ez a színtér egy $a \times b \quad (0 < a, b \in \mathbb{R})$ méretű, széleinél rögzített, téglalap alakú membrán rezgését modellezi.\footnote{Mivel a színtér célja elsősorban a magas számítási költség elérése, így a megjelenített felület nem kíván fizikailag pontos közelítést adni.} A $t = 0$ időpillanatban egy $(x_0, y_0)$ pontban ütést szimulálunk, majd a membrán $u(x, y, t)$ kitérését a kétdimenziós hullámegyenleten keresztül kapjuk \cite{Wave2D}. A kitérést a Kelvin--Voigt-modell \cite[22.~o.]{LakesViscoelastic} szerint csillapítjuk, a \cite{BurqKelvinVoigtWave} cikkben tárgyaltak szerint, a csillapítási tényező állandó együtthatóként rögzítésével.
 A problémát a következő parciális differenciálegyenlet írja le:
 \[
   \partial_{33} u = c^2 \left( \partial_{11} u + \partial_{22} u \right)
@@ -421,7 +421,7 @@ A 16 szálas CPU-módszer mérései ezzel ellentétben a legzajosabbak, itt a sz
 \label{fig:perf-bk-breakdown}
 \end{figure}
 
-A késleltetés pontos összetételét \aref{fig:perf-bk-breakdown}. ábra vizsgálja. A 16 szálas CPU-alapú módszernél a kiértékelés $\sim$66\%-át (73,11 ms), az egyszálas esetben 95,1\%-át (736,05 ms) teszi ki a késleltetésnek. A GPU-n keresztül azonban ez a lépés a késleltetés 2,4\%-ára, összesen 0,35 ms-ra csökken. Ekkor a késleltetést túlnyomóan már nem a kiértékelés határozza meg, hanem a könyvtár megjelenítési lépései.
+A késleltetés pontos összetételét \aref{fig:perf-bk-breakdown}. ábra mutatja. A 16 szálas CPU-alapú módszernél a kiértékelés $\sim$66\%-át (73,11 ms), az egyszálas esetben 95,1\%-át (736,05 ms) teszi ki a késleltetésnek. A GPU-n keresztül azonban ez a lépés a késleltetés 2,4\%-ára, összesen 0,35 ms-ra csökken. Ekkor a késleltetést túlnyomóan már nem a kiértékelés határozza meg, hanem a könyvtár megjelenítési lépései.
 Jól látható továbbá, hogy a CPU párhuzamos végrehajtásra kínált lehetőségei nem bizonyulnak elegendőnek a valós időben történő tesszellációhoz nagy mintaszámok mellett, a GPU-val ellentétben.
 
 Az eredeti megvalósításban a CPU-oldali kiértékelés (47,4\%) mellett hasonló terhet jelentett a háromszögelés is (45,8\%), melynek GPU-oldali számítása önmagában is jelentős gyorsítást eredményez (1555 ms-ról 774 ms-ra).
