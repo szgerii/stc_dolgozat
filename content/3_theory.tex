@@ -224,6 +224,8 @@ Az algoritmus kiválasztásának három fő oka volt:
     \item A nyelvre alkalmazott korlátozások mellett a típusellenőrzési kérdések eldönthetőek csupán a lokális kontextusra hagyatkozva, mely csökkenti a kétirányú típusellenőrzés fals negatív eredményeit, azaz eldönthető kikövetkeztetések elmulasztását \cite{PierceLocalTypeInf}.
 \end{itemize}
 
+A nyelvi leszűkítés egy általános Julia fordítóhoz képest több ponton is egyszerűbb feladatot eredményez. Mivel minden deklaráció típusa explicit módon adott, vagy a gyerekcsúcsokból lokálisan kikövetkeztethető, a típusok a kétirányú típusozás egyetlen bejárásával meghatározhatóak, nincs szükség a Julia fordító típuskikövetkeztetéséhez hasonló, fixpont iterációra épülő elemzésre. Továbbá, mivel a fordító a bemenetet egyetlen, előre lefordítandó egységként kezeli, nem szükséges kezelnie a Julia ún. \textit{world age} mechanizmusát, vagyis a metódusdefiníciók futás közbeni változásait.
+
 \subsection{Típuskonverziók}
 
 A típuskonverziók során a fordító próbálja megőrizni a Julia kód szemantikáját, közben figyelve arra, hogy a GLSL konverziók szabályait hogyan kell alkalmazni, hogy ezt elérje.

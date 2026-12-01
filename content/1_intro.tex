@@ -40,7 +40,7 @@ A JuliaGPU könyvtárainak célja modern GPGPU API-k absztrahálása, azonban in
 
 A fenti példákat vizsgálva, a JuliaGPU által nyújtott felületek a ComputeSharp és Taichi által használt megközelítéshez állnak közelebb, míg a Rust~GPU által demonstrált módszerhez nem elérhető sem hivatalos, sem harmadik féltől származó, stabil és aktívan fenntartott könyvtár.\footnote{Egy hasonló célú kezdeményezés a SPIRV.jl \cite{SPIRVjl}, ez azonban a saját leírása szerint ,,nagyon kísérleti'', és a dolgozat írásakor az utolsó módosítás kilenc hónappal korábbi volt.} Ennek megfelelően a dolgozatban bemutatott fordítóprogram a Rust~GPU-hoz hasonló megoldást kínál. Bemenetként a Julia forráskódot várja, kimenetként pedig GPU shader kódot nyújt, nem foglalkozva azzal, hogy milyen formában kerül majd futtatásra. A Rust egy futtatás előtt (ahead-of-time, AOT) fordított programnyelv, így a shaderek generálása a program fordítása során történik, kiegészítő lépésként. A Julia azonban futásidejű (just-in-time, JIT) fordítást alkalmaz, így az STC-nek is támogatnia kell futásidejű használatot. Ez lehetővé teszi továbbá, hogy a Julia interaktív konzolján (read-eval-print loop, REPL) keresztül érkező felhasználói kód is GPU futtatható legyen.
 
-A JuliaGPU a Julia fordító által, típuskikövetkeztetés után generált LLVM kóddal dolgozik, így a nyelv szélesebb részhalmazát támogatja, mint az STC. Emiatt viszont a Julia JIT fordítási idejéhez adódik hozzá a GPU kód generálása. Mivel mi a nyelv egy szigorúbb leszűkítésével dolgozunk, így jelentősen gyorsabb fordítást tudunk elérni a Julia fordítón keresztül történő megközelítéshez képest. Továbbá, mivel a fordító GLSL kódot generál, így az használható az OpenGL bármely programozható szerelőszalag fázisához; fragment shaderként történő felhasználásra mutatunk példát \aref{sec:appl-shader-sandbox}. fejezetben. Mivel a JuliaGPU kifejezetten általános számításokra tervezett GPGPU API-kat használ, erre egyáltalán nem nyújt lehetőséget. Itt érdemes megemlíteni, hogy a JuliaGPU könyvtárak a GPUCompiler.jl \cite{GPUCompiler} fordítóra épülnek, mely bár rendelkezik \spirv célplatformmal, ez jelenleg kifejezetten OpenCL kernelek számára generál kódot, a \spirv \textit{Kernel} végrehajtási modelljével. Tehát grafikus API részeként használható shader kód generálására ez sem kínál megoldást.
+A JuliaGPU a Julia fordító által, típuskikövetkeztetés után generált LLVM kóddal dolgozik, így a nyelv szélesebb részhalmazát támogatja, mint az STC. Emiatt viszont a Julia JIT fordítási idejéhez adódik hozzá a GPU kód generálása. Mivel mi a nyelv egy szigorúbb leszűkítésével dolgozunk, így várhatóan gyorsabb fordítást tudunk elérni a Julia fordítón keresztül történő megközelítéshez képest. Továbbá, mivel a fordító GLSL kódot generál, így az használható az OpenGL bármely programozható szerelőszalag fázisához; fragment shaderként történő felhasználásra mutatunk példát \aref{sec:appl-shader-sandbox}. fejezetben. Mivel a JuliaGPU kifejezetten általános számításokra tervezett GPGPU API-kat használ, erre egyáltalán nem nyújt lehetőséget. Itt érdemes megemlíteni, hogy a JuliaGPU könyvtárak a GPUCompiler.jl \cite{GPUCompiler} fordítóra épülnek, mely bár rendelkezik \spirv célplatformmal, ez jelenleg kifejezetten OpenCL kernelek számára generál kódot, a \spirv \textit{Kernel} végrehajtási modelljével. Tehát grafikus API részeként használható shader kód generálására ez sem kínál megoldást.
 
 \begin{table}[H]
 \centering
@@ -119,8 +119,6 @@ Végül \aref{ch:sum}. fejezetben összefoglaljuk a dolgozat eredményeit, össz
 \ifbool{tdk}{}{
 \section{Hozzájárulások a könyvtárhoz}
 
-\todo{ezt full újraírni}
-
 A GeometryGraph az ELTE Informatikai Kar modellalkotó laborjának közös fejlesztése.
 
 A továbbiakban bemutatott fordítóprogram teljes egészében a szakdolgozathoz lett fejlesztve, így csak általam írt kódot tartalmaz; a forráskód egésze a dolgozat részét képezi.
@@ -129,10 +127,10 @@ A GeometryGraph azonban egy, a kari modellalkotó labor keretein belül, folyama
 Ennek köszönhetően a könyvtár forráskódjának jelentős része nem az én munkám.
 Az általam írt hozzájárulások az alábbi listában kerültek összegyűjtésre:
 \begin{description}
-    \item[Segédfüggvények a fordítóprogramhoz] A fordítóprogram könyvtár használatának absztrahálásához és a generált kód egységesítéséhez tartalmaz pár segédfüggvényt a \texttt{src/Helpers/gpu\_tessellation\_codegen.jl} fájl. 
-    \item[GPU-oldali tesszelláció] A fordítóprogram tesszellációra való alkalmazásának jelentős része a \texttt{src/Dependents}-beli \texttt{parametric\_dependent.jl}, \texttt{curve.jl} és \texttt{surface.jl} fájlokban került implementálásra.
+    \item[Segédfüggvények a fordítóprogramhoz] A fordítóprogram könyvtár használatának absztrahálásához és a generált kód egységesítéséhez tartalmaz pár segédfüggvényt a \texttt{src/Helpers/gpu\_tessellation.jl} és \texttt{src/Helpers/transpilation.jl} fájlok. 
+    \item[GPU-oldali tesszelláció] A fordítóprogram tesszellációra való alkalmazásának jelentős része a \texttt{src/Dependents}-beli \texttt{parametric\_tessellation.jl}, \texttt{curve.jl} és \texttt{surface.jl} fájlokban került implementálásra.
     \item[Makró konstruktorok] A nyelvi alapú automatikus függőség felismerés objektumok között szintén egy általam implementált kiegészítés a könyvtárban. Az új konstruktorok a \texttt{Dependents} mappa fájljai között találhatóak, ez geometriánként egy-egy új makrót jelent. A \texttt{src/Helpers/dependency\_lookup.jl} fájl kizárólag ehhez szükséges feldolgozó függvényeket tartalmaz.
-    \item[Tesztek, példák] A \texttt{tests/} mappában találhatóak az új funkciókhoz írt tesztesetek. Továbbá az \texttt{examples/} mappa tartalmaz pár példakódot, amik az új funkciók használatát mutatják be.
+    \item[Tesztek, példák] A \texttt{test/} mappában találhatóak az új funkciókhoz írt tesztesetek. Továbbá az \texttt{examples/} mappa tartalmaz pár példakódot, amik az új funkciók használatát mutatják be.
 \end{description}
 
 }

@@ -63,7 +63,7 @@ Ehhez a komplex feladathoz kézenfekvő megoldást nyújt a \texttt{BinaryBuilde
 
 Ezen szkript futtatásakor a BinaryBuilder végigmegy a támogatott rendszerek listáján, és mindegyikhez felépít egy minimális sandbox környezetet, ami a szükséges build eszközöket, illetve a Juliát tartalmazza, rögzítve a támogatni kívánt verzióra.\footnote{Több támogatott Julia verzió esetén persze a támogatott rendszerek és Julia verziók mátrixán halad végig, lefedve az összes lehetséges párosítást.} Az így elkészült könyvtár binárisokat egy ún. JLL csomagba helyezi el, amiben minden elkészített bináris megtalálható. Ez a csomag már letölthető a végfelhasználó rendszerére Julián keresztül. A Pkg rendszer ekkor automatikusan azt a könyvtár binárist tölti le a BinaryBuilder által fordítottak közül, amely a felhasználó rendszerére (és Julia verziójára) készült, amennyiben az létezik.
 
-A C++-ban implementált fordítóból tehát a fentieknek megfelelően egy JLL csomag készül, amely a Julia Pkg rendszerén keresztül egyszerűen beszerezhető. Jelenleg a fordító által támogatott rendszerek az x86-64 Windows, x86-64 Linux, és az ARM64 Linux. A Julia verziókból az 1.11 és 1.12 kiadásokat támogatja.
+A C++-ban implementált fordítóból tehát a fentieknek megfelelően egy JLL csomag készül, amely a Julia Pkg rendszerén keresztül egyszerűen beszerezhető. Jelenleg a fordító által támogatott rendszerek az x86-64 Windows, x86-64 Linux, és az ARM64 Linux. A Julia verziókból jelenleg az 1.12 és 1.13 kiadásokat támogatja.
 
 A generált JLL ahhoz elég, hogy a Julia \texttt{ccall} rendszerén keresztül kommunikálni lehessen a könyvtárral. Készült az automatikus JLL mellé egy magas szintű Julia csomag is (ShaderTranspiler.jl), amely pár általános Julia függvény mögé rejti a könyvtárral való interakciót. Ennek a csomagnak függősége a JLL, így a végfelhasználó rendszerére, a fentiekhez hasonlóan, az azzal kompatibilis könyvtár fájl kerül letöltésre.
 A GeometryGraph-be történő integráció során is ez a csomag lett alkalmazva a fordító meghívásának, és a generált kód kiolvasásának elvégzésére.
@@ -72,7 +72,7 @@ A GeometryGraph-be történő integráció során is ez a csomag lett alkalmazva
 
 \begin{figure}[H]
 \[\begin{tikzcd}[column sep=tiny]
-	& \begin{array}{c} \textit{ARM64, Linux} \\ \textit{Julia 1.11} \\  \text{könyvtár bináris} \\ \text{állománya} \end{array} & {\text{$\cdots$}} & \begin{array}{c} \textit{x86-64, Windows} \\ \textit{Julia 1.12} \\ \text{könyvtár bináris} \\ \text{állománya} \end{array} \\
+	& \begin{array}{c} \textit{ARM64, Linux} \\ \textit{Julia 1.12} \\  \text{könyvtár bináris} \\ \text{állománya} \end{array} & {\text{$\cdots$}} & \begin{array}{c} \textit{x86-64, Windows} \\ \textit{Julia 1.13} \\ \text{könyvtár bináris} \\ \text{állománya} \end{array} \\
 	\\
 	\begin{array}{c} \text{C++} \\ \text{könyvtár} \end{array} && \begin{array}{c} \text{JLL}\\\text{csomag} \end{array} \\
 	\\
@@ -171,7 +171,7 @@ A fordító különböző AST osztályai mind ehhez hasonlóan definiálnak X-ma
 
 Egy programnyelvek közötti fordítónak a típusokat több nyelv típusrendszere szerint is szükséges értelmeznie, amennyiben a kódot szemantikailag is elemezi. A fordító által támogatott nyelvi leszűkítés szándékosan úgy került definiálásra (lásd \ref{sec:lang-subset}. fejezet), hogy a típusok közvetlenül megfeleltethetőek legyenek egymásnak a forrásnyelv és célnyelv között.
 
-Ez lehetővé teszi a típusok általános kezelését, típusleírókon keresztül, melyek leírják a típus paramétereit (például egészek és lebegőpontos számok esetén a bitszélességet). A típusleírókat utáni interálni tudjuk, azaz egyszer tároljuk csak el az összes azonos paraméterezésű leírót. Ennek köszönhetően egy adott típusleíró (és így típus) egyértelműen leírható egy azonosítóval. A fordító erre jelenleg 16 bites egész számokat használ.
+Ez lehetővé teszi a típusok általános kezelését, típusleírókon keresztül, melyek leírják a típus paramétereit (például egészek és lebegőpontos számok esetén a bitszélességet). A típusleírókat utáni internálni tudjuk, azaz egyszer tároljuk csak el az összes azonos paraméterezésű leírót. Ennek köszönhetően egy adott típusleíró (és így típus) egyértelműen leírható egy azonosítóval. A fordító erre jelenleg 16 bites egész számokat használ.
 Ennek előnye, hogy két típus egyenlőségének meghatározása két 16 bites szám összehasonlítását jelenti, mely olcsó művelet a teljes struktúra tagonkénti összehasonlításához képest.
 
 A típusleírókat a \spirv{} által használt típusleíró formátum alapján modelleztük \cite{SPIRVSpec}, a következő típusfajtákat és paramétereket használva:
@@ -193,7 +193,7 @@ Alkalmazzuk továbbá a következő ,,kvázi-típusokat''. Ezeket feldolgozás s
     \item Beépített típus (egyedi azonosító) 
 \end{itemize}
 
-A beépített típusok egyszerű jelölőként szolgálnak, melyeket nyelvspecifikus típusok leírására használhatnak az AST bejárások (például a Julia-beli \texttt{Nothing} és \texttt{Symbol} típusú kifejezések feldolgozásakor, melyek a shader reprezentációban már nem szerepelnek, de a Julia kód szemantikai elemzéséhez szükségesek).
+A beépített típusok egyszerű jelölőként szolgálnak, melyeket nyelvspecifikus típusok leírására használhatnak az AST bejárások (például a Juliabeli \texttt{Nothing} és \texttt{Symbol} típusú kifejezések feldolgozásakor, melyek a shader reprezentációban már nem szerepelnek, de a Julia kód szemantikai elemzéséhez szükségesek).
 
 \section{A fordítás lépései}
 \label{sec:transpiler-steps}
@@ -255,7 +255,7 @@ Juliában a felszín szintű AST eltárolása néhány, a nyelv által nyújtott
 
 \Aref{fig:julia-ast-demo}. ábra jól bemutatja a Julia AST formátum előnyeit és hátrányait is. Egyrészt egy egyszerű, könnyen átlátható felületet biztosít metaprogramozáshoz és egyéb makró felhasználási módszerekhez. Nem kell hosszasan tanulni hozzá a fastruktúrát, némi próbálgatás során könnyen felderíthető hogyan épül fel egy-egy kifejezéstípus. Azonban az AST felépítése kevés dolgot határoz meg az adott csúcs típusán keresztül, a leveleken kívül minden egy \texttt{Expr}.\footnote{A fa gyakorlatilag tartalmazhat még \texttt{QuoteNode} és \texttt{GlobalRef} típusokat is, ám ezek az egyszerűség kedvéért szintén tekinthetőek levélcsúcsnak.} Így egy \texttt{Expr} feldolgozása során muszáj a \texttt{head} értékére hagyatkozni, azonban ez sokszor nem határozza meg egyértelműen a kifejezés típusát. Ilyenkor szükséges lehet egyszerű esetben a gyerekek számát is figyelembe venni, de szükséges lehet akár azok típusát, esetleg \texttt{head} mezőjét is felderíteni. Ez könnyen meg tudja törni a fordítók által gyakran használt rekurzív fabejárási módszerek eleganciáját feldolgozás során.
 
-\Aref{fig:if-ast}. ábra bemutatja, hogy például egy \texttt{:if} címkével rendelkező kifejezés esetén a gyerekek bejárása nélkül nem megállapítható, hogy az egy \texttt{if} elágazás, vagy egy ternáris operátor alkalmazása. Ez Juliában szemantikailag nem jelent különbséget, mivel a nyelv (majdnem) minden nyelvi konstrukciót egy kifejezésként kezel, tehát az \texttt{if} elágazás is visszaad egy értéket (és emellett sok nyelvvel szemben nem nyit új hatókört). Azonban GLSL-re fordítás során egy sima ternáris operátor alkalmazás többnyire triviálisan fordítható, viszont egy \texttt{if} elágazásnál vagy hibát kell dobnia a fordítónak, vagy extra kódot kell generálnia, hogy megőrizze az eredeti kód szemantikáját.\footnote{Jelenleg az egyszerűség kedvéért a korábbit teszi a fordító.}
+\Aref{fig:if-ast}. ábra bemutatja, hogy például egy \texttt{:if} címkével rendelkező kifejezés esetén a gyerekek bejárása nélkül nem megállapítható, hogy az egy \texttt{if} elágazás, vagy egy ternáris operátor alkalmazása. Ez Juliában szemantikailag nem jelent különbséget, mivel a nyelv (majdnem) minden nyelvi konstrukciót egy kifejezésként kezel, tehát az \texttt{if} elágazás is visszaad egy értéket (és emellett sok nyelvvel szemben nem nyit új hatókört). Azonban GLSL-re fordítás során egy sima ternáris operátor alkalmazás többnyire triviálisan fordítható, viszont egy \texttt{if} elágazásnál vagy hibát kell dobnia a fordítónak, vagy extra kódot kell generálnia, hogy megőrizze az eredeti kód szemantikáját.
 
 \begin{figure}[H]
 \centering
@@ -434,7 +434,7 @@ Mivel a szemantikus elemzésnek inkább a használt algoritmusai érdekesek, min
 
 Az utolsó két lépés a Julia AST alapján egy Shader AST létrehozása, majd az abból történő célnyelvi kód generálása. Ezek többnyire egyszerű lépések, így csak felszínesen térünk ki ezek működésére.
 
-A Shader AST előállítása többnyire az eltérő szemantikai miatt alkalmazandó átírásokat végzi, például az \texttt{if} kifejezéseket a típusuk alapján vagy egy ternáris operátor alkalmazássá, vagy egy rendes elágazássá alakítják (ezek Juliában megegyeznek). Továbbá a lépés feladata elutasítani bizonyos eseteket, melyek Juliában szemantikailag helyes kódot tartalmaznak, de a fordító nem támogatja azokat az átalakításokat, melyeket alkalmazni kéne szemantikailag egyező célnyelvi kód generálásához.
+A Shader AST előállítása többnyire az eltérő szemantika miatt alkalmazandó átírásokat végzi, például az \texttt{if} kifejezéseket a típusuk alapján vagy egy ternáris operátor alkalmazássá, vagy egy rendes elágazássá alakítja (ezek Juliában megegyeznek). Továbbá a lépés feladata elutasítani bizonyos eseteket, melyek Juliában szemantikailag helyes kódot tartalmaznak, de a fordító nem támogatja azokat az átalakításokat, melyeket alkalmazni kéne szemantikailag egyező célnyelvi kód generálásához.
 
 A kódgenerálás a Shader AST alapján egyszerűen összeállítja a kimeneti kódot, a célnyelv szintaktikájának megfelelően (például a típusleírókhoz szükséges típus szövegek előállítása).
 
@@ -516,10 +516,9 @@ A tesztek lefedik az összes fordítási végpontot, a magas szintű konfigurác
 
 \subsection{ShaderSandbox.jl}
 
-\todo{ShaderSandbox leírást átvinni tesztelés/felhasználóiba, itt pedig csak hivatkozni rá és a manuális tesztelésre ami rajta keresztül történt}
 \Aref{sec:user-shader-sandbox}. és \ref{sec:appl-shader-sandbox}. fejezetekben bemutatott ShaderSandbox is használatra került a fordító manuális tesztelése során.
 
-A ShaderSandbox \texttt{examples} mappája 4 különböző komplexitású shader kódot tartalmaz. Ezek tartalmaznak egy egyszerű, piros színt statikusan megjelenítő shadert, valamint Íñigo Quílez Shadertoy-on elérhető GLSL shadereiből Juliába átfordított színtereket. \cite{IQJuliaSets3D, IQDistFunctions2D}
+A ShaderSandbox \texttt{examples} mappája 4 különböző komplexitású shader kódot tartalmaz. Ezek tartalmaznak egy egyszerű, piros színt statikusan megjelenítő shadert, valamint Íñigo Quílez Shadertoy-on elérhető GLSL shadereiből Juliába átfordított színtereket \cite{IQJuliaSets3D, IQDistFunctions2D}.
 
 A programmal könnyen tesztelhető a fordító módosítások után, mivel a shaderek tartalmaznak rengeteg különböző nyelvi konstrukciót, a kirajzolt színteren pedig jellemzően könnyen látható, ha a generált GLSL szemantikailag eltér a forráskódtól.
 

@@ -280,7 +280,7 @@ Ekkor egy helyett kettő paraméterrel dolgozik a kiértékelő függvény, és 
 
 GPU-n történő tesszelláció során értelemszerűen felületek esetén sincs lehetőség a függvényalapú konstruktorok használatára. 
 
-A \texttt{demos} mappában megtalálható a példakód a következő ábrákon látható parametrikus görbékhez és felületekhez.
+Az \texttt{examples} mappában megtalálható a példakód a következő ábrákon látható parametrikus görbékhez és felületekhez.
 
 \begin{figure}
     \centering
@@ -298,3 +298,10 @@ A \texttt{demos} mappában megtalálható a példakód a következő ábrákon l
 
 \section{ShaderSandbox}
 \label{sec:user-shader-sandbox}
+
+A CLI-hoz hasonlóan a ShaderSandbox is telepíthető Julia App-ként:
+\begin{lstlisting}[language=bash]
+pkg> app add https://github.com/szgerii/ShaderSandbox.jl
+\end{lstlisting}
+
+Telepítés után a program a \texttt{shader-sandbox} paranccsal indítható el (amennyiben a \texttt{\textasciitilde/.julia/bin} mappa szerepel a \texttt{PATH} környezeti változóban). Az ablak hátterében az aktuális fragment shader eredménye látható, a ,,Menu'' ablak ,,Playback'' fülén pedig az animáció indítható, megállítható, léptethető és visszaállítható. A ,,Julia Transpiler'' fülön található szövegdobozba írt Julia kódot a ,,Transpile'' gomb fordítja le az STC segítségével, majd megjeleníti az új aktív shaderként. A program \texttt{examples} mappája tartalmaz néhány kész Julia shadert.
