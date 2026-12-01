@@ -28,7 +28,7 @@ Tegyük fel, hogy egy Julia függvény $10$-szer ismételt meghívásának végr
 
 \subsubsection{A fordító Julia implementációjának problémái}
 
-Az első verziója a fordítónak teljes mértékben Julia-ban került implementálásra \cite{GLSLTranspiler}, egy, a Julia csomagkezelő rendszerén (Pkg) keresztül kezelhető könyvtárként. Bár a futási ideje a fordítónak megfelelő volt a Juliagebra-ban való alkalmazása, a TTFX közel nem volt megfelelő. Hiába futott le a shader fordító kód 50-100 ms alatt, a TTFX akár 20 másodperc fölé is mehetett, tehát a fordítót alkotó Julia kód fordítása dominálta az első shader generálását. Bár a későbbi shader fordítások jelentősen jobb idő alatt futottak le, az alkalmazási mód természete egyszerűen nem engedi meg a magas TTFX-et. Mivel még több parametrikus geometria esetén is a fordítási folyamat csupán párszor fut le, így az alkalmazás indulása során a shader kód fordítása okozza a legtöbb késleltetést nagyságrendileg.
+Az első verziója a fordítónak teljes mértékben Julia-ban került implementálásra \cite{GLSLTranspiler}, egy, a Julia csomagkezelő rendszerén (Pkg) keresztül kezelhető könyvtárként. Bár a futási ideje a fordítónak megfelelő volt a GeometryGraph-ban való alkalmazása, a TTFX közel nem volt megfelelő. Hiába futott le a shader fordító kód 50-100 ms alatt, a TTFX akár 20 másodperc fölé is mehetett, tehát a fordítót alkotó Julia kód fordítása dominálta az első shader generálását. Bár a későbbi shader fordítások jelentősen jobb idő alatt futottak le, az alkalmazási mód természete egyszerűen nem engedi meg a magas TTFX-et. Mivel még több parametrikus geometria esetén is a fordítási folyamat csupán párszor fut le, így az alkalmazás indulása során a shader kód fordítása okozza a legtöbb késleltetést nagyságrendileg.
 
 A hosszú fordítási idő több részletből adódik össze. Egyrészt a fordító feldolgozó logikájának felépítése erősen építkezett a Julia ``dynamic dispatch'' mintájára. Ez tulajdonképpen az a beépített rendszer, ami lehetővé teszi a függvények ad-hoc polimorfizmusát, az argumentumok csak futási időben ismert típusinformációja alapján. Bár ennek a futási ideje elfogadható lenne, azzal jár együtt, hogy a Julia futási környezete gyakran találkozik olyan függvény specializációkkal, amik korábban még nem kerültek lefordításra. Így még egymás után történő futtatások során is megtörténhet, hogy a második shader fordítás alatt is nagy mennyiségű Julia fordítást kell végezni, ha a két forráskód jelentősen eltér a használt nyelvi elemek terén.
 
@@ -52,7 +52,7 @@ A C++ nyelv választásában lényeges szerepet játszott a Julia-val való két
 
 Még fontosabb, hogy a másik irányba is nyújt lehetőséget a Julia nyelv az egyszerű kommunikációra. A nyelv a \texttt{ccall} interfészén keresztül egyszerűen használható végpontot biztosít dinamikus linkelésű C könyvtárak függvényeinek meghívására. C++ oldalon pedig a könyvtár API-ját alkotó függvények definiálhatók \mintinline{c++}{extern "C"} segítségével, melynek hatására ezek C linkage-el kerülnek bele a végső könyvtár binárisba. Ez lehetővé teszi a C függvényként való meghívásukat, amit pedig a \texttt{ccall} tökéletesen tud kezelni.
 
-Tehát egyszerre van lehetősége a C++ könyvtárnak felhasználni a Julia által biztosított C API-t a fordítás során, illetve olyan interfészt biztosítani, ami közvetlenül Julia-ból meghívható. Ez lehetővé teszi az egyszerű integrálást Julia projektbe, mint például a Juliagebra.
+Tehát egyszerre van lehetősége a C++ könyvtárnak felhasználni a Julia által biztosított C API-t a fordítás során, illetve olyan interfészt biztosítani, ami közvetlenül Julia-ból meghívható. Ez lehetővé teszi az egyszerű integrálást Julia projektbe, mint például a GeometryGraph.
 
 \subsection{Disztribúció}
 \label{sec:pkg-distro}
@@ -66,7 +66,7 @@ Ezen szkript futtatására a BinaryBuilder végigmegy a támogatott rendszerek l
 A C++-ban implementált fordítóból tehát a fentieknek megfelelően egy JLL csomag készül, amely a Julia Pkg rendszerén keresztül egyszerűen beszerezhető. Jelenleg a fordító által támogatott rendszerek az x86-64 Windows, x86-64 Linux, és az ARM64 Linux. A Julia verziókból az 1.11 és 1.12 kiadásokat támogatja.
 
 A generált JLL ahhoz elég, hogy a Julia \texttt{ccall} rendszerén keresztül kommunikálni lehessen a könyvtárral. Készült az automatikus JLL mellé egy magas szintű Julia csomag is (ShaderTranspiler.jl), amely pár általános Julia függvény mögé rejti a könyvtárral való interakciót. Ennek a csomagnak függősége az JLL, így a végfelhasználó rendszerére, a fentiekhez hasonlóan, az azzal kompatibilis könyvtár fájl kerül letöltésre.
-A Juliagebra-ba történő integráció során is ez a csomag lett alkalmazva a fordító meghívásának, és a generált kód kiolvasásának elvégzésére.
+A GeometryGraph-be történő integráció során is ez a csomag lett alkalmazva a fordító meghívásának, és a generált kód kiolvasásának elvégzésére.
 
 \Aref{fig:distro}. ábra bemutatja az itt leírt lánc működését. Jól látható, hogy a végfelhasználónak egyáltalán nem kell a fordító belső felépítésével, vagy a könyvtár megfelelő verziójának beszerzésével foglalkoznia.
 
@@ -78,7 +78,7 @@ A Juliagebra-ba történő integráció során is ez a csomag lett alkalmazva a 
 	\\
 	&& \begin{array}{c} \text{ShaderTranspiler.jl} \end{array} \\
 	\\
-	& {\text{Végfelhasználó}} && \begin{array}{c} \text{Fordítóra épülő} \\ \text{Julia csomag} \\ \text{(pl. Juliagebra)} \end{array}
+	& {\text{Végfelhasználó}} && \begin{array}{c} \text{Fordítóra épülő} \\ \text{Julia csomag} \\ \text{(pl. GeometryGraph)} \end{array}
 	\arrow["{\text{BinaryBuilder}}", from=3-1, to=3-3]
 	\arrow[dashed, no head, from=3-3, to=1-2]
 	\arrow[dashed, no head, from=3-3, to=1-3]
