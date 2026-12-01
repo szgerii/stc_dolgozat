@@ -3,37 +3,50 @@
 
 \section{Mérési környezet és módszertan}
 
-\todo{táblázatokban sortörés}
-
 \begin{thesisonly}
 \begin{table}[H]
 \centering
 \caption{A mérések során használt számítógép fő paraméterei}
 \label{tab:bench-specs}
-\begin{tabular}{l l}
+\begin{tabular}{|l|l|}
+  \hline
   CPU             & AMD Ryzen 7 3800X (8 mag, 16 szál) \\
+  \hline
   GPU             & NVIDIA GeForce RTX 4060 \\
+  \hline
   Rendszermemória & 16 GB, DDR4, 3200 MHz \\
+  \hline
   Busz            & PCIe 3.0 x8 \\
+  \hline
   Illesztőprogram & 617.42 \\
+  \hline
   OS              & Windows 11 \\
+  \hline
 \end{tabular}
 \end{table}
 \end{thesisonly}
 
 \begin{tdkonly}
 \todo{B gép memória, PCIe ellenőrzése}
+\todo{táblázatban sortörések}
 \begin{table}[H]
 \centering  
 \caption{A mérések során használt számítógépek fő paraméterei. Az egyes számítógépekre innentől a GPU paraméterük alapján hivatkozunk.}
 \label{tab:bench-specs}
-\begin{tabular}{l l l}
+\begin{tabular}{|l|l|l|}
+  \hline
   CPU             & AMD Ryzen 7 3800X (8 mag, 16 szál) & Intel Core i5-12400F (6 mag, 12 szál) \\
+  \hline
   GPU             & NVIDIA GeForce RTX 4060            & NVIDIA GeForce RTX 3050 \\
+  \hline
   Rendszermemória & 16 GB, DDR4, 3200 MHz              & 16 GB \\
+  \hline
   Busz            & PCIe 3.0 x8                        & PCIe 4.0 x8 \\
+  \hline
   Illesztőprogram & 617.42                             & 610.88 \\
+  \hline
   OS              & Windows 11                         & Windows 11 \\
+  \hline
 \end{tabular}
 \end{table}
 \end{tdkonly}
@@ -186,78 +199,280 @@ A színtér a parametrikus görbék esetét vizsgálja, melyeket a felületekkel
 
 \section{Fordítási idő}
 
-\section{GPU-oldali tesszelláció inicializációja}
+Először a fordító futási idejét vizsgáljuk, a korábbiakban definiált parametrikus felületek forráskódját tekintve. \Aref{tab:perf-src-meta}. táblázat tartalmazza a vizsgált bemeneti esetek paramétereit. A ,,SLOC'' oszlopban a fordítónak bemenetként adott forráskód sorainak számát közöljük, kommentek és üres sorok eltávolítása után. Az AST csúcsok száma azon teljes fára vonatkozik, melyet megkap a fordító bemenetként; ez tartalmazza a Julia által használt \texttt{LineNumberNode} csúcsokat\footnote{Mivel a fordítónak ezeket is szükséges feldolgoznia a pontos hibaüzenetek érdekében.}. A színterek által kapott bemenetek esetében ez tartalmazza a GeometryGraph által automatikusan generált kiegészítő kódot. A mérésekben $^\dagger$ jelöléssel ellátott esetek a hosszabb fájlokon végzett tesztelés céljával, szintetikusan generált Julia forráskódra mutatnak. Ezek vegyesen tartalmaznak különböző nyelvi elemeket, beleértve ciklusokat, elágazásokat, segédfüggvényeket, struktúrákat és változókat, valamint ezekre vonatkozó hivatkozásokat.
+
+\begin{table}[H]
+\centering
+\caption[Fordítási mérésekhez használt forráskód paraméterei]{A továbbiakban, fordítási idő mérésére használt forráskód bemenetek paraméterei.}
+\label{tab:perf-src-meta}
+\begin{tabular}{|l|l|l|}
+  \hline
+  Bemenet          & SLOC & AST csúcsok száma \\
+  \hline
+  Tóruszcsomó      & 20   & 195 \\
+  \hline
+  Tórusz           & 22   & 227 \\
+  \hline
+  Dobmembrán       & 65   & 633 \\
+  \hline
+  Boy-féle felület & 60   & 661 \\
+  \hline
+  G500$^\dagger$    & 496  & 3569 \\
+  \hline
+  G1000$^\dagger$   & 991  & 7127 \\
+  \hline
+\end{tabular}
+\end{table}
+
+A következő méréseket szigorúan a fordítóprogramra tekintettel közöljük: a fordítási időtartam kezdetének a Juliából tett \mintinline{julia}{ShaderTranspiler.transpile} függvény meghívásának tekintjük, végének annak visszatérését.
+Ez a fordítási folyamat mellett tartalmaz Julia-oldali többletmunkát is, mivel az eredményül kapott szöveget átmásolja a Julia által kezelt memóriába, azonban ez az az időtartam, amely a legtöbb felhasználási esetben mérvadó.
+
+A mérést első és későbbi fordítások összehasonlításával végezzük el. Minden bemenettel 200 Julia folyamatot indítottunk, melyek mindegyike 11 fordító hívást végzett. Az első fordításokat ezek alapján bemenetenként 200, a későbbieket bemenetenként 2000 minta alapján összesítjük.
+
+\begin{table}[H]
+\centering
+\caption[A fordítási idő mérési eredményei]{A fordítási idő mérési eredményei ms-ban. Az arány az első és későbbi futtatások mediánjának arányát közli.}
+\label{tab:transpile-times}
+\begin{tabular}{|l|l|r|r|r|r|r|}
+\hline
+ & & \textbf{Medián} & \textbf{Átlag} & \textbf{Szórás} & \textbf{p95} & \textbf{Arány} \\
+\hline
+\multirow{2}{*}{Tóruszcsomó}      & első    & 0,505 & 0,512 & 0,025 & 0,568 & \multirow{2}{*}{1,60$\times$} \\
+  \cline{2-6}
+                                  & későbbi & 0,316 & 0,328 & 0,033 & 0,378 & \\
+\hline
+  \multirow{2}{*}{Tórusz}           & első    & 0,533 & 0,538 & 0,023 & 0,581 & \multirow{2}{*}{1,56$\times$} \\
+  \cline{2-6}
+                                  & későbbi & 0,342 & 0,357 & 0,034 & 0,403 & \\
+\hline
+\multirow{2}{*}{Dobmembrán}       & első    & 0,758 & 0,761 & 0,031 & 0,815 & \multirow{2}{*}{1,37$\times$} \\
+  \cline{2-6}
+                                  & későbbi & 0,554 & 0,574 & 0,045 & 0,659 & \\
+\hline
+\multirow{2}{*}{Boy-féle felület} & első    & 0,750 & 0,766 & 0,058 & 0,864 & \multirow{2}{*}{1,39$\times$} \\
+  \cline{2-6}
+                                  & későbbi & 0,540 & 0,559 & 0,051 & 0,653 & \\
+\hline
+\multirow{2}{*}{G500$^\dagger$}  & első    & 2,069 & 2,080 & 0,055 & 2,168 & \multirow{2}{*}{1,25$\times$} \\
+  \cline{2-6}
+                                            & későbbi & 1,652 & 1,668 & 0,054 & 1,763 & \\
+\hline
+\multirow{2}{*}{G1000$^\dagger$} & első    & 3,596 & 3,611 & 0,077 & 3,725 & \multirow{2}{*}{1,16$\times$} \\
+  \cline{2-6}
+                                            & későbbi & 3,099 & 3,123 & 0,075 & 3,248 & \\
+\hline
+\end{tabular}
+\end{table}
+
+\Aref{tab:transpile-times}. táblázat mutatja a mérés eredményeit. Jól látható, hogy a fordító a színterek parametrikus függvényeinek mindegyikét képes volt a mérések 95\%-ában 1 ms alatt lefordítani, első fordítás során is. A fordító a G1000 bemenetet (mely a várható felhasználásnál jelentősen hosszabb minta) is 3,1--3,6 ms alatt fordítja. A 60 FPS képfrissítési ráta mellett elérhető képkockánkénti időkerethez (16,667 ms) viszonyítva, a parametrikus függvények fordítása jellemzően a keret 2,3--5,2\%-át használja, G1000 fordítása pedig a 19,5--22,4\%-át (a 95. percentilisek alapján számolva).
+A mérések szórása minden esetben 0,08 ms alatti, a 95. percentilis pedig legrosszabb esetben is a medián 21\%-án belül marad, tehát a fordítási időköltség adott bemenetre nézve többnyire stabil.
+
+Az első fordítás minden bemenetnél valamennyi többletköltséggel jár: a színterekből átvett bemeneteknél ez kb. 0,2 ms, a generált bemeneteknél 0,4--0,5 ms. Mivel maga a többlet a teljes fordítási időnél jelentősen lassabban nő, így az első és későbbi fordítások aránya a bemenet mérete szerint csökken.
+Érdemes megemlíteni, hogy a GeometryGraph futásidejű, dinamikus frissítései jellemzően a későbbi, gyorsabb fordításokat váltják ki (bár az első fordítás esete is bőven belefér egy képkocka időkeretébe).
+
+Megfigyelhető továbbá, hogy a vizsgált tartományban a fordítási idő körülbelül lineárisan nő a bemeneti AST csúcsok számával. \Aref{fig:transpile-scaling}. ábra a kezdeti és későbbi fordítási idők mediánjait mutatja a csúcsok függvényében, illetve a legkisebb négyzetek módszerével azokra illesztett egyeneseket. A kezdeti fordításokra adott egyenes meredeksége 0,444 \textmu{}s/csúcs, a későbbi fordításoké 0,397 \textmu{}s/csúcs (ez rendre $\sim$2,25 és $\sim$2,5 millió csúcsot jelent másodpercenként). A modellek alapján becsülve az állandó költséget, ez rendre 0,450 ms és 0,264 ms első és későbbi fordítások esetén.
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=comma]{timings/transpile_scaling.csv}\tscale
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth, height=7cm,
+             xlabel={AST csúcsok száma}, ylabel={Fordítási idő mediánja (ms)},
+             grid=major, legend pos=north west, legend cell align=left]
+  \addplot[only marks, mark=*, blue] table[x=nodes, y=first_median] {\tscale};
+  \addlegendentry{első fordítás}
+  \addplot[no marks, blue, dashed, forget plot] table[x=nodes, y={create col/linear regression={y=first_median}}] {\tscale};
+  \addplot[only marks, mark=square*, red] table[x=nodes, y=later_median] {\tscale};
+  \addlegendentry{későbbi fordítás}
+  \addplot[no marks, red, dashed, forget plot] table[x=nodes, y={create col/linear regression={y=later_median}}] {\tscale};
+\end{axis}
+\end{tikzpicture}
+\caption{A fordítási idő a bemenet AST csúcsszámának függvényében, illesztett egyenesekkel.}
+\label{fig:transpile-scaling}
+\end{figure}
+
+Bár kizárólag a fordítóból kiindulva a shader generálás történhet akár képkockánként is valós időben, a teljes shader fordítás része a grafikus illesztőprogram által végrehajtott GLSL fordítás is, melynek költségét, a GeometryGraph egyéb inicializációs költségei mellett a következő fejezet vizsgálja.
+
+\section{GeometryGraph}
+
+\subsection{GPU-oldali tesszelláció inicializációja}
+\label{sec:gpu-tess-init-timing}
+
+Az alábbiakban azt vizsgáljuk, milyen időköltséggel jár egy új, GPU-n tesszellált geometria (parametrikus felület vagy görbe) létrehozása a GeometryGraph könyvtárban. Külön vizsgáljuk egy adott futtatás első, illetve későbbi geometriáinak inicializációs idejét. A mérést esetenként 20 különálló folyamatban ismételtük meg, futtatásonként egy mintát rögzítve. Az ábrákon ezen idők mediánját használjuk az adott eset leírására. Az inicializáció fő lépései rendre a GeometryGraph által végzett Julia-oldali kódmanipuláció\footnote{A könyvtár a felhasználótól érkező kódot először kiegészíti szükséges kódrészletek beszúrásával, mely az implementációs részleteket elrejti a felhasználó elől (például a kiértékelés eredményének pufferbe írása). Ez teljesen a fordítón kívül, Julia környezetben történik.}, az STC által végzett fordítás, majd a grafikus illesztőprogram által végzett tényleges shader fordítás. Mivel a fordító jelenleg kizárólag a standard hibakimenetre (\texttt{stderr}) jelenti a fordítási hibákat, ezért a GeometryGraph a fordítási hívás előtt átirányítja azt, valamint a standard kimenetet (\texttt{stdout}), a fordítás után pedig ellenőrzi, és hiba esetén jelenti azok tartalmát. Ez önmagában viszonylag kevés időköltséggel jár, a kód Julia JIT fordítási ideje azonban jelentős. A mérésekben az ezek által okozott többletköltségre ,,STC hívás többletköltsége''-ként hivatkozunk.
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=semicolon]{timings/gpu_init_bars.csv}\initbars
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, bar width=9pt,
+             scale only axis, width=0.62\linewidth, height=8cm,
+             xmin=0, xlabel={Idő (ms)},
+             ytick=data, yticklabels from table={\initbars}{label},
+             yticklabel style={font=\footnotesize},
+             legend style={at={(0.5,-0.18)}, anchor=north, legend columns=2, font=\footnotesize},
+             grid=major, xmajorgrids, ymajorgrids=false]
+  \addplot table[x=wrap,    y expr=\coordindex] {\initbars}; \addlegendentry{kódmanipuláció}
+  \addplot table[x=wrapper, y expr=\coordindex] {\initbars}; \addlegendentry{STC hívás többletköltsége}
+  \addplot table[x=stc,     y expr=\coordindex] {\initbars}; \addlegendentry{STC fordítás}
+  \addplot table[x=driver,  y expr=\coordindex] {\initbars}; \addlegendentry{GLSL fordítás (illesztőprogram)}
+\end{axis}
+\end{tikzpicture}
+\caption[Első GPU-n tesszellált csúcs inicializációjának lépései]{A GPU-oldali tesszellációt használó geometria inicializációjának
+lépései a folyamat első csúcsának létrehozásakor, üres (új shader) és feltöltött (gyorsítótárból) illesztőprogram-gyorsítótár mellett (mediánok, $n = 20$).}
+\label{fig:gpu-init-bars-l1}
+\end{figure}
+
+\Aref{fig:gpu-init-bars-l1}. ábra a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt a \aref{fig:gpu-init-bars-l2}. ábra is alátámasztja). A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,7--40,4\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,3--23,7\%).
+
+A dobmembrán esetén a kódmanipuláció jelentősen kevesebb időt vesz igénybe a többi eset között konzisztens $\sim$25 ms-nál, melynek pontos okát nem tudjuk. Mivel az első geometriánál ez a mérés nagyrészt a JIT fordításból áll, így valószínűleg ezt a gyorsulást a Julia fordító implementációs részletei alapján lehetne megmagyarázni. A többi lépés eredményeire láthatóan nincs kihatással, így ezt a jelenséget nem elemezzük ennél részletesebben.
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=semicolon]{timings/gpu_init_bars_l2.csv}\initbarsl
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, bar width=9pt,
+             scale only axis, width=0.62\linewidth, height=4.5cm,
+             xmin=0, xlabel={Idő (ms)},
+             ytick=data, yticklabels from table={\initbarsl}{label},
+             yticklabel style={font=\footnotesize},
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\footnotesize},
+             grid=major, xmajorgrids, ymajorgrids=false]
+  \addplot table[x=wrap,    y expr=\coordindex] {\initbarsl}; \addlegendentry{kódmanipuláció}
+  \addplot table[x=wrapper,     y expr=\coordindex] {\initbarsl}; \addlegendentry{STC hívás többletköltsége}
+  \addplot table[x=stc,     y expr=\coordindex] {\initbarsl}; \addlegendentry{STC fordítás}
+  \addplot table[x=driver,  y expr=\coordindex] {\initbarsl}; \addlegendentry{GLSL fordítás (illesztőprogram)}
+\end{axis}
+\end{tikzpicture}
+\caption[Későbbi GPU-n tesszellált csúcs inicializációjának lépései]{A GPU-oldali tesszellációt használó geometria inicializációjának
+lépései a folyamat második csúcsának létrehozásakor, üres illesztőprogram-gyorsítótár mellett (mediánok, $n = 20$).}
+\label{fig:gpu-init-bars-l2}
+\end{figure}
+
+A JIT-fordítási költségek egyszeri jellegét \aref{fig:gpu-init-bars-l2}. ábra támasztja alá, amely egy későbbi, új shadert igénylő csúcs inicializációját vizsgálja. A Julia-oldali lépések összesítve $\sim$0,25 ms-ra csökkennek, a teljes idő pedig 6,7--23,0 ms-ra. Ekkor az STC fordítás a teljes idő 2,5--4,8\%-át adja, az illesztőprogram pedig a 88,4--94,9\%-át. Jól látható, hogy miután a Julia kód fordításra került, az inicializációt domináló lépés a tényleges shader fordítás. A grafikus illesztőprogram fordítási ideje a mintákban 18--39-szerese az STC fordítási idejének.
+Tehát a mérések során az STC fordító maga nem válik a valós idejű végrehajtást megakadályozó tényezővé a geometriák futásidejű újrainicializálást követelő, dinamikus frissítései során, illetve új parametrikus görbék és felületek létrehozásakor. A grafikus illesztőprogram azonban bizonyos esetekben (például a Boy-féle felület esetében) magában is meghaladja a 60 FPS melletti 16,667 ms-os időkorlátot.
+
+Összességében, az STC fordítás minden olyan esetben, mikor a grafikus illesztőprogramnak ténylegesen fordítania kell, legalább egy nagyságrenddel (18--39-szer) kevesebb időt vesz igénybe a GLSL fordításánál. Tehát \aref{sec:intro-goals}. fejezetben adott követelmény lista gyorsaságra vonatkozó kritériuma teljesül.
 
 \section{GPU-oldali és CPU-oldali tesszelláció összehasonlítása}
 \label{sec:perf-gpu-vs-cpu}
 
+\todo{szöveg}
+
 \begin{figure}[H]
 \centering
-\pgfplotstableread[col sep=comma]{timings/fig_grid_bk.csv}\gridbk
+\pgfplotstableread[col sep=comma]{timings/fig_bk_latency.csv}\bklat
 \begin{tikzpicture}
-\begin{axis}[
-  width=0.9\linewidth, height=8cm,
-  xmode=log, ymode=log,
-  xlabel={Minták száma képkockánként}, ylabel={Késleltetés (ms)},
-  grid=major, legend pos=north west, legend cell align=left,
-]
-  \addplot+[error bars/.cd, y dir=both, y explicit]
-    table[x=samples, y=gpu,
-          y error plus expr=\thisrow{gpu_max}-\thisrow{gpu},
-          y error minus expr=\thisrow{gpu}-\thisrow{gpu_min}] {\gridbk};
-  \addlegendentry{GPU}
-  \addplot table[x=samples, y=cpu16] {\gridbk};   \addlegendentry{CPU, 16 szál}
-  \addplot table[x=samples, y=cpu1] {\gridbk};    \addlegendentry{CPU, 1 szál}
-  \addplot table[x=samples, y=fullcpu] {\gridbk}; \addlegendentry{CPU, eredeti}
-  \addplot[dashed, gray, domain=4e4:3e7, samples=2] {1000/60};
-  \addlegendentry{60 FPS}
+\begin{axis}[scale only axis, width=0.75\linewidth, height=7cm,
+             xmode=log, ymode=log,
+             xlabel={Minták száma}, ylabel={Késleltetés (ms)},
+             grid=major, legend pos=north west, legend cell align=left, legend style={font=\footnotesize}]
+  \addplot[route fullcpu] table[x=samples, y=fullcpu] {\bklat}; \addlegendentry{CPU, eredeti}
+  \addplot[route cpu1]    table[x=samples, y=cpu1]    {\bklat}; \addlegendentry{CPU, 1 szál}
+  \addplot[route cpu16]   table[x=samples, y=cpu16]   {\bklat}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]     table[x=samples, y=gpu]     {\bklat}; \addlegendentry{GPU}
+  \addplot[fps line, domain=5e4:3e7, samples=2] {1000/60}; \addlegendentry{60 FPS}
 \end{axis}
 \end{tikzpicture}
-\caption{BK tesszellációs ideje}\label{fig:perf-grid-bk}
+\caption{A Boy-féle felület tesszellációjának késleltetése a minták számának függvényében (mediánok).}
+\label{fig:perf-bk-latency}
 \end{figure}
 
-% can be made a subsection later, needed for a ref
-\section{GPU-oldali tesszellációs mód inicializációja}
-\label{sec:gpu-tess-init-timing}
-
-\begin{table}[H]
+\begin{figure}[H]
 \centering
-\caption{Első fordítás ideje}
-\label{tab:transpile-first}
-\begin{tabular}{|l|r|rrrr|}
-\hline
- & $n$ & Medián (ms) & Min. (ms) & Max. (ms) & p95 (ms) \\
-\hline
-Tórusz         &  20 & 0,539 & 0,528 & 0,641 & 0,603 \\
-Bryant--Kusner &  20 & 0,753 & 0,735 & 1,036 & 0,996 \\
-FBM            &  20 & 0,808 & 0,757 & 0,915 & 0,889 \\
-Gömb           &  20 & 0,528 & 0,515 & 0,550 & 0,547 \\
-Dob            &  20 & 0,766 & 0,730 & 0,781 & 0,779 \\
-Tóruszcsomó    &  20 & 0,514 & 0,501 & 0,714 & 0,682 \\
-\hline
-Összesen       & 120 & 0,722 & 0,501 & 1,036 & 0,862 \\
-\hline
-\end{tabular}
-\end{table}
+\pgfplotstableread[col sep=semicolon]{timings/fig_bk_breakdown.csv}\bkbd
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, bar width=10pt,
+             scale only axis, width=0.6\linewidth, height=4.5cm,
+             xmin=0, xmax=100, xlabel={A késleltetés aránya (\%)},
+             ytick=data,
+             yticklabels={{CPU, eredeti (1555 ms)}, {CPU, 1 szál (774 ms)}, {CPU, 16 szál (111 ms)}, {GPU (14,4 ms)}},
+             yticklabel style={font=\footnotesize},
+             legend style={at={(0.5,-0.35)}, anchor=north, legend columns=3, font=\footnotesize},
+             grid=major, xmajorgrids, ymajorgrids=false]
+  \addplot table[x expr=100*\thisrow{eval}/\thisrow{latency},    y expr=\coordindex] {\bkbd}; \addlegendentry{kiértékelés}
+  \addplot table[x expr=100*\thisrow{upload}/\thisrow{latency},  y expr=\coordindex] {\bkbd}; \addlegendentry{feltöltés}
+  \addplot table[x expr=100*\thisrow{tri}/\thisrow{latency},     y expr=\coordindex] {\bkbd}; \addlegendentry{háromszögelés}
+  \addplot table[x expr=100*\thisrow{normals}/\thisrow{latency}, y expr=\coordindex] {\bkbd}; \addlegendentry{normálisok}
+  \addplot table[x expr=100*\thisrow{draw}/\thisrow{latency},    y expr=\coordindex] {\bkbd}; \addlegendentry{kirajzolás}
+  \addplot table[x expr=100*\thisrow{other}/\thisrow{latency},   y expr=\coordindex] {\bkbd}; \addlegendentry{egyéb}
+\end{axis}
+\end{tikzpicture}
+\caption{A Boy-féle felület tesszellációs késleltetésének összetétele $2500^2$ minta mellett, utanként (mediánok).}
+\label{fig:perf-bk-breakdown}
+\end{figure}
 
-\begin{table}[H]
+\begin{figure}[H]
 \centering
-\caption{Későbbi fordítások ideje}
-\label{tab:transpile-subsequent}
-\begin{tabular}{|l|r|rrrr|}
-\hline
- & $n$ & Medián (ms) & Min. (ms) & Max. (ms) & p95 (ms) \\
-\hline
-Tórusz         &  200 & 0,350 & 0,324 & 0,578 & 0,412 \\
-Bryant--Kusner &  200 & 0,539 & 0,516 & 0,835 & 0,645 \\
-FBM            &  200 & 0,584 & 0,555 & 0,952 & 0,703 \\
-Gömb           &  200 & 0,327 & 0,312 & 0,512 & 0,383 \\
-Dob            &  200 & 0,556 & 0,525 & 0,747 & 0,668 \\
-Tóruszcsomó    &  200 & 0,315 & 0,304 & 0,494 & 0,377 \\
-\hline
-Összesen       & 1200 & 0,516 & 0,304 & 0,952 & 0,668 \\
-\hline
-\end{tabular}
-\end{table}
+\pgfplotstableread[col sep=semicolon]{timings/fig_eval_only.csv}\evalonly
+\begin{tikzpicture}
+\begin{axis}[xbar, bar width=6pt, xmode=log, log origin=infty,
+             scale only axis, width=0.6\linewidth, height=5cm,
+             xlabel={A kiértékelés ideje (ms)},
+             ytick=data, yticklabels from table={\evalonly}{scene},
+             yticklabel style={font=\footnotesize}, enlarge y limits=0.25,
+             legend style={at={(0.5,-0.25)}, anchor=north, legend columns=3, font=\footnotesize},
+             grid=major, xmajorgrids, ymajorgrids=false]
+  \addplot table[x=gpu,   y expr=\coordindex] {\evalonly}; \addlegendentry{GPU}
+  \addplot table[x=cpu16, y expr=\coordindex] {\evalonly}; \addlegendentry{CPU, 16 szál}
+  \addplot table[x=cpu1,  y expr=\coordindex] {\evalonly}; \addlegendentry{CPU, 1 szál}
+\end{axis}
+\end{tikzpicture}
+\caption{A parametrikus függvény kiértékelésének ideje a teljes mintahalmazon, utanként (mediánok, logaritmikus skála).}
+\label{fig:perf-eval-only}
+\end{figure}
 
-\subsection{Parametrikus görbék}
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=comma]{timings/fig_torus_latency.csv}\toruslat
+\pgfplotstableread[col sep=comma, empty cells with={nan}]{timings/fig_drum_latency.csv}\drumlat
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.78\linewidth, height=5cm, xmode=log, ymode=log,
+             xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\scriptsize}]
+  \addplot[route cpu1]  table[x=samples, y=cpu1]  {\toruslat}; \addlegendentry{CPU, 1 szál}
+  \addplot[route cpu16] table[x=samples, y=cpu16] {\toruslat}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=samples, y=gpu]   {\toruslat}; \addlegendentry{GPU}
+  \addplot[fps line, domain=5e4:3e7, samples=2] {1000/60}; \addlegendentry{60 FPS}
+\end{axis}
+\end{tikzpicture}
+\caption{Tórusz}
+\label{subfig:perf-torus-latency}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.78\linewidth, height=5cm, xmode=log, log basis x=2, ymode=log,
+             unbounded coords=jump, xlabel={Módusok száma tengelyenként ($M$)}, ylabel={Késleltetés (ms)},
+             grid=major, legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\scriptsize}]
+  \addplot[route cpu1]  table[x=modes, y=cpu1]  {\drumlat}; \addlegendentry{CPU, 1 szál}
+  \addplot[route cpu16] table[x=modes, y=cpu16] {\drumlat}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=modes, y=gpu]   {\drumlat}; \addlegendentry{GPU}
+  \addplot[fps line, domain=1:128, samples=2] {1000/60}; \addlegendentry{60 FPS}
+\end{axis}
+\end{tikzpicture}
+\caption{Dobmembrán ($750^2$ minta)}
+\label{subfig:perf-drum-latency}
+\end{subfigure}
+\caption{A tórusz és a dobmembrán tesszellációjának késleltetése (mediánok).}
+\label{fig:perf-torus-drum}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=comma]{timings/fig_knot_latency.csv}\knotlat
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.5\linewidth, height=4.5cm, xmode=log, ymode=log,
+             xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
+             legend pos=north west, legend style={font=\scriptsize}]
+  \addplot[route cpu1]  table[x=samples, y=cpu1]  {\knotlat}; \addlegendentry{CPU, 1 szál}
+  \addplot[route cpu16] table[x=samples, y=cpu16] {\knotlat}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=samples, y=gpu]   {\knotlat}; \addlegendentry{GPU}
+  \addplot[fps line, domain=500:2e6, samples=2] {1000/60}; \addlegendentry{60 FPS}
+\end{axis}
+\end{tikzpicture}
+\caption{A tóruszcsomó tesszellációjának késleltetése (mediánok).}
+\label{fig:perf-knot-latency}
+\end{figure}
