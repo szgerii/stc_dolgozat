@@ -12,7 +12,7 @@ Ebben a fejezetben bemutatjuk a fordító főbb implementációs részleteit. Ki
 \subsection{Juliában írt implementáció}
 \label{sec:julia-impl}
 
-A fordító első verziója teljes mértékben Julián belül került megvalósításra az ELTE Informatikai Kar Tudáskezelő Laborja által szervezett nyári szakmai gyakorlat keretein belül.\footnote{A társtémavezetést dr. Bálint Csaba, a szakmai vezetést dr. Vincellér Zoltán végezte.} A végeredmény egy olyan, a Julia Pkg környezetében elkészített könyvtár volt, amely képes általános Julia függvényeket GLSL kódra fordítani \cite{GLSLTranspiler}. Bár ahhoz elégséges volt a megoldás, hogy nem-triviális shadereket is képes legyen fordítani, mint ahogy azt a projekt \texttt{examples} mappájában található ,,Julia shaderek'' is bemutatják, több probléma is felmerült a megvalósítással kapcsolatban. Ezek megértéséhez fontos először kitérni a Julia futtatási környezetére, illetve a \textit{just-in-time} (JIT) fordítójának alapjaira.
+A fordító első verziója teljes mértékben Julián belül került megvalósításra az ELTE Informatikai Kar Tudáskezelő Laborja által szervezett nyári szakmai gyakorlat keretein belül.\footnote{A társtémavezetést dr. Bálint Csaba, a szakmai vezetést dr. Vincellér Zoltán végezte.} A végeredmény egy olyan, a Julia Pkg környezetében elkészített könyvtár volt, amely képes általános Julia függvényeket GLSL kódra fordítani \cite{GLSLTranspiler}. Bár ahhoz elégséges volt a megoldás, hogy nem-triviális shadereket is képes legyen fordítani, mint ahogy azt a projekt \texttt{examples} mappájában található ,,Julia shaderek'' is bemutatják, több probléma is felmerült a megvalósítással kapcsolatban.
 
 Bár a fordító futási ideje megfelelő volt a GeometryGraph-ben való alkalmazáshoz, az első futtatásig eltelt idő (time to first execution, TTFX), mely a futási időt a Julia JIT egyszeri fordítási költségével együtt jellemző mérés, közel sem volt megfelelő. Hiába futott le a shader fordító kód 50-100 ms alatt, a TTFX akár 20 másodperc fölé is mehetett, tehát az első shader generálását a Julia JIT fordítása dominálta.
 
@@ -316,7 +316,7 @@ Mivel a szemantikus elemzésnek inkább a használt algoritmusai érdekesek, min
 
 Az utolsó két lépés a Julia AST alapján egy Shader AST létrehozása, majd az abból történő célnyelvi kód generálása. Ezek többnyire egyszerű lépések, így csak felszínesen térünk ki ezek működésére.
 
-A Shader AST előállítása többnyire az eltérő szemantika miatt alkalmazandó átírásokat végzi, például az \texttt{if} kifejezéseket a típusuk alapján vagy egy ternáris operátor alkalmazássá, vagy egy rendes elágazássá alakítja (ezek Juliában megegyeznek). Továbbá a lépés feladata elutasítani bizonyos eseteket, melyek Juliában szemantikailag helyes kódot tartalmaznak, de a fordító nem támogatja azokat az átalakításokat, melyeket alkalmazni kéne szemantikailag egyező célnyelvi kód generálásához.
+A Shader AST előállítása többnyire az eltérő szemantika miatt alkalmazandó átírásokat végzi, például az \texttt{if} kifejezéseket a típusuk alapján vagy egy ternáris operátor alkalmazássá, vagy egy rendes elágazássá alakítja (ezek Juliában megegyeznek). Továbbá a lépés feladata elutasítani bizonyos eseteket, melyek Juliában szemantikailag helyes kódot tartalmaznak, de a fordító nem támogatja azokat az átalakításokat, melyeket alkalmazni kellene szemantikailag egyező célnyelvi kód generálásához.
 
 A kódgenerálás a Shader AST alapján egyszerűen összeállítja a kimeneti kódot, a célnyelv szintaktikájának megfelelően (például a típusleírókhoz szükséges típus szövegek előállítása).
 

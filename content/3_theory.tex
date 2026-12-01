@@ -234,7 +234,7 @@ A korábban deklarált változónak történő értékadást például a követk
 Ha a változó $T$ típusú, akkor minden későbbi értékadás jobb oldalának típusa is vagy $T$ kell legyen, vagy olyan $S$ típus, ami Juliában implicit konvertálható $T$-re, GLSL-ben pedig $GL(S)$ implicit, vagy explicit módon konvertálható $GL(T)$-re.
 Ezzel eléri, hogy a GLSL kód kövesse a Julia által használt konverziós szabályokat (amíg ez lehetséges).
 
-A fordító továbbá (amennyiben a használt konfiguráció ezt nem kapcsolja ki) az \texttt{Int} literálokat \texttt{Int32}-re kényszeríteni, a \texttt{Float64} literálokat pedig \texttt{Float32}-re. Ez egy szándékos eltérés a Julia szemantikájától, ugyanis egyrészt GLSL-ben nem létezik 64 bites egész típus, másrészt GPU-n a shaderek regiszter használata kihatással lehet az elérhető párhuzamosítás mértékére.
+A fordító továbbá (amennyiben a használt konfiguráció ezt nem kapcsolja ki) az \texttt{Int} literálokat \texttt{Int32}-re kényszeríti, a \texttt{Float64} literálokat pedig \texttt{Float32}-re. Ez egy szándékos eltérés a Julia szemantikájától, ugyanis egyrészt GLSL-ben nem létezik 64 bites egész típus, másrészt GPU-n a shaderek regiszterhasználata kihatással lehet az elérhető párhuzamosítás mértékére.
 
 \section{Hatókörök és kötések kezelése}
 \label{sec:scopes-and-bindings}
