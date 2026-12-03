@@ -97,7 +97,57 @@ Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az
 \end{thesisonly}
 
 \begin{tdkonly}
-  \todo{TDK mérések színtér táblázat}
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/torus.png}
+    \caption{Tórusz}
+    \label{subfig:perf-scenes-torus}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/bk_noise.png}
+    \caption{Boy-féle felület Bryant--Kusner parametrizációval, normálisok menti torzítással}
+    \label{subfig:perf-scenes-bk-noise}
+  \end{subfigure}
+
+  \vspace{1em}
+
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/wave_single.png}
+    \caption{Dobmembrán rezgése (2D hullámegyenlet, Kelvin--Voigt-modell alapú csillapítással)}
+    \label{subfig:perf-scenes-wave}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/torus_knot.png}
+    \caption{Tóruszcsomó}
+    \label{subfig:perf-scenes-torus-knot}
+  \end{subfigure}
+
+  \vspace{1em}
+
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/abs_extrema.png}
+    \caption{Domborzat (fBm jellegű zajfüggvény, abszolút szélsőértékek)}
+    \label{subfig:perf-scenes-wave}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/timing_scenes/local_extrema.png}
+    \caption{Domborzat (fBm jellegű zajfüggvény, lokális szélsőértékek)}
+    \label{subfig:perf-scenes-torus-knot}
+  \end{subfigure}
+  
+  \caption{A mérések során használt színterek}
+  \label{fig:perf-scenes}
+\end{figure}
 \end{tdkonly}
 
 \Aref{sec:perf-gpu-vs-cpu}. fejezetben végzett mérésekhez szükséges kényszeríteni a vizsgált geometria frissítését. Ehhez a tesszellációra vonatkozó mérések minden 8. képkockában felhasználói interakciót szimulálva érvénytelenítik a színteret, és kiváltják a geometriák frissítését. Ezeket a képkockákat a továbbiakban \textit{kiváltott képkockának} nevezzük, a pontos érvénytelenítési lépést pedig színterenként definiáljuk.
@@ -173,6 +223,7 @@ A képlet a csillapított rezgés esetét ($\beta_{nm} < c \, \omega_{nm}$) felt
 közelítjük, és a $\sigma(x,y) = (x, y, u(x, y, t)) \quad (0 \le x \le a, 0 \le y \le b)$ függvény által adott parametrikus felületként jelenítjük meg.
 
 A kiváltott képkockák a $t$ időértéket léptetik. Egy minta kiszámítása $M^2$ tagot jelent, melyek mindegyike nem-triviális, különálló matematikai számításokat igényel, így a mintánkénti költség $M$-mel négyzetes arányban növekszik.
+\begin{comment}
 \begin{tdkonly}
 \todo{csak akkor megtartani ha az atlaszok bent maradnak}
 Továbbá, a színtér tartalmaz további $L^2 \quad (0 \le L \in \mathbb{N})$ mennyiségű felületet, rácsba rendezve, melyek a végtelen sor tagjait képező módusokat jelenítik meg.
@@ -180,10 +231,35 @@ A színtér így a nagy mintánkénti költségű, iteratív számítások eset�
 $M$ és $L$ értékei mérésenként rögzítettek; $M$ 1 és 128 között változik, míg $L$ 0 és 16 között.
 \todo{Ezt csak akkor benne hagyni, ha bekerülnek az ezeket is vizsgáló mérések.}
 \end{tdkonly}
-\begin{thesisonly}
+\end{comment}
 A színtér így a nagy mintánkénti költségű, iteratív számítások esetét vizsgálja.
 $M$ értéke mérésenként rögzített; 1 és 128 között változik.
-\end{thesisonly}
+
+\paragraph{\textbf{Domborzat}}
+Ez a színtér egy procedurálisan generált domborzatot jelenít meg, mely magasságát egy fraktál Brown-mozgás (fractional- vagy fractal Brownian motion, fBm) jellegű zajfüggvény határozza meg \cite{IQFbm}. Ennek alapja egy kétdimenziós gradiens zaj $n : \mathbb{R}^2 \to \mathbb{R}$ \cite{IQGradientNoise}, melyet $O$ darab, növekvő frekvenciával és csökkenő amplitúdóval rendelkező példányban (oktávban) összegzünk:
+\[
+h(u, v) = \frac
+{\sum_{i=1}^{O-1} g^i \cdot n\left(\lambda^i f_0 \cdot (u, v) + o\right)}
+{\sum_{i=0}^{O-1}g^i}
+\]
+ahol $f_0$ az alapfrekvencia, $0 < g < 1$ az oktávonkénti amplitúdócsökkenés, $\lambda > 1$ az oktávonkénti frekvencianövekedés, $o$ pedig egy eltolási tényező.
+
+A megjelenített felület a következő parametrikus felület:
+\[
+\sigma(u, v) = (u, v, c \cdot h(u, v)) \quad (u, v \in [0, 1])
+\]
+ahol $c \ge 0$ az összegzett zaj amplitúdóját szabályozó együttható.
+Alkalmazunk továbbá a felületen egy XY-síkbeli skálázást, illetve a tóruszhoz hasonlóan egy eltolást.
+A mérések során $O = 6$, $g = 0{,}35$, $\lambda = 2$, $f_0 = 4$ és $c = 2{,}4$.
+A kiváltott képkockák az $o$ eltolást növelik, a zajminta elmozdulásán keresztül változtatva a felület összes mintáját.
+
+Erre a felületre épül két CPU-oldali csúcs, ezek a felület kiértékelt mintáit kapják bemenetként, aminek hatására GPU-oldali tesszelláció esetén a könyvtár \aref{fig:sync-injection}. ábrán bemutatott módon beilleszt egy szinkronizációs csúcsot a gráfba, mely CPU-ra másolja a GPU-oldali pufferből a kiértékelt mintákat.
+Az \textit{abszolút szélsőérték} csúcs a tesszellált ponthalmaz egyetlen bejárásával megkeresi a legkisebb és legnagyobb magasságú mintákat, melyeket a színtérben egy-egy ponttal jelenítünk meg.
+A \textit{lokális szélsőérték} csúcs az XY-sík rácsra osztása mellett keresi az egyes cellák minimum és maximum magasságú pontját. Akkor tekint egy mintát lokális maximumnak (minimumnak), ha magassága megegyezik a szomszédos $(2q + 1) \times (2q + 1)$ méretű ablakon vett maximummal (minimummal).
+Az ablakonkénti maximum és minimum értékeket a van Herk, illetve Gil és Werman által bemutatott maximum és minimum szűrő algoritmusok \cite{GilWerman, VanHerk} kétdimenziós változatával számoljuk. Ennek költsége független az ablak méretétől.
+A mérések során $q = 19$ és a lokális minimum és maximum pontok közül legfeljebb 100-100 kerül megjelenítésre.
+
+A színtér a GPU-n tesszellált felületeket CPU-n felhasználó csúcsok esetét vizsgálja, mely a késleltetésre nézve többletköltséggel jár szinkronizáció és adatmozgatás szempontjából is. Az abszolút szélsőértékek keresése olcsó, a lokális szélsőértékek keresése költséges művelet, így azt is vizsgáljuk, hogy miként változik GPU-oldali tesszelláció előnye a CPU-oldali feldolgozás számítási költségének függvényében.
 
 \paragraph{\textbf{Tóruszcsomó}}
 A tóruszcsomó parametrikus egyenletét adott $p, q \in \mathbb{N}$ relatív prímek mellett a következő módon kapjuk:
@@ -500,6 +576,10 @@ A dobmembrán (\aref{subfig:perf-drum-latency}. ábra) a nagy mintánkénti szá
 A GPU-módszer késleltetése $M = 8$-ig alig változik (1,8--2,2 ms), ekkor ugyanis a további kirajzolási lépések ideje dominál. Az $M > 8$ esetekben pedig a kirajzolás állandó költségei feletti rész körülbelül $M^2$ szerint növekszik.
 A 16 szálas CPU-módszerrel összevetve, a GPU-módszer $M = 8$ mellett 70-szer, $M = 16$ mellett 188-szor, $M = 32$ mellett 343-szor gyorsabb. A CPU-módszerek mérését az egyszálas esetben $M = 8$, 16 szál esetén $M = 32$ felett nem folytattuk a négyzetesen növekedő képkockánkénti költség miatt.
 
+A továbbiakban röviden tárgyalunk néhány mérést, melyek célja a tesszelláció néhány szélsőséges, vagy egyedi tulajdonsággal rendelkező esetének vizsgálata.
+
+\subsubsection{Parametrikus görbék}
+
 \begin{figure}[H]
 \centering
 \pgfplotstableread[col sep=comma]{timings/fig_knot_latency.csv}\knotlat
@@ -521,4 +601,18 @@ A görbék esetét vizsgálva (ld. \ref{fig:perf-knot-latency}. ábra) a GPU-old
 
 Bár lehetséges lenne a görbék tesszellációjának további optimalizációja (például a visszaolvasás elkerülésével), a görbéknél jellemző mintaszámok mellett a CPU egyszálas kiértékelése már bőven elegendő a valós idejű tesszellációhoz. Megállapítjuk tehát, hogy bár a módszer alkalmazható parametrikus görbék és felületek esetében egyaránt, a felületekre nézve jelentősebb gyorsulás érhető el, mint a görbék esetében.
 
-Összességében a GPU-oldali tesszelláció minden vizsgált felület és mintaszám mellett gyorsabb volt a CPU-oldali módszereknél. Az új, GPU-oldali tesszellációs módszer felületek esetén minden vizsgált esetben legalább 1,7-szeres, $1000^2$ minta felett legalább 3,5-szeres, számításigényes felületek esetén akár 343$\times$-os gyorsítást is elért, a legerősebb CPU-oldali módszerhez (16 szálas) viszonyítva.
+\subsubsection{CPU-ra történő visszaolvasás}
+
+% fbm low cost sync, high cost sync
+% analysis
+% 3050 mention
+
+\subsubsection{Alacsony mintaszámű felületek}
+
+% CPU vs GPU plot
+% conclusion
+
+\section{Eredmények}
+
+\todo{szink nincs benne az 1,7-ben + kicsi miatt kell-e a "legalább olyan gyors" a "gyorsabb" helyett}
+Összességében a GPU-oldali tesszelláció minden vizsgált felület és mintaszám mellett gyorsabb volt a CPU-oldali módszereknél. Az új, GPU-oldali tesszellációs módszer felületek esetén minden vizsgált esetben legalább 1,7-szeres, $1000^2$ minta felett legalább 3,5-szeres, számításigényes felületek esetén akár 343-szoros gyorsítást is elért, a legerősebb CPU-oldali módszerhez (16 szálas) viszonyítva.

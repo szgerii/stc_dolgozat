@@ -11,7 +11,7 @@ A fordítási folyamat legösszetettebb része a szemantikai elemzés. A fordít
 
 A fázis bemenete a Julia kód absztrakt szintaxisfája (AST). Ez azon fastruktúra neve, ami a felhasználótól érkező kódot kívánja reprezentálni hierarchikusan. A csúcsok a fában az egyes nyelvi konstrukcióknak felelnek meg, és a szülő-gyerek kapcsolaton keresztül állnak össze belőlük teljes kifejezések és utasítások.
 
-A szemantikus elemző két feladattal rendelkezik. Egyrészt el kell döntenie, hogy az adott AST szemantikailag is helyes-e, és jelezni a felhasználónak, amennyiben nem az. Másrészt rezolválnia is kell a fát, ami a csúcsok típusának eldöntését, a deklarációk és azokra tett hivatkozások feloldását jelenti. Fontos kiemelni, hogy mivel Juliában minden nyelvi elem egy kifejezés\footnote{Érdemes megemlíteni, hogy a vezérlést megtörő elemek, azaz a \texttt{return}, \texttt{break} és \texttt{continue} is rendelkeznek típussal, hiába nem adhatnak vissza természetükből adódóan soha értéket. A Julia erre a \texttt{Union\{\}} típust, azaz az üres uniót használja, ami megfeleltethető a típuselméletből ismert nulla elemű Bottom típusnak.}, ezért minden csúcsnak rendelkeznie kell egy típussal rezolválás után.
+A szemantikus elemző két feladattal rendelkezik. Egyrészt el kell döntenie, hogy az adott AST szemantikailag is helyes-e, és jelezni a felhasználónak, amennyiben nem az. Másrészt rezolválnia is kell a fát, ami a csúcsok típusának eldöntését, a deklarációk és azokra tett hivatkozások feloldását jelenti. Fontos kiemelni, hogy mivel Juliában minden nyelvi elem egy kifejezés, ezért minden csúcsnak rendelkeznie kell egy típussal rezolválás után.
 
 \begin{figure}[H]
 \centering
@@ -62,8 +62,8 @@ A dolgozat célkitűzései közé nem tartozott bele olyan statikus analízist v
 Mivel ezek megvalósítása már önmagában jelentős kihívást jelent, így a fordítóhoz egy egyszerűbb megközelítést választottunk. Ahhoz, hogy egy kód shaderre fordítható legyen, be kell tartania a Julia szemantikai szabályai mellett a következőket is:
 
 \begin{description}
-    \item[GLSL-kötött típusok.] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. Egy tömb típusoknak az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{GLUtils} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok.\footnote{A fordító jelenleg nem támogatja a mátrixtípusok használatát. Ez pusztán egy átmeneti limitáció, nem egy hosszútávú döntés, úgyhogy az elmélet és algoritmusok szempontjából ezeket is tárgyaljuk.} Egy felhasználó által definiált \texttt{struct} típust az adatmezőire az itt tárgyalt átalakítást egyesével alkalmazva kapjuk annak GLSL megfelelőjét. Egy $T$ Juliabeli típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza, valamint ehhez hasonló stílusban $\mathcal D_{GL}$ jelöli a GLSL-ben is reprezentálható Julia típusok halmazát.
-    \item[Deklarációkor ismert típusok.] Egy deklaráció pillanatában az ahhoz köthető típusnak explicit jelen kell lennie a deklarációban, vagy kikövetkeztethetőnek kell lennie anélkül, hogy az AST-ben vissza kelljen lépnie az elemzőnek a szülőcsúcsra. Tehát egy deklaráció típusa vagy explicit módon jelölt, vagy kikövetkeztethető lokálisan a gyerekcsúcsokból.
+    \item[GLSL-kötött típusok.] A felhasználó által használt típuskészletben nem szerepelhetnek olyan típusok, melyeknek nincs GLSL megfelelőjük. Egy tömb típusoknak az általános \texttt{Vector} típus felel meg (mely elemeinek típusa, valamint a hossza ismert kell legyen az értékadás pillanatában), a GLSL-beli \texttt{vec} és \texttt{mat} típusoknak pedig rendre a \texttt{GLUtils} által definiált \texttt{VecNT} és \texttt{MatNxMT} típusok.\footnote{A fordító jelenleg nem támogatja a mátrixtípusok használatát. Ez pusztán egy átmeneti limitáció, nem egy hosszútávú döntés, úgyhogy az elmélet és algoritmusok szempontjából ezeket is tárgyaljuk.} Egy felhasználó által definiált \texttt{struct} típusnak az adatmezőit egyesével megfeleltetjük azok GLSL típusának, amennyiben lehetséges. Egy $T$ Juliabeli típus GLSL megfelelőjére a dolgozat innentől a $GL(T)$ jelölést alkalmazza, valamint ehhez hasonló stílusban $\mathcal D_{GL}$ jelöli a GLSL-ben is reprezentálható Julia típusok halmazát.
+    \item[Deklarációkor ismert típusok.] Egy deklaráció pillanatában az ahhoz köthető típusnak explicit jelen kell lennie a deklarációban, vagy kikövetkeztethetőnek kell lennie anélkül, hogy az AST-ben vissza kelljen lépnie az elemzőnek a szülőcsúcsra. Tehát egy deklaráció típusa vagy explicit módon jelölt, vagy kikövetkeztethető lokálisan a kontextusból és a gyerekcsúcsokból.
     \item[Statikus típusozás.] A deklarációkban explicit megadott, vagy kikövetkeztett típusok nem írhatóak felül későbbi kód által.
 \end{description}
 
@@ -74,8 +74,9 @@ Mivel ezek megvalósítása már önmagában jelentős kihívást jelent, így a
     \begin{subfigure}{0.48\textwidth}
         \begin{minted}[fontsize=\small, breaklines]{julia}
 x = 2
+y = x
         \end{minted}
-        \caption{Helyes, az elemző az értékadás jobb oldalából kikövetkezteti a változó típusát}
+        \caption{Helyes, az elemző mindkét esetben az értékadás jobb oldalából kikövetkezteti a változó típusát. Első esetben egyedül a gyerekcsúcs alapján, másodiknál felhasználva a felépített kontextust.}
     \end{subfigure}\hfill
     \begin{subfigure}{0.48\textwidth}
         \begin{minted}[fontsize=\small, breaklines]{julia}
@@ -83,7 +84,7 @@ function f(x::Int32)
     return x
 end
         \end{minted}
-        \caption{Helyes, a paraméterdeklarációkból és a függvénytörzsből kikövetkeztethető \texttt{f} visszatérési típusa}
+        \caption{Helyes, a paraméterdeklarációkból és a függvénytörzsből kikövetkeztethető \texttt{f} visszatérési típusa.}
     \end{subfigure}
     
     \vspace{1em} % Térköz a sorok között
@@ -92,14 +93,14 @@ end
 local x::Int32
 x = 2
         \end{minted}
-        \caption{Helyes, a változók lehetnek inicializálatlan állapotban, amíg a típusuk ismert}
+        \caption{Helyes, a változók lehetnek inicializálatlan állapotban, amíg a típusuk ismert.}
     \end{subfigure}
     \begin{subfigure}{0.48\textwidth}
         \begin{minted}[fontsize=\small, breaklines]{julia}
 local x
 x = 2
         \end{minted}
-        \caption{Helytelen, az elemző csak a következő testvércsúcsot elemezve tudná meg \texttt{x} változó típusát (ehhez át kell haladjon a szülőcsúcson)}
+        \caption{Helytelen, az elemző csak a következő testvércsúcsot elemezve tudná meg \texttt{x} változó típusát (ehhez át kell haladjon a szülőcsúcson).}
     \end{subfigure}\hfill
 
     \caption[Nyelvi korlátozások néhány jellegzetes példája]{Példák helyes és helytelen kifejezésekre a fordító által kiszabott nyelvi korlátozásokra nézve}

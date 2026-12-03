@@ -5,7 +5,7 @@ Ebben a függelékben összegyűjtjük a mérések során használt, \aref{sec:p
 
 \section{Tórusz}
 
-\begin{minted}[fontsize=\small]{julia}
+\begin{minted}[fontsize=\scriptsize]{julia}
 using GeometryGraph
 using GLUtils
 
@@ -19,21 +19,17 @@ r = add_node!(0.4f0)
     x = Rrcosv * cos(phi)
     y = Rrcosv * sin(phi)
     z = r * sin(theta)
-
     return Vec3F(p) + Vec3F(x, y, z)
 end
 
 function trigger(k::Int, app::GG.App)
     p_angle = 0.075 * k
     new_p_pos = 2 * Vec3D(cos(p_angle), sin(p_angle), 0.0)
-
     app.graph.elements[p], _ = GG.on_gizmo_move(app.graph.elements[p], new_p_pos, nothing)
     GG.invalidate!(app.graph, p)
-
     new_r::Float32 = cos(0.05f0 * k) * 0.45f0 + 0.55f0
     app.graph.elements[r] = new_r
     GG.invalidate!(app.graph, r)
-
     app._scene_change = true
 end
 \end{minted}
@@ -41,7 +37,7 @@ end
 
 \section{Boy-féle felület}
 
-\begin{minted}[fontsize=\small]{julia}
+\begin{minted}[fontsize=\scriptsize]{julia}
 using GeometryGraph
 using GLUtils
 using GLUtils: dot, cross, normalize
@@ -53,16 +49,13 @@ noise_amplitude = Slider(0, 0, 1; label="Noise Amplitude")
 @callback_helper function comp_mul(x::Vec2, y::Vec2)
     _re = x.x * y.x - x.y * y.y
     _im = x.y * y.x + x.x * y.y
-
     return vec2(_re, _im)
 end
 
 @callback_helper function comp_div(x::Vec2, y::Vec2)
     denom = y.x * y.x + y.y * y.y
-
     _re = (x.x * y.x + x.y * y.y) / denom
     _im = (x.y * y.x - x.x * y.y) / denom
-
     return vec2(_re, _im)
 end
 
@@ -71,81 +64,48 @@ end
     w3 = comp_mul(comp_mul(w, w), w)
     w4 = comp_mul(w3, w)
     w6 = comp_mul(comp_mul(w4, w), w)
-
     g_denom = w6 + comp_mul(vec2(sqrt(5), 0), w3) - vec2(1, 0)
-
     g1_base = comp_div(comp_mul(w, vec2(1, 0) - w4), g_denom)
     g1 = -1.5 * g1_base.y
-
     g2_base = comp_div(comp_mul(w, vec2(1, 0) + w4), g_denom)
     g2 = -1.5 * g2_base.x
-
     g3_base = comp_div(vec2(1, 0) + w6, g_denom)
     g3 = g3_base.y - 0.5
-
     pos_denom = g1 * g1 + g2 * g2 + g3 * g3
     return vec3(g1, g2, g3) / Float32(pos_denom)
 end
 
 @callback_helper function noise(p::Vec3F)
     freq = 6.0f0
-
     val = sin(p.x * freq + p.y * 2.3f0) *
-        cos(p.y * freq + p.z * 3.1f0) *
-        sin(p.z * freq + p.x * 1.7f0)
-
+          cos(p.y * freq + p.z * 3.1f0) *
+          sin(p.z * freq + p.x * 1.7f0)
     return val
-end
-
-@callback_helper function param_fn(r::Float32, theta::Float32, offset::Vec3F, amp::Float32)
-    eps = 0.001f0
-
-    pos = bryant_kusner(r, theta)
-    pos_dr = bryant_kusner(r + eps, theta)
-    pos_dtheta = bryant_kusner(r, theta + eps)
-
-    norm = cross(pos_dr - pos, pos_dtheta - pos)
-
-    if dot(norm, norm) > 0f0
-        norm = normalize(norm)
-    else
-        norm = vec3(0)
-    end
-
-    return offset + vec3(0,0,3) + pos + (amp * noise(pos) * norm)
 end
 
 @ParametricSurface(range(0, 1, TESS_COUNT_U), range(0, 2pi, TESS_COUNT_V), enable_gpu_tessellation=USE_GPU_TESS) do r, theta
     eps = 0.001f0
-
     pos = bryant_kusner(r, theta)
     pos_dr = bryant_kusner(r + eps, theta)
     pos_dtheta = bryant_kusner(r, theta + eps)
-
     norm = cross(pos_dr - pos, pos_dtheta - pos)
-
     if dot(norm, norm) > 0f0
         norm = normalize(norm)
     else
         norm = vec3(0)
     end
-
     displacement = noise_amplitude * noise(pos) * norm
-
     return p + pos + displacement
 end
 
 function trigger(k::Int, app::GG.App)
     p_angle = 0.075 * k
     new_p_pos = 2 * Vec3D(cos(p_angle), sin(p_angle), 0.0)
-
     app.graph.elements[p], _ = GG.on_gizmo_move(app.graph.elements[p], new_p_pos, nothing)
     GG.invalidate!(app.graph, p)
-
     new_noise_amp = (sin(0.05 * k) + 1) / 2
     app.graph.elements[noise_amplitude] = new_noise_amp
     GG.invalidate!(app.graph, noise_amplitude)
-
     app._scene_change = true
 end
 \end{minted}
@@ -155,22 +115,19 @@ end
 
 A ,,Dobmembrán'' színtér kódja több, időben eltolt ütés összegzését is támogatja. Ezzel a számítási költség további növelése volt a cél egy $K$ paraméter szerint, azonban a példa már magában is elég számításigényesnek minősült a CPU és GPU közötti szélsőséges eltérés bemutatására (ld. \ref{sec:perf-gpu-vs-cpu}. fejezet). Továbbá az ütések növelnék a későbbi kiváltott képkockák késleltetési idejét, így a dolgozat mérései végül mind $K = 1$ mellett történtek. Mivel a $K$ paraméter elhagyása megváltoztatná a kód alakját (mely \aref{sec:perf-transpile-time}. fejezet méréseire és adataira is kihatással van), valamint kis mértékben valószínűleg a kiértékelés sebességét is, a forráskódot a teljes formájában, a $K$ paraméterrel együtt közöljük.
 
-\begin{minted}[fontsize=\small]{julia}
+\begin{minted}[fontsize=\scriptsize]{julia}
 using GeometryGraph
 using GLUtils
 
-M = Slider(1, MODE_COUNT, 64; label = "Mode count (per axis)")
-K = Slider(1, HIT_COUNT,  20; label = "Number of hits")
-
-t  = Slider(0, 0, 40; label = "Time")
-C  = Slider(0.5f0, 1f0, 5f0; label = "Wave Speed")
-mu = Slider(0, 0.03, 0.3; label = "Damping viscosity (mu)")
-
+M   = Slider(1, MODE_COUNT, 64; label = "Mode count (per axis)")
+K   = Slider(1, HIT_COUNT,  20; label = "Number of hits")
+t   = Slider(0, 0, 40; label = "Time")
+C   = Slider(0.5f0, 1f0, 5f0; label = "Wave Speed")
+mu  = Slider(0, 0.03, 0.3; label = "Damping viscosity (mu)")
 t_d = Slider(0.1f0, 1, 2; label = "Time between hits")
 s_d = Slider(0.1f0, 1, 2; label = "Hit displacement")
 
 @callback_const const PI::Float32 = 3.1415#...
-
 @callback_const const DRUM_A::Float32   = 16f0
 @callback_const const DRUM_B::Float32   = 12f0
 @callback_const const DRUM_AMP::Float32 = 6f0
@@ -183,45 +140,36 @@ xy0 = Point(0.3 * DRUM_A, 0.35 * DRUM_B, 0)
 
 @ParametricSurface(range(0, DRUM_A, TESS_COUNT_U), range(0, DRUM_B, TESS_COUNT_V), enable_gpu_tessellation=USE_GPU_TESS) do x, y
     K_count = min(K, Int32(floor(t / t_d)) + 1)
-
     u = 0.0
     m = 1
     while m <= M
         mpi_over_b = m * PI / DRUM_B
         ud_base_1  = 4.0 / (DRUM_A * DRUM_B) * sin(y * mpi_over_b)
-
         n = 1
         while n <= M
             npi_over_a = n * PI / DRUM_A
-
             omega_nm   = sqrt(npi_over_a * npi_over_a + mpi_over_b * mpi_over_b)
             omega_nm2  = omega_nm * omega_nm
             beta_nm    = mu * omega_nm2 / 2.0
-
             _D = C * C * omega_nm2 - beta_nm * beta_nm
             ud_base_2 = ud_base_1 * sin(x * npi_over_a)
-
             k = 1
             while k <= K_count
                 x_k = xy0.x + x_offset(k, s_d)
                 y_k = xy0.y + y_offset(k, s_d)
                 t_k = (k - 1) * t_d
-
                 D_sin_component = t - t_k
                 if _D > 0.0
                     D_sqrt = sqrt(_D)
                     D_sin_component = sin(D_sqrt * (t - t_k)) / D_sqrt
                 end
-
                 u += ud_base_2 * sin(x_k * npi_over_a) * D_sin_component * sin(y_k * mpi_over_b) * exp(-beta_nm * (t - t_k))
-
                 k += 1
             end
             n += 1
         end
         m += 1
     end
-
     return Vec3F(x, y, DRUM_AMP * u)
 end
 
@@ -235,7 +183,7 @@ end
 
 \section{Tóruszcsomó}
 
-\begin{minted}[fontsize=\small]{julia}
+\begin{minted}[fontsize=\scriptsize]{julia}
 using GeometryGraph
 using GLUtils
 
@@ -251,11 +199,9 @@ q = add_node!(Int32(KNOT_PARAMS[end][2]))
 
 @ParametricCurve(range(0, 2pi, TESS_COUNT), enable_gpu_tessellation=USE_GPU_TESS) do phi
     r = cos(q * phi) + 2
-
     x = r * cos(p * phi)
     y = r * sin(p * phi)
     z = sin(q * phi)
-
     return center + Vec3(x, y, z)
 end
 
@@ -265,10 +211,142 @@ function trigger(k::Int, app::GG.App)
     app.graph.elements[q] = pq[2]
     GG.invalidate!(app.graph, p)
     GG.invalidate!(app.graph, q)
-
     app._scene_change = true
 end
 \end{minted}
 \captionof{listing}{A ,,Tóruszcsomó'' színtér forráskódja.}
 
-\todo{ha bekerül a többi jelenet, ide is felvenni őket}
+\section{Domborzat}
+
+\begin{minted}[fontsize=\scriptsize]{julia}
+using GeometryGraph
+using GLUtils
+using GLUtils: floor, fract, dot
+
+octaves    = Slider(1,   6,    15;   label="Octave Count")
+amp        = Slider(0,   2.4,  3;    label="Amplitude")
+base_freq  = Slider(1,   4,    16;   label="Base Frequency")
+gain       = Slider(0.3, 0.35, 0.7;  label="Gain")
+lacunarity = Slider(1.7, 2.0,  2.5;  label="Lacunarity")
+offset     = Slider(0,   0,    1000; label="Offset (\"seed\")")
+
+p = Point(0, 0, 0)
+
+@callback_helper function int_hash(uv::IVec2)::Vec2F
+    n = uv.x * IVec2(3, 37) + uv.y * IVec2(311, 113)
+    n = xor.(n, n .<< 13)
+    n = n .* (n .* n .* 15731 .+ 789221) .+ 1376312589
+    return -1f0 .+ 2f0 .* Vec2F(n .& IVec2(0x00ffffff)) ./ Float32(0x00ffffff)
+end
+
+@callback_helper function gradient_noise(uv::Vec2F)::Float32
+    i = IVec2(floor(uv))
+    f = fract(uv)
+    u = f .* f .* f .* (f .* (f .* 6f0 .- 15f0) .+ 10f0)
+    ga = int_hash(i + IVec2(0, 0))
+    gb = int_hash(i + IVec2(1, 0))
+    gc = int_hash(i + IVec2(0, 1))
+    gd = int_hash(i + IVec2(1, 1))
+    va = dot(ga, f - Vec2F(0, 0))
+    vb = dot(gb, f - Vec2F(1, 0))
+    vc = dot(gc, f - Vec2F(0, 1))
+    vd = dot(gd, f - Vec2F(1, 1))
+    return va + u.x * (vb-va) + u.y * (vc - va) + u.x * u.y * (va - vb - vc + vd);
+end
+
+@callback_helper function fbm(uv::Vec2F, octave_count::Int32, gain::Float32, lacunarity::Float32, base_freq::Float32, offset::Float32)::Float32
+    sum = 0f0
+    i = 0
+    gain_i = 1f0
+    gain_sum = 0f0
+    lacunarity_i = 1f0
+    while i < octave_count
+        sum += gain_i * gradient_noise(lacunarity_i .* base_freq .* uv .+ offset)
+        gain_sum += gain_i
+        gain_i *= gain
+        lacunarity_i *= lacunarity
+        i += 1
+    end
+    return sum / gain_sum
+end
+
+@ParametricSurface(range(0, 1, TESS_COUNT_U), range(0, 1, TESS_COUNT_V), enable_gpu_tessellation=USE_GPU_TESS) do u, v
+    h = fbm(Vec2F(u, v), octaves, gain, lacunarity, base_freq, offset)
+    return Vec3F(p) + Vec3F(u, v, amp * h)
+end
+
+function trigger(k::Int, app::GG.App)
+    new_offset = 0.01 * k
+    app.graph.elements[offset] = Slider(app.graph.elements[offset], new_offset)
+    GG.invalidate!(app.graph, offset)
+    app._scene_change = true
+end
+\end{minted}
+\captionof{listing}{A ,,Domborzat'' felület forráskódja.}
+
+\begin{minted}[fontsize=\scriptsize]{julia}
+const hgw_q::Int = Q
+const hgw_p::Int = 2 * hgw_q + 1
+
+const T_MAX = Matrix{Float64}(undef, TESS_COUNT_UV .- (2 * hgw_q, 0))
+const T_MIN = Matrix{Float64}(undef, TESS_COUNT_UV .- (2 * hgw_q, 0))
+const B_MAX = Matrix{Float64}(undef, TESS_COUNT_UV .- 2 * hgw_q)
+const B_MIN = Matrix{Float64}(undef, TESS_COUNT_UV .- 2 * hgw_q)
+const R_MAX = Vector{Float64}(undef, hgw_p - 1)
+const R_MIN = Vector{Float64}(undef, hgw_p - 1)
+const S_MAX = Vector{Float64}(undef, hgw_p)
+const S_MIN = Vector{Float64}(undef, hgw_p)
+
+_simple_max(a, b) = a > b ? a : b
+_simple_min(a, b) = a < b ? a : b
+
+function hgw_segment!(out_max::AbstractVector{E}, out_min::AbstractVector{E}, a_max::AbstractVector{E}, a_min::AbstractVector{E}, start_offset::Int) where {E <: Real}
+    end_offset = start_offset + 2 * hgw_p - 2
+    end_offset > length(a_max) && (end_offset = length(a_max))
+    segment_length = end_offset - start_offset + 1
+    segment_length < hgw_p && return
+
+    S_MAX[1] = a_max[start_offset + hgw_p - 1]
+    S_MIN[1] = a_min[start_offset + hgw_p - 1]
+    for j in 2:segment_length-2*hgw_q
+        S_MAX[j] = _simple_max(S_MAX[j - 1], a_max[start_offset + hgw_p - 1 + j - 1])
+        S_MIN[j] = _simple_min(S_MIN[j - 1], a_min[start_offset + hgw_p - 1 + j - 1])
+    end
+    R_MAX[hgw_p - 1] = a_max[start_offset + hgw_p - 2]
+    R_MIN[hgw_p - 1] = a_min[start_offset + hgw_p - 2]
+    for i in hgw_p-2:-1:1
+        R_MAX[i] = _simple_max(a_max[start_offset + i - 1], R_MAX[i + 1])
+        R_MIN[i] = _simple_min(a_min[start_offset + i - 1], R_MIN[i + 1])
+    end
+    for (idx, k) in enumerate(hgw_q+1:segment_length-hgw_q)
+        u, v = div(2k - hgw_p + 1, 2), div(2k - hgw_p - 1, 2)
+        out_max[start_offset + idx - 1], out_min[start_offset + idx - 1] =
+            if u <= hgw_p - 1
+                _simple_max(R_MAX[u], S_MAX[v + 1]), _simple_min(R_MIN[u], S_MIN[v + 1])
+            else
+                S_MAX[v + 1], S_MIN[v + 1]
+            end
+    end
+end
+
+function hgw_2d!(B_max::Matrix{E}, B_min::Matrix{E}, T_max::Matrix{E}, T_min::Matrix{E}, A::Matrix{E}) where {E <: Real}
+    for col in Base.axes(A, 2)
+        A_view     = view(A, :, col)
+        T_max_view = view(T_max, :, col)
+        T_min_view = view(T_min, :, col)
+        for offset in 1:hgw_p:length(A_view)
+            hgw_segment!(T_max_view, T_min_view, A_view, A_view, offset)
+        end
+    end
+    for row in Base.axes(T_max, 1)
+        T_max_view = view(T_max, row, :)
+        T_min_view = view(T_min, row, :)
+        B_max_view = view(B_max, row, :)
+        B_min_view = view(B_min, row, :)
+        for offset in 1:hgw_p:length(T_max_view)
+            hgw_segment!(B_max_view, B_min_view, T_max_view, T_min_view, offset)
+        end
+    end
+end
+\end{minted}
+\captionof{listing}{A ,,Domborzat'' lokális szélsőértékeinek keresésére használt algoritmus forráskódja.}
