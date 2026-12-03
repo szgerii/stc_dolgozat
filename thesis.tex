@@ -3,8 +3,8 @@
 	%noindent, % No indentation of first lines in each paragraph
 	%nohyp, % No hyphenation of words
 	%twoside, % Double sided format
-	%draft, % Quicker draft compilation without rendering images
-	final, % Set final to hide todos
+	draft, % Quicker draft compilation without rendering images
+	%final, % Set final to hide todos
 ]{elteikthesis}[2024/04/26]
 
 % The minted package is also supported for source highlighting
@@ -150,9 +150,18 @@ Bemutatjuk, hogyan alkalmaztuk a módszert a Julia nyelven írt GeometryGraph in
 Ezúton szeretném megköszönni témavezetőmnek, Dr. Bálint Csabának a dolgozat elkészítése során nyújtott iránymutatását és támogatását, valamint, hogy a témán keresztül betekintést nyerhettem mesterszakos hallgatók labormunkájába.
 
 % Appendices (optional) - useful for detailed information in long tables, many and/or large figures, etc.
-% \appendix
-% \input{content/sim.tex}
-% \cleardoublepage
+\appendix
+\input{content/appendix_perf_scene_codes.tex}
+\cleardoublepage
+
+\input{content/appendix_ai.tex}
+\cleardoublepage
+
+\input{content/appendix_results.tex}
+\cleardoublepage
+
+\input{content/appendix_resume.tex}
+\cleardoublepage
 
 % Bibliography (mandatory)
 \phantomsection

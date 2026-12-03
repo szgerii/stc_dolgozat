@@ -24,9 +24,9 @@ A szakdolgozatként fejlesztett verziója a fordítónak egy teljesen más megk�
 
 A TTFX problémákat teljesen megoldja ez a módszer, mivel a fordítóprogram (ami így egy C++ könyvtár) egészében fordításra kerül előre, az a Julia kód, ami így szükséges egy fordítás végrehajtásához, és így esetlegesen JIT fordításra szorul, egyetlen függvényhívás a könyvtár egy függvényére.
 
-A fordítóprogram kimenete így egy \texttt{.dll} (Windows), vagy egy \texttt{.so} (Linux) kiterjesztésű bináris könyvtár fájl, melyet elég egyszer lefordítani. A későbbi, kizárólag Julia-oldali változtatások ezt nem tudják érvényteleníteni, és így kikényszeríteni a kód (részleges) újrafordítását. Valamennyi sablonkódot érdemes nyújtani Juliában is a könyvtár egyszerű használata végett (lásd \ref{sec:pkg-distro}.), azonban ennek mennyisége (és ebből következően annak fordításának sebessége is) nagyságrendekkel alacsonyabb, mintha a teljes fordítóprogram Juliában lenne implementálva.
+A fordítóprogram kimenete így egy \texttt{.dll} (Windows) vagy egy \texttt{.so} (Linux) kiterjesztésű bináris könyvtár fájl, melyet elég egyszer lefordítani. A későbbi, kizárólag Julia-oldali változtatások ezt nem tudják érvényteleníteni, és így kikényszeríteni a kód (részleges) újrafordítását. Valamennyi sablonkódot érdemes nyújtani Juliában is a könyvtár egyszerű használata végett (ld. \ref{sec:pkg-distro}.), azonban ennek mennyisége (és ebből következően annak fordításának sebessége is) nagyságrendekkel alacsonyabb, mintha a teljes fordítóprogram Juliában lenne implementálva.
 
-A C++ használata a nyelv komplex és sokoldalú memóriakezelési lehetőségein keresztül lehetővé teszi azt is, hogy maga a fordító sokkal cache-barátabb módon kezelje a kódfeldolgozást. \Aref{sec:lib-basics}. fejezet részletesen bemutatja az AST reprezentálására, és annak feldolgozására (azaz tulajdonképpen az egyes fordítási fázisokra) használt általános módszereket, kitérve azok memóriahasználatára, és ezek kihatására cache lokalitásra vonatkozóan. Ezek gyakran olyan eszközökön alapulnak, amelyek megvalósítása Juliában vagy jelentősen megtörné és elnehezítené az idiomatikus kódstílust, vagy akár nem is megvalósíthatóak, például mivel a nyelv memóriamodellje garbage collector (GC) alapú.
+A C++ használata a nyelv komplex és sokoldalú memóriakezelési lehetőségein keresztül lehetővé teszi azt is, hogy maga a fordító a gyorsítótárnak kedvező módon kezelje a kódfeldolgozást. \Aref{sec:lib-basics}. fejezet részletesen bemutatja az AST reprezentálására, és annak feldolgozására (azaz tulajdonképpen az egyes fordítási fázisokra) használt általános módszereket, kitérve azok memóriahasználatára, és ezek kihatására cache lokalitásra vonatkozóan. Ezek gyakran olyan eszközökön alapulnak, amelyek megvalósítása Juliában vagy jelentősen megtörné és elnehezítené az idiomatikus kódstílust, vagy akár nem is megvalósíthatóak, például mivel a nyelv memóriamodellje garbage collector (GC) alapú.
 
 Az implementáció a C++20 szabvány szerint készült. 
 
@@ -43,7 +43,7 @@ A fenti megközelítés mellett érdekes kérdés, hogy hogyan lehet úgy kiadni
 
 Ehhez a komplex feladathoz kézenfekvő megoldást nyújt a \texttt{BinaryBuilder.jl} Julia csomag. A csomag célkitűzése, hogy harmadik féltől származó könyvtárakhoz nyújtson egy egységes, Julia-oldali felületet \cite{BinaryBuilder}. A használat során a fejlesztő megadja a rendszereket, amelyeket támogatni kíván, esetlegesen kiegészítve a támogatott Julia verziók listájával. Ez a konfiguráció teljes mértékben Julián belül, egy egyszerű build szkripten keresztül történik.
 
-Ezen szkript futtatásakor a BinaryBuilder végigmegy a támogatott rendszerek listáján, és mindegyikhez felépít egy minimális sandbox környezetet, ami a szükséges build eszközöket, illetve a Juliát tartalmazza, rögzítve a támogatni kívánt verzióra.\footnote{Több támogatott Julia verzió esetén persze a támogatott rendszerek és Julia verziók mátrixán halad végig, lefedve az összes lehetséges párosítást.} Az így elkészült könyvtár binárisokat egy ún. JLL csomagba helyezi el, amiben minden elkészített bináris megtalálható. Ez a csomag már letölthető a végfelhasználó rendszerére Julián keresztül. A Pkg rendszer ekkor automatikusan azt a könyvtár binárist tölti le a BinaryBuilder által fordítottak közül, amely a felhasználó rendszerére (és Julia verziójára) készült, amennyiben az létezik.
+Ezen szkript futtatásakor a BinaryBuilder végigmegy a támogatott rendszerek listáján, és mindegyikhez felépít egy minimális sandbox környezetet, ami a szükséges build eszközöket, illetve a Juliát tartalmazza, rögzítve a támogatni kívánt verzióra.\footnote{Több támogatott Julia verzió esetén a támogatott rendszerek és Julia verziók mátrixán halad végig, lefedve az összes lehetséges párosítást.} Az így elkészült könyvtár binárisokat egy ún. JLL csomagba helyezi el, amiben minden elkészített bináris megtalálható. Ez a csomag már letölthető a végfelhasználó rendszerére Julián keresztül. A Pkg rendszer ekkor automatikusan azt a könyvtár binárist tölti le a BinaryBuilder által fordítottak közül, amely a felhasználó rendszerére (és Julia verziójára) készült, amennyiben az létezik.
 
 A C++-ban implementált fordítóból tehát a fentieknek megfelelően egy JLL csomag készül, amely a Julia Pkg rendszerén keresztül egyszerűen beszerezhető. Jelenleg a fordító által támogatott rendszerek az x86-64 Windows, x86-64 Linux, és az ARM64 Linux. A Julia verziókból jelenleg az 1.12 és 1.13 kiadásokat támogatja.
 
@@ -70,7 +70,7 @@ A GeometryGraph-be történő integráció során is ez a csomag lett alkalmazva
 	\arrow["{\text{csomagfüggőség}}"{description}, from=5-3, to=7-4]
 	\arrow["{\textit{közvetett felhasználás}}", from=7-4, to=7-2]
 \end{tikzcd}\]
-    \caption[A fordító disztribúciójának folyamata]{A végfelhasználó elől teljesen elrejtésre kerül a fordító belső felépítése, akár közvetlenül használja fel, akár egy másik csomagon keresztül.}
+    \caption[A fordító disztribúciójának folyamata.]{A végfelhasználó elől teljesen elrejtésre kerül a fordító belső felépítése, akár közvetlenül használja fel, akár egy másik csomagon keresztül.}
     \label{fig:distro}
 \end{figure}
 
@@ -83,7 +83,7 @@ Ebben a fejezetben bemutatásra kerül a fordítóprogram kódfeldolgozásának 
 
 A fordítási folyamat kiindulópontja a Juliából lekérhető AST. Ez olyan, a Julia GC által kezelt memóriaterület, mely a nyelv \texttt{Expr} típusán keresztül írja le egy kifejezés felépítését. A fordító első lépése, hogy ebből a formátumból alkot egy saját modellt, ami egyrészt már a fordító által birtokolt memóriaterületen él, másrészt kedvezőbb struktúrát nyújt a hatékony bejáráshoz. Ennek az első ránézésre feleslegesnek tűnő lépésnek a részletes indoklása \aref{sec:julia-ast}. fejezetben olvasható. Az AST feldolgozása során a Julia C könyvtárban elérhető lekérdező függvényekre hagyatkozik, melyeken keresztül be tudja járni a Julia oldalon létrehozott memóriát.
 
-A következő lépés a szemantikus ellenőrzés, melynek algoritmusa \aref{ch:theory}. fejezetben került kifejtésre. Az ellenőrző, és az őt kiegészítő szimbólum rezolúciós lépés felváltva járják be a fát, felcímkézve közben a bemenetként kapott AST-t a megfelelő típusokkal és deklarációkkal, ellenőrizve közben a kód típushelyességét.
+A következő lépés a szemantikus ellenőrzés, melynek algoritmusa \aref{ch:theory}. fejezetben került kifejtésre. Az ellenőrző, és az őt kiegészítő szimbólumrezolúciós lépés felváltva járják be a fát, felcímkézve közben a bemenetként kapott AST-t a megfelelő típusokkal és deklarációkkal, ellenőrizve közben a kód típushelyességét.
 
 Mivel a jövőre nézve szeretnénk meghagyni a további célnyelvek támogatásának lehetőségét, a Julia kódot feldolgozó rész többnyire általánosan került megírásra. Elkerülhetetlen azonban, hogy a szemantikus ellenőrző információval rendelkezzen a célnyelv beépített globális változóiról, függvényeinek szignatúrájáról és a típuskonverziós szabályairól. Ezek számára a könyvtár egy absztrakt leíró osztályt biztosít, amin keresztül a szemantikus ellenőrző általános lekérdezéseket tud tenni, a célnyelv konkrét ismerete nélkül.
 
@@ -118,7 +118,7 @@ Végül a kódgenerálás lépésben a Shader AST-ből egyenesen GLSL kód (vagy
 	\arrow["\begin{array}{c} \text{Shader} \\ \text{AST} \end{array}"{description}, from=7-3, to=9-3,every label/.append style={font=\small}]
 	\arrow["\begin{array}{c} \text{Célnyelv} \\ \text{kód} \end{array}"{description}, from=9-3, to=11-3,every label/.append style={font=\small}]
 \end{tikzcd}\]
-\caption[A fordítási folyamat áttekintése]{A fordítási folyamat lépései, illetve a közöttük történő kommunikáció és adatátadás}
+\caption[A fordítási folyamat áttekintése.]{A fordítási folyamat lépései, illetve a közöttük történő kommunikáció és adatátadás.}
 \label{fig:transpile-process}
 \end{figure}
 
@@ -128,15 +128,15 @@ A kódfeldolgozás egy jelentős részét teszi ki a memória olvasása és ír�
 
 Fontos tehát a fordító sebességére nézve, hogy mennyi időt tölt egyrészt a memória lefoglalásával mikor új csúcsokat próbál létrehozni, akár a kezdeti AST felépítése során, akár később. Másrészt a bejárás során jelentős kihatással van a teljesítményre, hogy a következő feldolgozandó csúcs lekérdezése a memóriából mennyi időt vesz igénybe.
 
-A régió alapú memóriakezelés, azaz aréna allokátorok használata mindkét szempontból megfelelő optimalizációs lehetőséget nyújt. Arénák használata során ahelyett, hogy minden objektum létrehozása során egyszerűen a \texttt{new} kulcsszón keresztül új, egyetlen csúcsra elegendő memóriát igényelne a fordító, előre lefoglal inkább egy nagy memóriaterületet, amelyre utána magának kioszthatja az objektumok által igényelt memóriát. A C++ nyújt is egyszerű lehetőséget korábban lefoglalt memóriába való objektum inicializálásra (a placement \texttt{new} operátoron keresztül), ami jelentősen megkönnyíti az aréna allokátor és az objektum orientált tervezés összeegyeztetését. Ezt tovább segíti, hogy típustulajdonságok segítségével ellenőrizhető, hogy szükséges-e egy arénában létrehozott objektum destruktorát meghívni (tehát nem teljesül rá a \texttt{std::is\_trivially\_destructible} tulajdonság). Ezek az objektumok külön gyűjthetőek egy listába, és az aréna memóriájának felszabadítása előtt biztosítani lehet ezek meghívását, ezzel is ügyelve a memóriaszivárgás megelőzésére.
+A régió alapú memóriakezelés, azaz aréna allokátorok használata mindkét szempontból megfelelő optimalizációs lehetőséget nyújt. Arénák használata során ahelyett, hogy minden objektum létrehozása során egyszerűen a \texttt{new} kulcsszón keresztül új, egyetlen csúcsra elegendő memóriát igényelne a fordító, előre lefoglal inkább egy nagy memóriaterületet, amelyre utána magának kioszthatja az objektumok által igényelt memóriát. A C++ nyújt is egyszerű lehetőséget korábban lefoglalt memóriába való objektum inicializálásra (a placement \texttt{new} operátoron keresztül), ami jelentősen megkönnyíti az aréna allokátor és az objektumorientált tervezés összeegyeztetését. Ezt tovább segíti, hogy típustulajdonságok segítségével ellenőrizhető, hogy szükséges-e egy arénában létrehozott objektum destruktorát meghívni (tehát nem teljesül rá a \texttt{std::is\_trivially\_destructible} tulajdonság). Ezek az objektumok külön gyűjthetőek egy listába, és az aréna memóriájának felszabadítása előtt biztosítani lehet ezek meghívását, ezzel is ügyelve a memóriaszivárgás megelőzésére.
 
 Az arénák jelentősen csökkentik az objektumonkénti memóriaigénylés idejét, mivel az aréna felelőssége, hogy kiossza a memóriát. Ez történhet például egy \textit{léptetéses mutatón (bump pointer)} keresztül. Ez kezdetben az előre lefoglalt memóriablokk elejére mutat, majd minden allokáció után léptetésre kerül a frissen lefoglalt memóriamennyiséggel, így a következő szabad bájtra fog mutatni. Amikor új allokációra van szükség, elég a mutatónál kezdődő memóriaterületből visszaadni a megfelelő mennyiségűt, figyelembe véve a foglaláshoz tartozó alignment-et, illetve az előre lefoglalt memóriaterület korlátait. Ez nagyságrendileg gyorsabb, mint például egy \texttt{malloc} hívás, amely során a háttérben szükséges frissíteni, és ellenőrizni ennél sokkal komplexebb adatstruktúrákat.
 
 A memóriaolvasást is segítheti a megfelelő felhasználás mellett. Az aréna allokátor előnye az objektumonkénti \texttt{new}-hoz képest, hogy garantálja a folytonos memóriafoglalást (az alignment szabályok miatt behozott üres memóriaterületektől eltekintve). Tehát ha két objektum memóriaterülete közvetlen egymás után kerül lefoglalásra, akkor ezek egymás mellett fognak elhelyezkedni a memóriában is. Ha ugyanebben a sorrendben kerülnek olvasásra is, akkor az a memória szempontjából szekvenciális, ami a CPU gyorsítótáraknak a legkedvezőbb minta.
 
-Továbbá, az aréna lehetővé teszi azt is, hogy a csúcsok a gyerekeikre (okos) mutatók helyett a lefoglalt memóriatömb kezdetétől való távolságukkal hivatkozzanak. Így 64-bites rendszereken is lehetséges 32 biten eltárolni egy másik csúcsra való hivatkozást, amiből egyszerű mutató aritmetikával visszafejthető a csúcs memóriacíme. A típusok is hasonló memóriafoglaló logikát alkalmaznak (lásd \ref{sec:type-system}.), ezek azonban 16 biten tárolják az azonosítójukat. Ezek a lépések csökkentik az AST csúcsok memóriaigényét, aminek köszönhetően nagyobb részfák férnek el a processzor gyorsítótárában (vagy egy cache line-on belül).
+Továbbá, az aréna lehetővé teszi azt is, hogy a csúcsok a gyerekeikre (okos) mutatók helyett a lefoglalt memóriatömb kezdetétől való távolságukkal hivatkozzanak. Így 64-bites rendszereken is lehetséges 32 biten eltárolni egy másik csúcsra való hivatkozást, amiből egyszerű mutató aritmetikával visszafejthető a csúcs memóriacíme. A típusok is hasonló memóriafoglaló logikát alkalmaznak (ld. \ref{sec:type-system}.), ezek azonban 16 biten tárolják az azonosítójukat. Ezek a lépések csökkentik az AST csúcsok memóriaigényét, aminek köszönhetően nagyobb részfák férnek el a processzor gyorsítótárában (vagy egy cache line-on belül).
 
-A fordítóban használt aréna implementáció a fent bemutatott léptetéses mutatót használja a memória kiosztásához. Ezen felül ahelyett, hogy csak egyszer foglalna le memóriát, képes foglalni újabb blokkokat, ha kifogy a helyből. A korábbiak nem kerülnek átmásolásra, vagy felszabadításra, hogy a kiosztott azonosítók ne kerüljenek érvénytelen állapotba az aréna élettartamának végéig. Ezen blokkok határán persze megtörik a memóriafolytonosság, azonban ez egyetlen nagyobb ugrást jelent blokkonként, amikből megfelelő kezdeti méretek mellett egyetlen is elég lesz az arénának az egész fordítás idejére. Továbbá, az implementált aréna egy \texttt{template} paraméteren keresztül engedi különböző típusok használatát indexeléshez, ezért tudja a csúcsokat 32 bites, míg a típusokat 16 bites \texttt{unsigned int}-tel azonosítani, figyelve közben az indexek esetleges túlcsordulására is.
+A fordítóban használt aréna implementáció a fent bemutatott léptetéses mutatót használja a memória kiosztásához. Ezen felül ahelyett, hogy csak egyszer foglalna le memóriát, képes foglalni újabb blokkokat, ha kifogy a helyből. A korábbiak nem kerülnek átmásolásra, vagy felszabadításra, hogy a kiosztott azonosítók ne kerüljenek érvénytelen állapotba az aréna élettartamának végéig. Ezen blokkok határán megtörik a memóriafolytonosság, azonban ez egyetlen nagyobb ugrást jelent blokkonként, amikből megfelelő kezdeti méretek mellett egyetlen is elég lesz az arénának az egész fordítás idejére. Továbbá, az implementált aréna egy \texttt{template} paraméteren keresztül engedi különböző típusok használatát indexeléshez, ezért tudja a csúcsokat 32 bites, míg a típusokat 16 bites \texttt{unsigned int}-tel azonosítani, figyelve közben az indexek esetleges túlcsordulására is.
 
 \subsubsection{A \texttt{dynamic\_cast} gyorsítása}
 
@@ -151,7 +151,7 @@ A fordító különböző AST osztályai mind ehhez hasonlóan definiálnak X-ma
 \subsection{Típusrendszer}
 \label{sec:type-system}
 
-Egy programnyelvek közötti fordítónak a típusokat több nyelv típusrendszere szerint is szükséges értelmeznie, amennyiben a kódot szemantikailag is elemezi. A fordító által támogatott nyelvi leszűkítés szándékosan úgy került definiálásra (lásd \ref{sec:lang-subset}. fejezet), hogy a típusok közvetlenül megfeleltethetőek legyenek egymásnak a forrásnyelv és célnyelv között.
+Egy programnyelvek közötti fordítónak a típusokat több nyelv típusrendszere szerint is szükséges értelmeznie, amennyiben a kódot szemantikailag is elemezi. A fordító által támogatott nyelvi leszűkítés szándékosan úgy került definiálásra (ld. \ref{sec:lang-subset}. fejezet), hogy a típusok közvetlenül megfeleltethetőek legyenek egymásnak a forrásnyelv és célnyelv között.
 
 Ez lehetővé teszi a típusok általános kezelését, típusleírókon keresztül, melyek leírják a típus paramétereit (például egészek és lebegőpontos számok esetén a bitszélességet). A típusleírókat utáni internálni tudjuk, azaz egyszer tároljuk csak el az összes azonos paraméterezésű leírót. Ennek köszönhetően egy adott típusleíró (és így típus) egyértelműen leírható egy azonosítóval. A fordító erre jelenleg 16 bites egész számokat használ.
 Ennek előnye, hogy két típus egyenlőségének meghatározása két 16 bites szám összehasonlítását jelenti, mely olcsó művelet a teljes struktúra tagonkénti összehasonlításához képest.
@@ -227,7 +227,7 @@ Juliában a felszín szintű AST eltárolása néhány, a nyelv által nyújtott
     };
 \end{tikzpicture}
 
-\caption{Az \texttt{x = 2 * my\_array[i]} kifejezés AST-je Juliában}
+\caption{Az \texttt{x = 2 * my\_array[i]} kifejezés AST-je Juliában.}
 \label{fig:julia-ast-demo}
 \end{figure}
 
@@ -298,7 +298,7 @@ Ezért a shader fordító által használt C++ oldali AST egy ennél explicitebb
     ;
     \end{tikzpicture}
     
-    \caption{Az \texttt{x = 2 * my\_array[i]} kód eltárolása az általunk használt AST struktúrában}
+    \caption{Az \texttt{x = 2 * my\_array[i]} kód eltárolása az általunk használt AST struktúrában.}
     \label{fig:jl-ast-example}
 \end{figure}
 
@@ -306,7 +306,7 @@ Ez az eltárolás sokkal bőbeszédűbb, egyrészt mivel minden nyelvi elem saj�
 
 A saját AST további előnye, hogy központosítja a C++ fordító és a libjulia közötti interakciót. Miután a fordítás első lépéseként megtörtént ez az átalakítás, a továbbiakban csak egy-két ,,szélsőséges'' esetben szükséges a fordítónak lekérdeznie bármit is a Julia futási környezettől (ilyen például az ismeretlen függvényhívások visszatérési típusának megállapítása). Egyrészről így, ha bármilyen változás történik a Julia AST felépítésében Julia verzióváltás során, egy helyen kell csupán a fordítóban módosítást hozni. Másrészt, az ismételt Juliára várakozás a legköltségesebb művelet az egész fordítás során, ami így egyszerre történik a fordítás legelején.
 
-Kiindulópontként felmerül a Julia típusinformációval rendelkező köztes reprezentációjának (intermediate representation, IR) használata, azonban a fordítóban szándékosan a magas szintű Julia AST-ből indultunk ki. Ennek felépítése a Julia metaprogramozási rendszere miatt muszáj a verziók között stabilnak maradnia, továbbá megőrzi az eredeti kód szerkezetét, mely a hibaüzenetek és a generált GLSL kód szempontjából is előnyös. Ennek egy hátránya, hogy a fordítónak szükséges saját típuskikövetkeztetést végeznie (lásd \ref{ch:theory}. fejezet).
+Kiindulópontként felmerül a Julia típusinformációval rendelkező köztes reprezentációjának (intermediate representation, IR) használata, azonban a fordítóban szándékosan a magas szintű Julia AST-ből indultunk ki. Ennek felépítése a Julia metaprogramozási rendszere miatt muszáj a verziók között stabilnak maradnia, továbbá megőrzi az eredeti kód szerkezetét, mely a hibaüzenetek és a generált GLSL kód szempontjából is előnyös. Ennek egy hátránya, hogy a fordítónak szükséges saját típuskikövetkeztetést végeznie (ld. \ref{ch:theory}. fejezet).
 
 \subsection{Szemantikus elemzés}
 
@@ -361,7 +361,7 @@ function f()::Float32
     return true # OUTPUT: return float(true)
 end
 \end{minted}
-\caption{Sikeres fordítást elváró tesztfájl}
+\caption{Sikeres fordítást elváró tesztfájl.}
 \label{subfig:conf-test-valid}
 \end{subfigure}
 \hfill
@@ -373,7 +373,7 @@ function main()
     local a::Float32 # ERROR: redeclaration
 end
 \end{minted}
-\caption{Sikertelen fordítást elváró tesztfájl}
+\caption{Sikertelen fordítást elváró tesztfájl.}
 \label{subfig:conf-test-invalid}
 \end{subfigure}
 \caption{Példák megfelelőségi tesztek során használt tesztfájlokra.}

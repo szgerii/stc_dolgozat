@@ -6,11 +6,11 @@
 A grafikus processzorok (graphics processing unit, GPU) hatékony megoldást nyújtanak erősen párhuzamosított számítások elvégzésére, mivel az architektúrájuk az alapoktól kezdve egyetlen utasítás több adaton való elvégzésére lett tervezve (single instruction, multiple data, SIMD). Ez lehetővé teszi a hatékony, nagy mennyiségű párhuzamosítást, amíg a végrehajtott utasítássorozat nem változik, csupán annak bemenetei.
 
 A GPU-n történő futtatáshoz azonban szükséges, hogy a párhuzamosított kód szintaktikailag és szemantikailag eltérjen a számítógép processzorán (central processing unit, CPU) futtatott kódtól.
-A kód elvárt formáját a program által használt grafikus, vagy általános célú GPU számításokra szánt alkalmazásprogramozási felület (application programming interface, API) határozza meg. Ez hagyományosan egy doménspecifikus nyelv (domain-specific language, DSL), például az OpenGL (Open Graphics Library) API által használt GLSL (OpenGL Shading Language) \cite{OGLManual, GLSLManual}. Modern API-k általában már C vagy C++ nyelvekre épülő általános célú programnyelveket (general-purpose programming language, GPL) használnak, saját korlátozásokkal szigorítva, valamint GPU-specifikus kiegészítésekkel bővítve azt. Ilyen a CUDA (Compute Unified Device Architecture) által használt CUDA C++, az OpenCL (Open Computing Language) által használt OpenCL C nyelvváltozat, vagy a Metal által használt MSL \cite{CUDA, OpenCL, MetalDocs, MSLSpec}.
+A kód elvárt formáját a program által használt grafikus vagy általános célú GPU számításokra szánt alkalmazásprogramozási felület (application programming interface, API) határozza meg. Ez hagyományosan egy doménspecifikus nyelv (domain-specific language, DSL), például az OpenGL (Open Graphics Library) API által használt GLSL (OpenGL Shading Language) \cite{OGLManual, GLSLManual}. Modern API-k általában már C vagy C++ nyelvekre épülő általános célú programnyelveket (general-purpose programming language, GPL) használnak, saját korlátozásokkal szigorítva, valamint GPU-specifikus kiegészítésekkel bővítve azt. Ilyen a CUDA (Compute Unified Device Architecture) által használt CUDA C++, az OpenCL (Open Computing Language) által használt OpenCL C nyelvváltozat, vagy a Metal által használt MSL \cite{CUDA, OpenCL, MetalDocs, MSLSpec}.
 
 Ez a nyelvi különválasztás hagyományos programfejlesztés során egy elfogadható kompromisszum: bár a különböző nyelvek használata kihívást jelenthet a kód architektúrájának felépítése során, a nyelvek olyan lehetőségekhez adnak a programozónak hozzáférést, melyek a CPU-n nem léteznek. A hátrány azonban élesebbé válik, ha a párhuzamosítandó kód külső forrásból érkezik. Ilyen lehet például egy programkönyvtár, mely a kódot a végfelhasználótól kapja meg futásidőben (például függvényként, ha az adott programnyelv a függvényeket első osztályú értékként kezeli). Ekkor a könyvtár kénytelen vagy a CPU-n futtatni az adott függvényt, vagy a felhasználótól elvárni, hogy GPU-n futtatható kódot írjon, amely feltételez némi GPU-programozási ismeretet.
 
-A dolgozat célja a problémára egy részleges megoldást nyújtani a Julia \cite{JuliaLang} programozási nyelvre nézve, egy fordítóprogramon keresztül, amely képes a Julia egy bizonyos korlátozásoknak megfelelő leszűkítését GLSL shader kódra fordítani. A Julia természetes választás a problémához, mivel egy magas szintű GPL, melyben matematikai fogalmak gyakran beépített, első osztályú nyelvi elemként jelennek meg, ezzel lehetővé téve, hogy hatékonyan végzett numerikus számítások forráskódja letisztult, modern, és programozásban kevésbé jártas matematikusoknak is elérhető maradjon. A fordítóprogram maga a Shader Transpiler Core elnevezést kapta, a továbbiakban egyszerűen STC néven hivatkozunk rá.\footnote{A ,,Core'' utótagot \aref{ch:impl}. fejezetben bemutatott architektúra indokolja.}
+A dolgozat célja a problémára egy részleges megoldást nyújtani a Julia \cite{JuliaLang} programozási nyelvre nézve, egy fordítóprogramon keresztül, amely képes a Julia egy bizonyos korlátozásoknak megfelelő leszűkítését GLSL shader kódra fordítani. A Julia természetes választás a problémához, mivel egy magas szintű GPL, melyben matematikai fogalmak gyakran beépített, első osztályú nyelvi elemként jelennek meg, ezzel lehetővé téve, hogy hatékonyan végzett numerikus számítások forráskódja letisztult, modern, és programozásban kevésbé jártas matematikusoknak is elérhető maradjon. A fordítóprogram maga a Shader Transpiler Core (STC)\footnote{STC elérhető: \url{https://github.com/ShaderTranspiler/stc}} elnevezést kapta, a továbbiakban eszerint hivatkozunk rá.\footnote{A ,,Core'' utótagot \aref{ch:impl}. fejezetben bemutatott architektúra indokolja.}
 
 \section{Kapcsolódó munkák}
 
@@ -48,7 +48,7 @@ A JuliaGPU a Julia fordító által, típuskikövetkeztetés után generált LLV
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.2}
 \caption[A tárgyalt módszerek összehasonlítása]{A tárgyalt módszerek összehasonlítása.}
-\begin{tabularx}{\linewidth}{@{} | L{1.0} | L{1.1} | L{1.1} | c | c | L{0.8} | @{}}
+\begin{tabularx}{\linewidth}{@{} | L{1.1} | L{1.1} | L{1.0} | c | c | L{0.8} | @{}}
 \hline
  & \textbf{Bemenet} & \textbf{Kimenet} & \textbf{Fordítás} & \textbf{Futtatás}
    & \textbf{Grafikus API mellett} \\
@@ -57,7 +57,7 @@ Rust GPU       & Rust, külön shader crate & \spirv & AOT & nem & igen \\
 \hline
 ComputeSharp   & C\#, egy interfészt implementáló \texttt{struct} & HLSL / DXIL & AOT & igen & igen \\
 \hline
-Taichi         & Pythonba ágyazott DSL & API-függő (pl.~\spirv, PTX) & AOT / JIT & igen & részben \\
+Taichi         & Pythonba ágyazott DSL & API-függő (pl.~\spirv, PTX) & AOT, JIT & igen & részben \\
 \hline
 JuliaGPU       & Julia enyhe leszűkítése & gyártó- és/vagy API-függő (pl.~PTX, kernel \spirv) & JIT & igen & interop. réteggel \\
 \hline
@@ -102,8 +102,7 @@ Az eddig tárgyaltak, valamint azok továbbgondolása alapján a fordítóprogra
     \item[Elérhetőség.] A fordító könnyen integrálható tetszőleges Julia projektbe, egy, a beépített csomagkezelőn (Pkg \cite{Pkg}) keresztül használható könyvtárként.
 \end{description}
 
-\todo{eredményekbe felidézni ezt a listát, számokkal meg miegymással validálni a követelményeket}
-
+\begin{thesisonly}
 \section{A dolgozat felépítése}
 
 \ifbool{tdk}{}{
@@ -115,6 +114,7 @@ Ezután \aref{ch:impl}. fejezetben bemutatjuk az implementációs részleteket, 
 A dolgozat \aref{ch:appl}. fejezetben a fordító alkalmazására ad példákat. Bevezetjük a parametrikus görbék és felületek matematikájának alapjait, majd bemutatjuk, hogyan teszi lehetővé az STC a GeometryGraph könyvtárban a GPU-oldali tesszellációt ezen geometriák számára. Egy egyszerű, Shadertoy \cite{Shadertoy} jellegű alkalmazáson keresztül adunk példát a generált GLSL kód fragment shaderként használatára is.
 \Aref{ch:perf}. fejezetben méréseken keresztül vizsgáljuk az elért eredményeket. Bemutatjuk a fordító által lehetővé tett gyorsításokat a GeometryGraph könyvtárban, illetve a shader generálás idejének kihatását a dinamikus geometriák frissítésére nézve. Továbbá, az itt bemutatott színterek megerősítik, hogy a bevezetett nyelvi leszűkítés elegendő akár komplex, iteratív számításokra épülő parametrikus függvények leírására is.
 Végül \aref{ch:sum}. fejezetben összefoglaljuk a dolgozat eredményeit, összevetjük azokat a kitűzött célokkal, valamint példát adunk néhány továbbfejlesztési lehetőségre.
+\end{thesisonly}
 
 \ifbool{tdk}{}{
 \section{Hozzájárulások a könyvtárhoz}

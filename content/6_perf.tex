@@ -3,7 +3,6 @@
 
 \section{Mérési környezet és módszertan}
 
-\begin{thesisonly}
 \begin{table}[H]
 \centering
 \caption{A mérések során használt számítógép fő paraméterei}
@@ -24,8 +23,8 @@
   \hline
 \end{tabular}
 \end{table}
-\end{thesisonly}
 
+\begin{comment}
 \begin{tdkonly}
 \todo{B gép memória, PCIe ellenőrzése}
 \todo{táblázatban sortörések}
@@ -50,14 +49,12 @@
 \end{tabular}
 \end{table}
 \end{tdkonly}
+\end{comment}
 
-A méréseket a Julia 1.13.4-os verziója mellett végeztük el, amely azok rögzítésekor a legfrissebb stabil verzió volt. Az egységes kirajzolási teher érdekében a GeometryGraph minden elvégzett mérés során egy 1280 x 720 pixel felbontású ablakot használt. A \ifbool{tdk}{GPU-k}{GPU} és az operációs rendszer energiagazdálkodási beállítása a legjobb teljesítményre törekvő értékekre lett állítva a mérések megkezdése előtt.\footnote{Ez NVIDIA alatt pontosan a ,,Power management mode'' beállítás ,,Prefer maximum performance'' értékét jelenti.} A mérések során kizárólag egy terminál, és a belőle indított Julia folyamatok futottak a számítógépeken. Minden mérés egy önálló, újonnan indított Julia folyamatban futott, mely az adott rendszeren elérhető összes logikai szálat felhasználhatja. A mérések a színteret nem igénylő esetekben is (például fordítási idők mérése) a GeometryGraph munkafolyamatának részeként kerültek rögzítésre, hogy az adatok a fordítót a valós felhasználás körülményei között jellemezzék. Ez alól kivételt képeznek a generált fordítási bemenetek, melyekhez nem lenne köthető GeometryGraph színtér.
+A méréseket a Julia 1.13.4-os verziója mellett végeztük el, amely azok rögzítésekor a legfrissebb stabil verzió volt. Az egységes kirajzolási teher érdekében a GeometryGraph minden elvégzett mérés során egy 1280 x 720 pixel felbontású ablakot használt. A GPU és az operációs rendszer energiagazdálkodási beállítása a legjobb teljesítményre törekvő értékekre lett állítva a mérések megkezdése előtt.\footnote{Ez NVIDIA alatt pontosan a ,,Power management mode'' beállítás ,,Prefer maximum performance'' értékét jelenti.} A mérések során kizárólag egy terminál és a belőle indított Julia folyamatok futottak a számítógépeken. Minden mérés egy önálló, újonnan indított Julia folyamatban futott, mely az adott rendszeren elérhető összes logikai szálat felhasználhatja. A mérések a színteret nem igénylő esetekben is (például fordítási idők mérése) a GeometryGraph munkafolyamatának részeként kerültek rögzítésre, hogy az adatok a fordítót a valós felhasználás körülményei között jellemezzék. Ez alól kivételt képeznek a generált fordítási bemenetek, melyekhez nem lenne köthető GeometryGraph színtér.
 A CPU időtartamokat a Julia beépített \texttt{time\_ns} függvénye által adott időbélyegek különbségeként rögzítjük, mely a méréshez használt rendszeren 100 ns-os léptéket használ.
-\begin{tdkonly}
-  \todo{ha maradnak a 3050 mérések, akkor ahhoz is megnézni}
-\end{tdkonly}
 
-Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az összes ismételt folyamat mintáinak összesítéseként számoljuk. A mérések \ifbool{tdk}{az RTX 4060 gépen}{} megismétlésre kerültek egy későbbi időpontban, azonos körülmények között: a medián 252 mérésből 237 esetén maximum 5\%-on belüli eltérést mutatott. A kivételek mind a többszálas CPU végrehajtásra épülő módszerben jelentkeztek, valószínűleg eltérő ütemezésnek köszönhetően, és egyik sem haladja meg a folyamatok közötti szórást.
+Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az összes ismételt folyamat mintáinak összesítéseként számoljuk. A mérések megismétlésre kerültek egy későbbi időpontban, azonos körülmények között: a medián 252 mérésből 237 esetén maximum 5\%-on belüli eltérést mutatott. A kivételek mind a többszálas CPU végrehajtásra épülő módszerben jelentkeztek, valószínűleg eltérő ütemezésnek köszönhetően, és egyik sem haladja meg a folyamatok közötti szórást.
 
 \section{Mérések során használt színterek}
 \label{sec:perf-scenes}
@@ -103,7 +100,9 @@ Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az
   \todo{TDK mérések színtér táblázat}
 \end{tdkonly}
 
-\Aref{sec:perf-gpu-vs-cpu}. fejezetben végzett mérésekhez szükséges kényszeríteni a geometria frissítését. Ehhez a mérések minden 8. képkockában felhasználói interakciót szimulálva érvénytelenítik a színteret, és kiváltják a geometriák frissítését. Ezeket a képkockákat a továbbiakban \textit{kiváltott képkockának} nevezzük, és a színtereknél egyenként megadjuk, hogy mi történik pontosan ezekben a képkockákban.
+\Aref{sec:perf-gpu-vs-cpu}. fejezetben végzett mérésekhez szükséges kényszeríteni a vizsgált geometria frissítését. Ehhez a tesszellációra vonatkozó mérések minden 8. képkockában felhasználói interakciót szimulálva érvénytelenítik a színteret, és kiváltják a geometriák frissítését. Ezeket a képkockákat a továbbiakban \textit{kiváltott képkockának} nevezzük, a pontos érvénytelenítési lépést pedig színterenként definiáljuk.
+
+A továbbiakban bemutatjuk az alkalmazott színtereket, azok célját a mérésekre nézve, valamint az általuk használt, kiváltott képkockánként futó érvénytelenítési lépés pontos viselkedését. A színterekhez tartozó forráskódot \aref{ch:appendix-perf-scene-codes}. függelék tartalmazza.
 
 \paragraph{\textbf{Tórusz}}
 A tórusz parametrikus függvényét, adott $0 < R \in \mathbb{R}$ és $0 < r < R$ értékek mellett a következő módon kapjuk:
@@ -175,9 +174,11 @@ közelítjük, és a $\sigma(x,y) = (x, y, u(x, y, t)) \quad (0 \le x \le a, 0 \
 
 A kiváltott képkockák a $t$ időértéket léptetik. Egy minta kiszámítása $M^2$ tagot jelent, melyek mindegyike nem-triviális, különálló matematikai számításokat igényel, így a mintánkénti költség $M$-mel négyzetes arányban növekszik.
 \begin{tdkonly}
-Továbbá, a színtér tartalmaz további $K^2 \quad (0 \le K \in \mathbb{N})$ mennyiségű felületet, rácsba rendezve, melyek a végtelen sor tagjait képező módusokat jelenítik meg.
+\todo{csak akkor megtartani ha az atlaszok bent maradnak}
+Továbbá, a színtér tartalmaz további $L^2 \quad (0 \le L \in \mathbb{N})$ mennyiségű felületet, rácsba rendezve, melyek a végtelen sor tagjait képező módusokat jelenítik meg.
 A színtér így a nagy mintánkénti költségű, iteratív számítások esetét vizsgálja.
-$M$ és $K$ értékei mérésenként rögzítettek; $M$ 1 és 128 között változik, míg $K$ 0 és 16 között.
+$M$ és $L$ értékei mérésenként rögzítettek; $M$ 1 és 128 között változik, míg $L$ 0 és 16 között.
+\todo{Ezt csak akkor benne hagyni, ha bekerülnek az ezeket is vizsgáló mérések.}
 \end{tdkonly}
 \begin{thesisonly}
 A színtér így a nagy mintánkénti költségű, iteratív számítások esetét vizsgálja.
@@ -227,14 +228,14 @@ Először a fordító futási idejét vizsgáljuk, a korábbiakban definiált pa
 \end{tabular}
 \end{table}
 
-A következő méréseket szigorúan a fordítóprogramra tekintettel közöljük: a fordítási időtartam kezdetének a Juliából tett \mintinline{julia}{ShaderTranspiler.transpile} függvény meghívásának tekintjük, végének annak visszatérését.
-Ez a fordítási folyamat mellett tartalmaz Julia-oldali többletmunkát is, mivel az eredményül kapott szöveget átmásolja a Julia által kezelt memóriába, azonban ez az az időtartam, amely a legtöbb felhasználási esetben mérvadó.
+A következő méréseket szigorúan a fordítóprogramra tekintettel közöljük: a fordítási időtartam kezdetének a Juliából tett \mintinline{julia}{ShaderTranspiler.transpile} függvény meghívását tekintjük, végének annak visszatérését.
+Ez a fordítási folyamat mellett tartalmaz Julia-oldali többletmunkát is, mivel az eredményül kapott szöveget átmásolja Julia által kezelt memóriába, azonban ez az az időtartam, amely a legtöbb felhasználási esetben mérvadó.
 
-A mérést első és későbbi fordítások összehasonlításával végezzük el. Minden bemenettel 200 Julia folyamatot indítottunk, melyek mindegyike 11 fordító hívást végzett. Az első fordításokat ezek alapján bemenetenként 200, a későbbieket bemenetenként 2000 minta alapján összesítjük.
+A mérést első és későbbi fordítások összehasonlításával végezzük el. Minden bemenettel 200 Julia folyamatot indítottunk, melyek mindegyike 11 fordítóhívást végzett. Az első fordításokat ezek alapján bemenetenként 200, a későbbieket bemenetenként 2000 minta alapján összesítjük.
 
 \begin{table}[H]
 \centering
-\caption[A fordítási idő mérési eredményei]{A fordítási idő mérési eredményei ms-ban. Az arány az első és későbbi futtatások mediánjának arányát közli.}
+\caption[A fordítási idő mérési eredményei]{A fordítási idő mérési eredményei ms-ban. Az ,,Arány'' oszlop az első és későbbi futtatások mediánjának arányát közli.}
 \label{tab:transpile-times}
 \begin{tabular}{|l|l|r|r|r|r|r|}
 \hline
@@ -273,7 +274,7 @@ A mérések szórása minden esetben 0,08 ms alatti, a 95. percentilis pedig leg
 Az első fordítás minden bemenetnél valamennyi többletköltséggel jár: a színterekből átvett bemeneteknél ez kb. 0,2 ms, a generált bemeneteknél 0,4--0,5 ms. Mivel maga a többlet a teljes fordítási időnél jelentősen lassabban nő, így az első és későbbi fordítások aránya a bemenet mérete szerint csökken.
 Érdemes megemlíteni, hogy a GeometryGraph futásidejű, dinamikus frissítései jellemzően a későbbi, gyorsabb fordításokat váltják ki (bár az első fordítás esete is bőven belefér egy képkocka időkeretébe).
 
-Megfigyelhető továbbá, hogy a vizsgált tartományban a fordítási idő körülbelül lineárisan nő a bemeneti AST csúcsok számával. \Aref{fig:transpile-scaling}. ábra a kezdeti és későbbi fordítási idők mediánjait mutatja a csúcsok függvényében, illetve a legkisebb négyzetek módszerével azokra illesztett egyeneseket. A kezdeti fordításokra adott egyenes meredeksége 0,444 \textmu{}s/csúcs, a későbbi fordításoké 0,397 \textmu{}s/csúcs (ez rendre $\sim$2,25 és $\sim$2,5 millió csúcsot jelent másodpercenként). A modellek alapján becsülve az állandó költséget, ez rendre 0,450 ms és 0,264 ms első és későbbi fordítások esetén.
+Megfigyelhető továbbá, hogy a vizsgált tartományban a fordítási idő körülbelül lineárisan nő a bemeneti AST csúcsok számával. \Aref{fig:transpile-scaling}. ábra a kezdeti és későbbi fordítási idők mediánjait mutatja a csúcsok függvényében, illetve a legkisebb négyzetek módszerével azokra illesztett egyeneseket. A kezdeti fordításokra adott egyenes meredeksége 0,444 \textmu{}s/csúcs, a későbbi fordításoké 0,397 \textmu{}s/csúcs (ez előbbinél $\sim$2,25, utóbbinál $\sim$2,5 millió csúcsot jelent másodpercenként). A modellek alapján becsülve az állandó költséget, ez rendre 0,450 ms és 0,264 ms első és későbbi fordítások esetén.
 
 \begin{figure}[H]
 \centering
@@ -294,7 +295,7 @@ Megfigyelhető továbbá, hogy a vizsgált tartományban a fordítási idő kör
 \label{fig:transpile-scaling}
 \end{figure}
 
-Bár kizárólag a fordítóból kiindulva a shader generálás történhet akár képkockánként is valós időben, a teljes shader fordítás része a grafikus illesztőprogram által végrehajtott GLSL fordítás is, melynek költségét, a GeometryGraph egyéb inicializációs költségei mellett a következő fejezet vizsgálja.
+Bár kizárólag a fordítóból kiindulva a shader generálás történhet akár képkockánként is egy valós idejű alkalmazásban, a teljes shader fordítás része a grafikus illesztőprogram által végrehajtott GLSL fordítás is, melynek költségét (a GeometryGraph egyéb inicializációs költségei mellett) a következő fejezet vizsgálja.
 
 \section{GeometryGraph}
 
@@ -366,8 +367,8 @@ A felhasználó szempontjából a legmeghatározóbb intervallum az, amely egy m
 A következő összehasonlításokban négy végrehajtási módszert vizsgálunk:
 \begin{description}
 \item[CPU, eredeti.] A GeometryGraph eredeti megvalósítása. A parametrikus függvények kiértékelése a CPU-n történik, egyszálas végrehajtással. A háromszögelést szintén a CPU végzi, majd az így kapott háromszögháló kerül feltöltésre a GPU-ra.
-\item[CPU, 1 szál és CPU, 16 szál.] A kiértékelést a CPU végzi (1 vagy 16 szálon), majd a kapott pontok feltöltésre kerülnek a GPU-ra, ahol a háromszögháló összeállítása történik.
-\item[GPU.] A kiértékelés az STC által generált compute shader segítségével történik, a GPU-n. A háromszögelés itt is a GPU-n történik, azonban nem szükséges előtte az adatokat feltölteni. 
+\item[CPU, 1 szál és CPU, 16 szál.] A kiértékelést a CPU végzi (1 vagy 16 szálon), majd a kapott pontok feltöltésre kerülnek a GPU-ra, ahol a háromszögháló összeállítása történik. Fontos megemlíteni, hogy a GeometryGraph szándékosan nem használ több szálat egyetlen csúcs kiértékeléseinek párhuzamosítására\footnote{Egyrészt a gráf frissítésére használt algoritmus párhuzamosítja az egyes csúcsok frissítését, mely a csúcsonkénti párhuzamosítással együtt könnyen az ütemező túlterheléséhez vezethet. Másrészt, ez elvárná a felhasználótól, hogy a kiértékelő függvények megadásakor ügyeljen annak az önmagával történő párhuzamos végrehajtás szálbiztonságára is.}; a mérések során a 16 szálas módszer arra szolgál, hogy a GPU-alapú módszert össze tudjuk vetni a CPU által nyújtott párhuzamosítási lehetőségekkel is.
+\item[GPU.] A kiértékelés az STC által generált compute shader segítségével a GPU-n történik, \aref{sec:appl-gg-tess}. fejezetben bemutatott módszer szerint. A háromszögelés itt is a GPU-n történik, azonban mivel az eredmény GPU-oldali pufferben kerül előállításra, itt nem szükséges az adatokat külön lépésben feltölteni. 
 \end{description}
 
 A képkockánkénti munkafolyamat többi része megegyezik a különböző módszerek között. A \textit{CPU, 1 szál} és \textit{CPU, 16 szál} módszerek kifejezetten a mérésekhez kerültek megvalósításra, ezek célja, hogy a GPU-n kiértékelő módszer előnyeit ne csak az eredeti, egyszálas és CPU-központú megközelítéshez, hanem egy erősebb CPU-módszerhez is viszonyíthassuk.
@@ -491,7 +492,7 @@ A késleltetésben mért felgyorsulás az itt mutatott számok alatt marad, mive
 \label{fig:perf-torus-drum}
 \end{figure}
 
-Az egyszerű tórusz esetén (lásd \ref{subfig:perf-torus-latency}. ábra) a késleltetés csökkenése kisebb mértékű \aref{fig:perf-bk-latency}. ábrán látható, Boy-féle felületnél kapott csökkenéshez képest.
+Az egyszerű tórusz esetén (ld. \ref{subfig:perf-torus-latency}. ábra) a késleltetés csökkenése kisebb mértékű \aref{fig:perf-bk-latency}. ábrán látható, Boy-féle felületnél kapott csökkenéshez képest.
 A GPU-módszer ráadásul itt hasonló késleltetést eredményez a Boy-féle felülethez (14,4 ms) $2500^2$ mintánál. A 16 szálas CPU-módszer $1000^2$ mintáig (9,6 ms), az egyszálas $750^2$ mintáig (13,9 ms) képes a 60 FPS-es időkereten belül maradni.
 
 A dobmembrán (\aref{subfig:perf-drum-latency}. ábra) a nagy mintánkénti számítási költség esetét mutatja be. $750^2$ minta mellett a GPU-módszer a vizsgált módusok közül az $M = 48$ esetig (14,7 ms) marad a 60 FPS időkeretén belül, míg a 16 szálas CPU-módszer $M = 2$ (13,8 ms) felett lépi át ezt a küszöböt. Egyszálas esetben már az $M = 1$ (29,6 ms) is meghaladja a keretet.
@@ -516,7 +517,7 @@ A 16 szálas CPU-módszerrel összevetve, a GPU-módszer $M = 8$ mellett 70-szer
 \label{fig:perf-knot-latency}
 \end{figure}
 
-A görbék esetét vizsgálva (lásd \ref{fig:perf-knot-latency}. ábra) a GPU-oldali tesszelláció nem nyújt előnyt: a GPU-módszer a 16 szálas CPU-módszerhez képest minden vizsgált mintaszámnál 3--10\%-kal lassabb, az egyszálasnál pedig körülbelül $10^5$ minta felett gyorsabb. Mivel a görbét egyetlen paraméter mentén mintavételezünk, így a gyakorlatban előforduló mintaszámok jelentősen kisebbek a felületeknél látottaknál. Nagy mintaszámnál itt is a kiértékelésen kívüli lépések dominálnak. Továbbá, a jelenlegi implementáció minden görbét visszaolvas a CPU-ra, hogy a könyvtár vonal kirajzolója el tudja rajta végezni a megfelelő előkészítéseket új shaderek bevezetése nélkül. Emiatt a kiértékelésen nyert időt felemészti a visszaolvasás.
+A görbék esetét vizsgálva (ld. \ref{fig:perf-knot-latency}. ábra) a GPU-oldali tesszelláció nem nyújt előnyt: a GPU-módszer a 16 szálas CPU-módszerhez képest minden vizsgált mintaszámnál 3--10\%-kal lassabb, az egyszálasnál pedig körülbelül $10^5$ minta felett gyorsabb. Mivel a görbét egyetlen paraméter mentén mintavételezünk, így a gyakorlatban előforduló mintaszámok jelentősen kisebbek a felületeknél látottaknál. Nagy mintaszámnál itt is a kiértékelésen kívüli lépések dominálnak. Továbbá, a jelenlegi implementáció minden görbét visszaolvas a CPU-ra, hogy a könyvtár vonal kirajzolója el tudja rajta végezni a megfelelő előkészítéseket új shaderek bevezetése nélkül. Emiatt a kiértékelésen nyert időt felemészti a visszaolvasás.
 
 Bár lehetséges lenne a görbék tesszellációjának további optimalizációja (például a visszaolvasás elkerülésével), a görbéknél jellemző mintaszámok mellett a CPU egyszálas kiértékelése már bőven elegendő a valós idejű tesszellációhoz. Megállapítjuk tehát, hogy bár a módszer alkalmazható parametrikus görbék és felületek esetében egyaránt, a felületekre nézve jelentősebb gyorsulás érhető el, mint a görbék esetében.
 
