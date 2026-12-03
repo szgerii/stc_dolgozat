@@ -67,7 +67,7 @@ Mivel ezek megvalósítása már önmagában jelentős kihívást jelent, így a
     \item[Statikus típusozás.] A deklarációkban explicit megadott, vagy kikövetkeztett típusok nem írhatóak felül későbbi kód által.
 \end{description}
 
-Ha egy program ezeknek nem felel meg, a fordító típushibával jelzi a problémát, ez \aref{fig:cli-type-mismatch}. ábrán látható a fordító parancssoros felületén keresztül. \Aref{fig:lang-subset-examples}. ábra a második szabályra ad néhány jellegzetes példát.
+\ifbool{tdk}{Ha egy program ezeknek nem felel meg, a fordító típushibával jelzi a problémát, ez \aref{fig:cli-type-mismatch}. ábrán látható a fordító parancssoros felületén keresztül.}{} \Aref{fig:lang-subset-examples}. ábra a második szabályra ad néhány jellegzetes példát.
 
 \begin{figure}[htbp]
     \centering
@@ -106,6 +106,7 @@ x = 2
     \label{fig:lang-subset-examples}
 \end{figure}
 
+\begin{tdkonly}
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{images/cli/type_mismatch.png}
