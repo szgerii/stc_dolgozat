@@ -26,7 +26,6 @@
 
 \begin{comment}
 \begin{tdkonly}
-\todo{B gép memória, PCIe ellenőrzése}
 \todo{táblázatban sortörések}
 \begin{table}[H]
 \centering  
@@ -608,6 +607,43 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
 
 \begin{figure}[H]
 \centering
+\pgfplotstableread[col sep=comma]{timings/sync_local_latency.csv}\synclocal
+\pgfplotstableread[col sep=comma]{timings/sync_abs_latency.csv}\syncabs
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, ymode=log,
+             xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\scriptsize}]
+  \addplot[route cpu16] table[x=samples, y=cpu16] {\synclocal}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=samples, y=gpu]   {\synclocal}; \addlegendentry{GPU}
+  \addplot[fps line, domain=5e4:8e6, samples=2] {1000/60}; \addlegendentry{60 FPS}
+\end{axis}
+\end{tikzpicture}
+\caption{Lokális szélsőértékek}
+\label{subfig:perf-sync-local}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, ymode=log,
+             xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\scriptsize}]
+  \addplot[route cpu16] table[x=samples, y=cpu16] {\syncabs}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=samples, y=gpu]   {\syncabs}; \addlegendentry{GPU}
+  \addplot[fps line, domain=5e4:8e6, samples=2] {1000/60}; \addlegendentry{60 FPS}
+\end{axis}
+\end{tikzpicture}
+\caption{Abszolút szélsőértékek}
+\label{subfig:perf-sync-abs}
+\end{subfigure}
+\caption{A ,,Domborzat'' felület és a kétféle szélsőérték késleltetése (mediánok).}
+\label{fig:perf-sync-latency}
+\end{figure}
+
+\begin{figure}[H]
+\centering
 \pgfplotstableread[col sep=semicolon]{timings/sync_breakdown.csv}\syncbd
 \begin{tikzpicture}
 \begin{axis}[xbar stacked, bar width=10pt,
@@ -626,18 +662,38 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
   \addplot table[x=other,    y expr=\coordindex] {\syncbd}; \addlegendentry{egyéb}
 \end{axis}
 \end{tikzpicture}
-\caption{A ,,Domborzat'' színtér késleltetése $2500^2$ minta mellett, módszerenként (mediánok).}
+\caption{A ,,Domborzat'' felület késleltetése $2500^2$ minta mellett, módszerenként (mediánok).}
 \label{fig:perf-sync-breakdown}
 \end{figure}
 
-% fbm low cost sync, high cost sync
-% analysis
-% 3050 mention
+Amennyiben egy GPU-n tesszellált geometria mintáit egy CPU-n kiértékelt csúcs is felhasználja, azokat a mintákat először, a megfelelő szinkronizáció alkalmazása után, szükséges visszaolvasni a CPU-ra, mely többletköltséggel jár az összesített késleltetésre nézve. Ezt az esetet mutatja be a Domborzat felületen az abszolút szélsőértékek (alacsony számítási költség), illetve a lokális szélsőértékek (magas számítási költség) keresése.
+
+\Aref{fig:perf-sync-latency}. ábra ezen szélsőértékeket kereső színterek késleltetését mutatja. Fennáll az eddigiek során igaz állítás, miszerint a GPU-oldali módszer gyorsabb a CPU-oldaliaknál felületek esetén, azonban csökken a nyereség mértéke. $750^2$ mintánál az abszolút szélsőértékek esetén 2,05-ször gyorsabb a GPU (7,4 ms és 15,2 ms), míg a lokális szélsőértékek esetén 1,61-szer (12,9 ms és 20,8 ms). Ez még mindig egy jelentős gyorsulás (lokális szélsőértékek esetén $750^2$ minta mellett csak a GPU-módszer marad a 60 FPS képkockánkénti időkeretén belül), azonban az előző mérésekhez képest jól látható, hogy gyengébben teljesít az új módszer.
+
+\Aref{fig:perf-sync-breakdown}. ábra bemutatja a többletmunka komponenseit. A visszaolvasás $2500^2$ minta esetén már önmagában 31 ms-nyi többletmunkát jelent, mely meghaladja az abszolút értékek keresésével töltött időt. Lokális szélsőértékek keresése esetén az azokat meghatározó algoritmus dominálja az késleltetést, azonban
+
+Tehát összességében visszaolvasás esetén is a GPU-módszer produkálta a legjobb időket, azonban a színtér frissítésének valós idejű végrehajtása már sokkal szűkebb halmazán teljesült a méréseknek, mint az általános esetben. A módszer előnyének mértékére továbbá jelentős kihatással van a CPU-n végzett munka időköltsége is.
+
+Érdemes megemlíteni, hogy a méréseket részben megismételtük egy másik, NVIDIA GeForce RTX 3050 grafikus kártyával rendelkező számítógépen, mely a PCIe 3.0 szabvány \cite{PCIE3} helyett PCIe 4.0 szabványt \cite{PCIE4} támogató alaplapot használ (mindkét esetben 8 sávval), így a GPU is azon keresztül csatlakozik a rendszer többi részéhez. Ez magasabb sávszélességet nyújt a rendszer- és GPU-memória közötti adatátvitelre (irányonként elméletben $\sim$7,9 GB/s helyett $\sim$15,8 GB/s), így a visszaolvasás GPU-másolásának ideje is közel felére csökkent: $2500^2$ minta esetén 15,4 ms-ról 7,8 ms-ra, ami $\sim$6,5 GB/s helyett $\sim$12,8 GB/s mért sávszélességnek felel meg.\footnote{Mintánként 4 darab 32-bites lebegőpontos számot tárolunk.} A CPU-módszerek feltöltési ideje is hasonló mértékben csökkent (23,1 ms-ról 12,7 ms-ra). Mivel a két rendszer CPU és GPU komponense is eltér, a teljes késleltetést nem vetjük össze közvetlenül, azonban a mérés rámutat, hogy a CPU és GPU közötti adatmozgatásra elérhető sávszélesség (és így a használt busz interfész) jelentős kihatással lehet a tesszelláció ezen esetére. A többi mérés során, ahol nem történik a GPU-ról jelentős adatmozgatás rendszermemóriába és a kiértékelés sebessége a domináns, a GPU-módszer mérései \aref{tab:bench-specs}. táblázatban ismertetett számítógépen gyorsabb eredményeket produkáltak.
 
 \subsubsection{Alacsony mintaszámű felületek}
 
-% CPU vs GPU plot
-% conclusion
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=comma]{timings/crossover.csv}\crosslat
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.5\linewidth, height=4.5cm, xmode=log, log basis x=2,
+             xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
+             legend pos=north west, legend style={font=\scriptsize}]
+  \addplot[route cpu1]  table[x=samples, y=cpu1]  {\crosslat}; \addlegendentry{CPU, 1 szál}
+  \addplot[route cpu16] table[x=samples, y=cpu16] {\crosslat}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=samples, y=gpu]   {\crosslat}; \addlegendentry{GPU}
+\end{axis}
+\end{tikzpicture}
+\caption{A tórusz tesszellációjának késleltetése kis mintaszámok mellett (mediánok).}
+\label{fig:perf-crossover}
+\end{figure}
+
 
 \end{tdkonly}
 
