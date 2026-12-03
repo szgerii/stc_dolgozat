@@ -194,5 +194,12 @@ A program használatát \aref{sec:user-shader-sandbox}. fejezetben mutatjuk be.
 \end{thesisonly}
 
 \begin{tdkonly}
-yea\todo{ShaderSandbox screenshotok, mivel TDK-ban nincs felhasználói}
+\Aref{fig:shader-sandbox}. ábra bemutatja a program használatát egy egyszerű előjeles távolságfüggvény (signed distance function, SDF) megjelenítését \cite{IQDistFunctions2D}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{images/sb.png}
+  \caption[ShaderSandbox használata.]{Egy kör megjelenítése az előjeles távolságfüggvényén keresztül ShaderSandbox-ban. A felhasználó Juliában írhatja a fragment shader logikáját, egy szövegdobozba, melyet a ,,Transpile'' gomb lenyomásakor az alkalmazás STC-n keresztül GLSL-re fordít, majd lecseréli az aktuális fragment shadert az eredményre.}
+  \label{fig:shader-sandbox}
+\end{figure}
 \end{tdkonly}
