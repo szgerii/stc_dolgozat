@@ -1,0 +1,5 @@
+case;eval;readback;consumer;upload;render;other;latency
+Abszolút szélsőértékek, CPU, 16 szál;82.149;0.000;26.144;23.114;13.408;0.887;145.702
+Abszolút szélsőértékek, GPU;0.673;31.413;25.908;0.000;13.174;0.189;71.357
+Lokális szélsőértékek, CPU, 16 szál;77.192;0.000;182.222;23.117;13.415;2.744;298.690
+Lokális szélsőértékek, GPU;0.753;31.188;181.072;0.000;13.218;0.731;226.961
