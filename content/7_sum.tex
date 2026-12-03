@@ -1,7 +1,7 @@
 \chapter{Összegzés}
 \label{ch:sum}
 
-A dolgozatban bemutattuk az STC fordítóprogramot, mely a Julia nyelv egy leszűkítését fordítja GLSL shader kódra. A fordítóprogram működését és értékét a GeometryGraph könyvtárba való alkalmazáson keresztül igazoltuk, ahol a parametrikus felületek tesszellációját akár két nagyságrenddel gyorsítottuk GPU-n történő kiértékelésen keresztül, felhasználói többletmunka elvégzése nélkül.\footnote{A könyvtár jelenleg elvárja felhasználói oldalról a geometria konstruktorában az \texttt{enable\_gpu\_tessellation} kapcsoló igazra állítását. Ez egy ideiglenes kapcsolóként került bevezetésre, mely hosszú távon alapértelmezetten az igaz értéket fogja használni.} A ShaderSandbox alkalmazáson keresztül továbbá bemutattuk, hogy a fordítóprogram a grafikus szerelőszalag egyéb fázisaiban, például fragment shaderek generálására is felhasználható.
+A dolgozatban bemutattuk az STC fordítóprogramot, mely a Julia nyelv egy leszűkítését fordítja GLSL shader kódra. A fordítóprogram működését és értékét a GeometryGraph könyvtárba való alkalmazáson keresztül támasztottuk alá, ahol a parametrikus felületek tesszellációját akár két nagyságrenddel gyorsítottuk GPU-n történő kiértékelésen keresztül, felhasználói többletmunka elvégzése nélkül.\footnote{A könyvtár jelenleg elvárja felhasználói oldalról a geometria konstruktorában az \texttt{enable\_gpu\_tessellation} kapcsoló igazra állítását. Ez egy ideiglenes kapcsolóként került bevezetésre, mely hosszú távon alapértelmezetten az igaz értéket fogja használni.} A ShaderSandbox alkalmazáson keresztül továbbá bemutattuk, hogy a fordítóprogram a grafikus szerelőszalag egyéb fázisaiban, például fragment shaderek generálására is felhasználható.
 
 \section{Eredmények}
 
