@@ -135,14 +135,14 @@ Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az
     \centering
     \includegraphics[width=\linewidth]{images/timing_scenes/abs_extrema.png}
     \caption{Domborzat (fBm jellegű zajfüggvény, abszolút szélsőértékek)}
-    \label{subfig:perf-scenes-wave}
+    \label{subfig:perf-scenes-abs-extrema}
   \end{subfigure}
   \hfill
   \begin{subfigure}[b]{0.45\textwidth}
     \centering
     \includegraphics[width=\linewidth]{images/timing_scenes/local_extrema.png}
     \caption{Domborzat (fBm jellegű zajfüggvény, lokális szélsőértékek)}
-    \label{subfig:perf-scenes-torus-knot}
+    \label{subfig:perf-scenes-local-extrema}
   \end{subfigure}
   
   \caption{A mérések során használt színterek}
@@ -608,7 +608,7 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
 
 \begin{figure}[H]
 \centering
-\pgfplotstableread[col sep=semicolon]{timings/tdk_sync_breakdown.csv}\syncbd
+\pgfplotstableread[col sep=semicolon]{timings/sync_breakdown.csv}\syncbd
 \begin{tikzpicture}
 \begin{axis}[xbar stacked, bar width=10pt,
              scale only axis, width=0.6\linewidth, height=4.5cm,
