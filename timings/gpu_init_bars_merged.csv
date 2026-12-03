@@ -1,0 +1,13 @@
+y;geo;case;wrap;wrapper;stc;driver;total
+0;Tóruszcsomó;későbbi;0.028;0.219;0.320;5.952;6.733
+1;Tóruszcsomó;gyorsítótárazott;25.937;24.403;0.507;10.094;61.138
+2;Tóruszcsomó;új shader;25.184;24.089;0.499;14.161;64.722
+4;Dobmembrán;későbbi;0.019;0.241;0.574;15.909;16.974
+5;Dobmembrán;gyorsítótárazott;9.334;23.826;0.762;10.531;44.226
+6;Dobmembrán;új shader;9.415;23.862;0.754;22.895;57.205
+8;Boy-féle felület;későbbi;0.016;0.237;0.569;22.013;23.047
+9;Boy-féle felület;gyorsítótárazott;25.866;24.728;0.763;10.223;61.629
+10;Boy-féle felület;új shader;24.786;23.774;0.732;28.694;79.138
+12;Tórusz;későbbi;0.019;0.246;0.355;7.131;8.005
+13;Tórusz;gyorsítótárazott;25.949;24.540;0.533;10.378;61.690
+14;Tórusz;új shader;25.112;23.857;0.521;15.211;64.923

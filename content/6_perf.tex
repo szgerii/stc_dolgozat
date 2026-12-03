@@ -254,7 +254,7 @@ A kiváltott képkockák az $o$ eltolást növelik, a zajminta elmozdulásán ke
 
 Erre a felületre épül két CPU-oldali csúcs, ezek a felület kiértékelt mintáit kapják bemenetként, aminek hatására GPU-oldali tesszelláció esetén a könyvtár \aref{fig:sync-injection}. ábrán bemutatott módon beilleszt egy szinkronizációs csúcsot a gráfba, mely CPU-ra másolja a GPU-oldali pufferből a kiértékelt mintákat.
 Az \textit{abszolút szélsőérték} csúcs a tesszellált ponthalmaz egyetlen bejárásával megkeresi a legkisebb és legnagyobb magasságú mintákat, melyeket a színtérben egy-egy ponttal jelenítünk meg.
-A \textit{lokális szélsőérték} csúcs az XY-sík rácsra osztása mellett keresi az egyes cellák minimum és maximum magasságú pontját. Akkor tekint egy mintát lokális maximumnak (minimumnak), ha magassága megegyezik a szomszédos $(2q + 1) \times (2q + 1)$ méretű ablakon vett maximummal (minimummal).
+A \textit{lokális szélsőérték} csúcs az XY-sík rácsra osztása mellett keresi az egyes cellák minimum és maximum magasságú pontját. Akkor tekint egy mintát lokális maximumnak (minimumnak), ha magassága megegyezik a szomszédos $(2q + 1) \times (2q + 1)$ méretű ,,ablakon'' vett maximummal (minimummal).
 Az ablakonkénti maximum és minimum értékeket a van Herk, illetve Gil és Werman által bemutatott maximum és minimum szűrő algoritmusok \cite{GilWerman, VanHerk} kétdimenziós változatával számoljuk. Ennek költsége független az ablak méretétől.
 A mérések során $q = 19$ és a lokális minimum és maximum pontok közül legfeljebb 100-100 kerül megjelenítésre.
 
@@ -381,53 +381,32 @@ Az alábbiakban azt vizsgáljuk, milyen időköltséggel jár egy új, GPU-n tes
 
 \begin{figure}[H]
 \centering
-\pgfplotstableread[col sep=semicolon]{timings/gpu_init_bars.csv}\initbars
+\pgfplotstableread[col sep=semicolon]{timings/gpu_init_bars_merged.csv}\initbars
 \begin{tikzpicture}
-\begin{axis}[xbar stacked, bar width=9pt,
-             scale only axis, width=0.62\linewidth, height=8cm,
+\begin{axis}[xbar stacked, bar width=7pt,
+             scale only axis, width=0.8\linewidth, height=9cm,
              xmin=0, xlabel={Idő (ms)},
-             ytick=data, yticklabels from table={\initbars}{label},
-             yticklabel style={font=\footnotesize},
-             legend style={at={(0.5,-0.18)}, anchor=north, legend columns=2, font=\footnotesize},
+             ymin=-0.8, ymax=14.8,
+             ytick={2, 6, 10, 14},
+             yticklabels={Tóruszcsomó, Dobmembrán, Boy-féle felület, Tórusz},
+             yticklabel style={font=\scriptsize, anchor=east},
+             legend style={at={(0.5,-0.13)}, anchor=north, legend columns=2, font=\footnotesize},
              grid=major, xmajorgrids, ymajorgrids=false]
-  \addplot table[x=wrap,    y expr=\coordindex] {\initbars}; \addlegendentry{kódmanipuláció}
-  \addplot table[x=wrapper, y expr=\coordindex] {\initbars}; \addlegendentry{STC hívás többletköltsége}
-  \addplot table[x=stc,     y expr=\coordindex] {\initbars}; \addlegendentry{STC fordítás}
-  \addplot table[x=driver,  y expr=\coordindex] {\initbars}; \addlegendentry{GLSL fordítás (illesztőprogram)}
+  \addplot table[x=wrap,    y=y] {\initbars}; \addlegendentry{kódmanipuláció}
+  \addplot table[x=wrapper, y=y] {\initbars}; \addlegendentry{STC hívás többletköltsége}
+  \addplot table[x=stc,     y=y] {\initbars}; \addlegendentry{STC fordítás}
+  \addplot table[x=driver,  y=y] {\initbars}; \addlegendentry{GLSL fordítás (illesztőprogram)}
 \end{axis}
 \end{tikzpicture}
-\caption[Első GPU-n tesszellált csúcs inicializációjának lépései]{A GPU-oldali tesszellációt használó geometria inicializációjának
-lépései a folyamat első csúcsának létrehozásakor, üres (új shader) és feltöltött (gyorsítótárból) illesztőprogram-gyorsítótár mellett (mediánok, $n = 20$).}
-\label{fig:gpu-init-bars-l1}
+\caption[GPU-n tesszellált csúcsok inicializációjának lépései]{A GPU-oldali tesszellációt használó geometria inicializációjának lépései (mediánok, $n = 20$). Geometriánként felülről lefelé: a folyamat első csúcsának létrehozása üres illesztőprogram-gyorsítótár mellett, feltöltött gyorsítótár mellett, valamint a folyamat egy későbbi csúcsának létrehozása üres gyorsítótár mellett.}
+\label{fig:gpu-init-bars}
 \end{figure}
 
-\Aref{fig:gpu-init-bars-l1}. ábra a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt \aref{fig:gpu-init-bars-l2}. ábra is alátámasztja). A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,9--40,0\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,5--23,8\%).
+\Aref{fig:gpu-init-bars}. ábra első két oszlopa a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt az ábra harmadik, későbbi csúcsok inicializációját mutató oszlopai is alátámasztják). A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,9--40,0\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,5--23,8\%).
 
 A dobmembrán esetén a kódmanipuláció jelentősen kevesebb időt vesz igénybe a többi eset között konzisztens $\sim$25 ms-nál, melynek pontos okát nem tudjuk. Mivel az első geometriánál ez a mérés nagyrészt a JIT fordításból áll, így valószínűleg ezt a gyorsulást a Julia fordító implementációs részletei alapján lehetne megmagyarázni. A többi lépés eredményeire láthatóan nincs kihatással, így ezt a jelenséget nem elemezzük ennél részletesebben.
 
-\begin{figure}[H]
-\centering
-\pgfplotstableread[col sep=semicolon]{timings/gpu_init_bars_l2.csv}\initbarsl
-\begin{tikzpicture}
-\begin{axis}[xbar stacked, bar width=9pt,
-             scale only axis, width=0.62\linewidth, height=4.5cm,
-             xmin=0, xlabel={Idő (ms)},
-             ytick=data, yticklabels from table={\initbarsl}{label},
-             yticklabel style={font=\footnotesize},
-             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\footnotesize},
-             grid=major, xmajorgrids, ymajorgrids=false]
-  \addplot table[x=wrap,    y expr=\coordindex] {\initbarsl}; \addlegendentry{kódmanipuláció}
-  \addplot table[x=wrapper,     y expr=\coordindex] {\initbarsl}; \addlegendentry{STC hívás többletköltsége}
-  \addplot table[x=stc,     y expr=\coordindex] {\initbarsl}; \addlegendentry{STC fordítás}
-  \addplot table[x=driver,  y expr=\coordindex] {\initbarsl}; \addlegendentry{GLSL fordítás (illesztőprogram)}
-\end{axis}
-\end{tikzpicture}
-\caption[Későbbi GPU-n tesszellált csúcs inicializációjának lépései]{A GPU-oldali tesszellációt használó geometria inicializációjának
-lépései a folyamat második csúcsának létrehozásakor, üres illesztőprogram-gyorsítótár mellett (mediánok, $n = 20$).}
-\label{fig:gpu-init-bars-l2}
-\end{figure}
-
-A JIT-fordítási költségek egyszeri jellegét \aref{fig:gpu-init-bars-l2}. ábra támasztja alá, amely egy későbbi, új shadert igénylő csúcs inicializációját vizsgálja. A Julia-oldali lépések összesítve $\sim$0,25 ms-ra csökkennek, a teljes idő pedig 6,7--23,0 ms-ra. Ekkor az STC fordítás a teljes idő 2,5--4,8\%-át adja, az illesztőprogram pedig a 88,4--95,5\%-át. Jól látható, hogy miután a Julia kód fordításra került, az inicializációt domináló lépés a tényleges shader fordítás. A grafikus illesztőprogram fordítási ideje a mintákban 18--39-szerese az STC fordítási idejének.
+A JIT-fordítási költségek egyszeri jellegét az ábra (geometriánként) harmadik oszlopai támasztják alá, amelyek egy későbbi, új shadert igénylő csúcs inicializációját mutatják. A Julia-oldali lépések összesítve $\sim$0,25 ms-ra csökkennek, a teljes idő pedig 6,7--23,0 ms-ra. Ekkor az STC fordítás a teljes idő 2,5--4,8\%-át adja, az illesztőprogram pedig a 88,4--95,5\%-át. Jól látható, hogy miután a Julia kód fordításra került, az inicializációt domináló lépés a tényleges shader fordítás. A grafikus illesztőprogram fordítási ideje a mintákban 18--39-szerese az STC fordítási idejének.
 Tehát a mérések során az STC fordító maga nem válik a valós idejű végrehajtást megakadályozó tényezővé a geometriák futásidejű újrainicializálást követelő, dinamikus frissítései során, illetve új parametrikus görbék és felületek létrehozásakor. A grafikus illesztőprogram azonban bizonyos esetekben (például a Boy-féle felület esetében) magában is meghaladja a 60 FPS melletti 16,67 ms-os időkorlátot.
 
 Összességében, az STC fordítás minden olyan esetben, mikor a grafikus illesztőprogramnak ténylegesen fordítania kell, legalább egy nagyságrenddel (18--39-szer) kevesebb időt vesz igénybe a GLSL fordításánál. Tehát \aref{sec:intro-goals}. fejezetben adott követelmény lista gyorsaságra vonatkozó kritériuma teljesül.
@@ -505,8 +484,9 @@ Az eredeti megvalósításban a CPU-oldali kiértékelés (47,4\%) mellett hason
 
 \begin{figure}[H]
 \centering
-\pgfplotstableread[col sep=semicolon]{timings/fig_eval_only.csv}\evalonly
+\pgfplotstableread[col sep=semicolon]{timings/fig_eval_only_2.csv}\evalonly
 \begin{tikzpicture}
+\begin{comment}
 \begin{axis}[xbar, bar width=6pt, xmode=log, log origin=infty,
              scale only axis, width=0.6\linewidth, height=5cm,
              xlabel={A kiértékelés ideje (ms)},
@@ -517,6 +497,23 @@ Az eredeti megvalósításban a CPU-oldali kiértékelés (47,4\%) mellett hason
   \addplot table[x=gpu,   y expr=\coordindex] {\evalonly}; \addlegendentry{GPU}
   \addplot table[x=cpu16, y expr=\coordindex] {\evalonly}; \addlegendentry{CPU, 16 szál}
   \addplot table[x=cpu1,  y expr=\coordindex] {\evalonly}; \addlegendentry{CPU, 1 szál}
+\end{axis}
+\end{comment}
+\begin{axis}[xbar, bar width=6pt, xmode=log, log origin=infty,
+             scale only axis, width=0.72\linewidth, height=5cm,
+             xmax=2e4,
+             xlabel={A kiértékelés ideje (ms)},
+             ytick=data,
+             yticklabels={{Tórusz\\(2500²)}, {Boy-féle felület\\(2500²)}, {Dobmembrán\\(750², M = 8)}},
+             yticklabel style={font=\footnotesize, align=right}, enlarge y limits=0.25,
+             legend style={at={(0.5,-0.25)}, anchor=north, legend columns=3, font=\footnotesize},
+             grid=major, xmajorgrids, ymajorgrids=false,
+             nodes near coords style={font=\scriptsize, anchor=west}]
+  \addplot table[x=gpu,   y expr=\coordindex] {\evalonly}; \addlegendentry{GPU}
+  \addplot+[nodes near coords={\pgfplotspointmeta$\times$}, point meta=explicit symbolic]
+    table[x=cpu16, y expr=\coordindex, meta=sp16] {\evalonly}; \addlegendentry{CPU, 16 szál}
+  \addplot+[nodes near coords={\pgfplotspointmeta$\times$}, point meta=explicit symbolic]
+    table[x=cpu1,  y expr=\coordindex, meta=sp1]  {\evalonly}; \addlegendentry{CPU, 1 szál}
 \end{axis}
 \end{tikzpicture}
 \caption{A parametrikus függvény kiértékelésének ideje a teljes mintahalmazon, módszerenként (mediánok, logaritmikus skála).}
@@ -638,7 +635,7 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
 \caption{Abszolút szélsőértékek}
 \label{subfig:perf-sync-abs}
 \end{subfigure}
-\caption{A ,,Domborzat'' felület és a kétféle szélsőérték késleltetése (mediánok).}
+\caption[A Domborzat felület és a szélsőértékek késleltetése.]{A ,,Domborzat'' felület és a kétféle szélsőérték keresés késleltetése (mediánok).}
 \label{fig:perf-sync-latency}
 \end{figure}
 
@@ -662,7 +659,7 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
   \addplot table[x=other,    y expr=\coordindex] {\syncbd}; \addlegendentry{egyéb}
 \end{axis}
 \end{tikzpicture}
-\caption{A ,,Domborzat'' felület késleltetése $2500^2$ minta mellett, módszerenként (mediánok).}
+\caption[A Domborzat felület és a szélsőértékek késleltetésének összetétele.]{A ,,Domborzat'' felület és a szélsőérték keresések késleltetésének összetétele $2500^2$ minta mellett, módszerenként (mediánok).}
 \label{fig:perf-sync-breakdown}
 \end{figure}
 
@@ -681,23 +678,48 @@ Tehát összességében visszaolvasás esetén is a GPU-módszer produkálta a l
 \begin{figure}[H]
 \centering
 \pgfplotstableread[col sep=comma]{timings/crossover.csv}\crosslat
+\pgfplotstableread[col sep=comma]{timings/crossover_node.csv}\crossnode
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
 \begin{tikzpicture}
-\begin{axis}[scale only axis, width=0.5\linewidth, height=4.5cm, xmode=log, log basis x=2,
+\begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, log basis x=10,
              xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
-             legend pos=north west, legend style={font=\scriptsize}]
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\scriptsize}]
   \addplot[route cpu1]  table[x=samples, y=cpu1]  {\crosslat}; \addlegendentry{CPU, 1 szál}
   \addplot[route cpu16] table[x=samples, y=cpu16] {\crosslat}; \addlegendentry{CPU, 16 szál}
   \addplot[route gpu]   table[x=samples, y=gpu]   {\crosslat}; \addlegendentry{GPU}
 \end{axis}
 \end{tikzpicture}
-\caption{A tórusz tesszellációjának késleltetése kis mintaszámok mellett (mediánok).}
+\caption{Késleltetés}
+\label{subfig:perf-crossover-latency}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, log basis x=10, ymode=log,
+             xlabel={Minták száma}, ylabel={CPU-idő (ms)}, grid=major,
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\scriptsize}]
+  \addplot[route cpu1]  table[x=samples, y=cpu1]  {\crossnode}; \addlegendentry{CPU, 1 szál}
+  \addplot[route cpu16] table[x=samples, y=cpu16] {\crossnode}; \addlegendentry{CPU, 16 szál}
+  \addplot[route gpu]   table[x=samples, y=gpu]   {\crossnode}; \addlegendentry{GPU}
+\end{axis}
+\end{tikzpicture}
+\caption{A tesszellációs csúcs CPU-ideje}
+\label{subfig:perf-crossover-node}
+\end{subfigure}
+\caption{A tórusz tesszellációja kis mintaszámok mellett (mediánok).}
 \label{fig:perf-crossover}
 \end{figure}
 
+Végül azt vizsgáljuk, hogy hogyan teljesít a GPU-módszer alacsony mintaszámok és olcsó kiértékelő függvény mellett, illetve hátrányba kerül-e a CPU-módszerrel szemben. \Aref{fig:perf-crossover}. ábrán közölt mérésekhez a tórusz felületet használtuk, $N \in \{4^2, 8^2, 16^2, 32^2, 64^2, 128^2, 256^2\}$ mintaszámok mellett. A késleltetés (\ref{subfig:perf-crossover-latency}. ábra) $4^2$ és $64^2$ minta között mindhárom módszer esetében 0,62--0,68 ms, a különbségeik a mérések szórásán ($\sim$0,06 ms) belül maradnak. Ilyenkor ugyanis a képkocka mintaszámtól teljesen független munkája a domináns tényező. $128^2$ mintától kezdődően a GPU-módszer jelentősen gyorsabbá válik.
+
+A különbséget részben a tesszellációs csúcs CPU-oldali munkájának ideje (ld. \ref{subfig:perf-crossover-node}) magyarázza. A GPU-módszer esetében ez a kiértékelést végző compute shader elindítása mely a mintaszámtól függetlenül körülbelül 0,011 ms, a tényleges GPU-oldali kiértékelés pedig $\sim$0,005 ms. Az egyszálas CPU-módszer ezen ideje a mintaszámmal arányosan nő, és csak $8^2$ mintáig marad a GPU-módszer CPU-ideje alatt, míg a 16 szálas módszer a szálindítási költségeknek köszönhetően már a legkisebb mintaszám mellett is $\sim$0,05 ms-ot igényel.
+
+A GPU-oldali tesszellációs módszer tehát kis mintaszámok, és olcsó kiértékelő függvény mellett sem okoz mérhető lassulást $256^2$ mintánál pedig a késleltetése a 16 szálas módszerhez képest 1.83-szor, az egyszálas módszerhez képest 2,97-szer kevesebb. Ebből azt a következtetést vonjuk le, hogy a könyvtárnak nem szükséges vizsgálnia a csúcs kiértékelő függvényének várható számítási költségét, vagy a felbontás részletességét, elegendő ha a GPU-módszert választja a tesszelláció végrehajtására, amennyiben az lehetséges.
 
 \end{tdkonly}
 
 \section{Eredmények}
 
-\todo{szink nincs benne az 1,7-ben + kicsi miatt kell-e a "legalább olyan gyors" a "gyorsabb" helyett}
-Összességében a GPU-oldali tesszelláció minden vizsgált felület és mintaszám mellett gyorsabb volt a CPU-oldali módszereknél. Az új, GPU-oldali tesszellációs módszer felületek esetén minden vizsgált esetben legalább 1,7-szeres, $1000^2$ minta felett legalább 3,5-szeres, számításigényes felületek esetén akár 343-szoros gyorsítást is elért, a legerősebb CPU-oldali módszerhez (16 szálas) viszonyítva.
+Összességében a GPU-oldali tesszelláció minden vizsgált felület és mintaszám mellett legalább olyan gyors volt, mint a CPU-oldali módszerek, de az átlagos felhasználási esetekre jellemző körülmények mellett felül is múlta azokat. Az új módszer továbbá felületek esetén minden $1000^2$ minta feletti esetben legalább 3,5-szeres, de számításigényes felületek esetén akár 343-szoros gyorsítást is elért, a legerősebb vizsgált CPU-oldali módszerhez (16 szálas) viszonyítva.
