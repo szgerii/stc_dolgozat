@@ -576,7 +576,9 @@ A dobmembrán (\aref{subfig:perf-drum-latency}. ábra) a nagy mintánkénti szá
 A GPU-módszer késleltetése $M = 8$-ig alig változik (1,8--2,2 ms), ekkor ugyanis a további kirajzolási lépések ideje dominál. Az $M > 8$ esetekben pedig a kirajzolás állandó költségei feletti rész körülbelül $M^2$ szerint növekszik.
 A 16 szálas CPU-módszerrel összevetve, a GPU-módszer $M = 8$ mellett 70-szer, $M = 16$ mellett 188-szor, $M = 32$ mellett 343-szor gyorsabb. A CPU-módszerek mérését az egyszálas esetben $M = 8$, 16 szál esetén $M = 32$ felett nem folytattuk a négyzetesen növekedő képkockánkénti költség miatt.
 
+\begin{tdkonly}
 A továbbiakban röviden tárgyalunk néhány mérést, melyek célja a tesszelláció néhány szélsőséges, vagy egyedi tulajdonsággal rendelkező esetének vizsgálata.
+\end{tdkonly}
 
 \subsubsection{Parametrikus görbék}
 
@@ -601,7 +603,32 @@ A görbék esetét vizsgálva (ld. \ref{fig:perf-knot-latency}. ábra) a GPU-old
 
 Bár lehetséges lenne a görbék tesszellációjának további optimalizációja (például a visszaolvasás elkerülésével), a görbéknél jellemző mintaszámok mellett a CPU egyszálas kiértékelése már bőven elegendő a valós idejű tesszellációhoz. Megállapítjuk tehát, hogy bár a módszer alkalmazható parametrikus görbék és felületek esetében egyaránt, a felületekre nézve jelentősebb gyorsulás érhető el, mint a görbék esetében.
 
+\begin{tdkonly}
 \subsubsection{CPU-ra történő visszaolvasás}
+
+\begin{figure}[H]
+\centering
+\pgfplotstableread[col sep=semicolon]{timings/tdk_sync_breakdown.csv}\syncbd
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, bar width=10pt,
+             scale only axis, width=0.6\linewidth, height=4.5cm,
+             xmin=0, xlabel={Késleltetés (ms)},
+             ytick=data,
+             yticklabels={{Abszolút, CPU, 16 szál}, {Abszolút, GPU}, {Lokális, CPU, 16 szál}, {Lokális, GPU}},
+             yticklabel style={font=\footnotesize},
+             legend style={at={(0.5,-0.35)}, anchor=north, legend columns=3, font=\footnotesize},
+             grid=major, xmajorgrids, ymajorgrids=false]
+  \addplot table[x=eval,     y expr=\coordindex] {\syncbd}; \addlegendentry{kiértékelés}
+  \addplot table[x=upload,   y expr=\coordindex] {\syncbd}; \addlegendentry{feltöltés}
+  \addplot table[x=readback, y expr=\coordindex] {\syncbd}; \addlegendentry{visszaolvasás}
+  \addplot table[x=consumer, y expr=\coordindex] {\syncbd}; \addlegendentry{szélsőértékek keresése}
+  \addplot table[x=render,   y expr=\coordindex] {\syncbd}; \addlegendentry{megjelenítés}
+  \addplot table[x=other,    y expr=\coordindex] {\syncbd}; \addlegendentry{egyéb}
+\end{axis}
+\end{tikzpicture}
+\caption{A ,,Domborzat'' színtér késleltetése $2500^2$ minta mellett, módszerenként (mediánok).}
+\label{fig:perf-sync-breakdown}
+\end{figure}
 
 % fbm low cost sync, high cost sync
 % analysis
@@ -611,6 +638,8 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
 
 % CPU vs GPU plot
 % conclusion
+
+\end{tdkonly}
 
 \section{Eredmények}
 
