@@ -101,7 +101,7 @@ A függőségeik alapján a csúcsok egy gráfba, a \textit{függőségi gráfba
   \label{fig:example-graph}
 \end{figure}
 
-\subsection{GPU-oldali tesszelláció inicializációja és állapotai}
+\subsection{A GPU-oldali tesszelláció inicializációja és állapotai}
 
 A parametrikus görbék és felületek tesszellációjáért felelős rendszernek tehát figyelembe kell vennie a csúcs szüleit és gyerekeit, valamint frissítenie magát a változásoknak megfelelően.
 
@@ -111,7 +111,7 @@ A GPU-n való kiértékeléshez a következő feltételek megléte szükséges:
 \begin{enumerate}
     \item \label{item:gpu-tess-conds-has-transpilation-src} A csúcs rendelkezik forráskód információval. A fordító nem tudja előállítani a szükséges GLSL kódot, ha nem elérhető a kiértékelő függvény AST-je, illetve az a lista, amely a csúcs szüleinek forráskódbeli nevét a gráfbeli azonosítójukhoz köti. A makró konstruktorok\footnote{Ezek az integráció keretei közt implementált, Julia makrókra épülő konstruktorok. Mivel ezek a bemeneteiket AST formában kapják, így automatikusan elmenthető belőlük a megadott kiértékelő függvény AST-je. Továbbá a függvénytörzsben található szabad változók elemzésén keresztül automatikusan megállapítható belőlük a csúcs függőségeinek listája az egyszerű esetekben, ami a tesszellációtól függetlenül javítja a felhasználói élményt.} ezt az információt automatikusan generálják, és továbbítják a csúcs konstruktorának.
     \item \label{item:gpu-tess-conds-transpilable} A kiértékelő függvény fordítható GLSL kódra. Ez alapvetően azt jelenti, hogy a felhasználó követi \aref{sec:lang-subset}. fejezetben tárgyalt korlátozásokat és szabályokat. Az is következik ebből, hogy ha a fordító hibásan elutasít egy egyébként szabályos esetet, az nem szakítja meg a program futását, csupán kizárja a GPU-oldali tesszelláció lehetőségét.
-    \item \label{item:gpu-tess-conds-gpu-compatible-args} A csúcs minden $P$ szülőjére teljesül, hogy $\texttt{typeof}(Proj(P)) \in \mathcal D_{GL}$, azaz a szülő vetített értékének típusa (a kiértékelési függvény egy bemenete) rendelkezik GLSL-ben is megfeleltethető típussal.
+    \item \label{item:gpu-tess-conds-gpu-compatible-args} A csúcs minden $P$ szülőjére teljesül, hogy $Proj(P)$ típusa rendelkezik GLSL megfelelővel (ld. \ref{sec:lang-subset}. fejezet).
 \end{enumerate}
 
 Ha ezen feltételek bármelyike nem teljesül, akkor kizárólag CPU-oldali tesszellációra van lehetőség.

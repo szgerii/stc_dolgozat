@@ -9,12 +9,10 @@ Ebben a fejezetben bemutatjuk, hogyan valósul meg \aref{ch:theory}. fejezetben 
 
 \section{A projekt felépítése}
 
-\subsection{Juliában írt implementáció}
+\subsection{Az implementációs nyelv megválasztása}
 \label{sec:julia-impl}
 
 A fordító első verziója teljes mértékben Juliában készült az ELTE Informatikai Kar Tudáskezelő Laborja által szervezett nyári szakmai gyakorlat keretében.\footnote{A társtémavezetést dr. Bálint Csaba, a szakmai vezetést dr. Vincellér Zoltán végezte.} Ez a Julia csomag \cite{GLSLTranspiler} már képes volt nem-triviális shaderek fordítására, futási ideje (50--100 ms) pedig megfelelő volt a GeometryGraph-ben való alkalmazáshoz. Azonban az első futtatásig eltelt idő (time to first execution, TTFX), mely a Julia JIT fordítási idejét is tartalmazza, akár 20 másodperc fölé is mehetett. Ennek fő oka, hogy a feldolgozó logika erősen a Julia dinamikus metódushívásaira (dynamic dispatch) épült, így a futási környezet gyakran találkozott új függvényspecializációkkal, akár egymás utáni, eltérő nyelvi elemeket használó shaderek feldolgozásakor is.
-
-\subsection{C++ implementáció}
 
 A fordító itt bemutatott verziója egy más megközelítést alkalmaz: a fordító nagy része C++20-ban \cite{cpp20} készült, egy dinamikusan linkelhető könyvtárként, a Julia oldal pedig kizárólag a Julia-alapú kódbázisokba való integrációért felelős.
 A könyvtár (Windows alatt \texttt{.dll}, Linux alatt \texttt{.so} állomány) egyszer, előzetesen kerül lefordításra, így az egy fordításhoz szükséges, JIT fordításra szoruló Julia kód egyetlen függvényhívás\footnote{Egyéb, fordítóhívás előtt vagy után végzett feldolgozómunka Juliában természetesen ugyanúgy kiválthat JIT fordítást.}. A könyvtár egyszerű használatához szükséges Julia-oldali sablonkód (ld. \ref{sec:pkg-distro}. fejezet) mennyisége jelentősen kisebb, mintha a teljes fordító Juliában került volna implementálásra.
@@ -127,7 +125,7 @@ Továbbá, az aréna lehetővé teszi azt is, hogy a csúcsok a gyerekeikre (oko
 
 A fordítóban használt aréna implementáció a fent bemutatott léptetéses mutatót használja a memória kiosztásához. Ezen felül ahelyett, hogy csak egyszer foglalna le memóriát, képes foglalni újabb blokkokat, ha kifogy a helyből. A korábbiak nem kerülnek átmásolásra, vagy felszabadításra, hogy a kiosztott azonosítók ne kerüljenek érvénytelen állapotba az aréna élettartamának végéig. Ezen blokkok határán megtörik a memóriafolytonosság, azonban ez egyetlen nagyobb ugrást jelent blokkonként, amikből megfelelő kezdeti méretek mellett egyetlen is elég lesz az arénának az egész fordítás idejére. Továbbá, az implementált aréna egy \texttt{template} paraméteren keresztül engedi különböző típusok használatát indexeléshez, ezért tudja a csúcsokat 32 bites, míg a típusokat 16 bites \texttt{unsigned int}-tel azonosítani, figyelve közben az indexek esetleges túlcsordulására is.
 
-\subsubsection{A \texttt{dynamic\_cast} gyorsítása}
+\subsection{Futásidejű típusinformáció}
 
 A fordítónak gyakran kell az AST csúcsokról, egy szülőosztály típusával rendelkező mutatóból ellenőriznie, hogy az egy konkrét gyerekosztályra mutat-e. Például egy \texttt{Decl*} esetén szükséges lehet megnézni, hogy az egy változó deklaráció-e, és ekkor máshogy kell kezelni az adott csúcs feldolgozását.
 

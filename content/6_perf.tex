@@ -275,7 +275,7 @@ A tóruszcsomó parametrikus egyenletét adott $p, q \in \mathbb{N}$ relatív pr
 Itt is alkalmazunk egy eltolást a görbe képére. A kiváltott képkockák a $p, q$ értékeket módosítják, egy előre definiált, relatív prímekből álló lista alapján.
 A színtér a parametrikus görbék esetét vizsgálja, melyeket a felületekkel ellentétben elegendő egy paraméter mentén mintavételezni.
 
-\section{Fordítási időre vonatkozó mérések}
+\section{Fordítási idő}
 \label{sec:perf-transpile-time}
 
 Először a fordító futási idejét vizsgáljuk, a korábbiakban definiált parametrikus felületek forráskódját tekintve. \Aref{tab:perf-src-meta}. táblázat tartalmazza a vizsgált bemeneti esetek paramétereit. A ,,SLOC'' oszlopban a fordítónak bemenetként adott forráskód sorainak számát közöljük, kommentek és üres sorok eltávolítása után. Az AST csúcsok száma azon teljes fára vonatkozik, melyet megkap a fordító bemenetként; ez tartalmazza a Julia által használt \texttt{LineNumberNode} csúcsokat\footnote{Mivel a fordítónak ezeket is szükséges feldolgoznia a pontos hibaüzenetek érdekében.}. A színterek által kapott bemenetek esetében ez tartalmazza a GeometryGraph által automatikusan generált kiegészítő kódot. A $^\dagger$-tel jelölt bemenetek szintetikusan generált Julia forráskódra mutatnak. Ezek vegyesen tartalmaznak különböző nyelvi elemeket, beleértve ciklusokat, elágazásokat, segédfüggvényeket, struktúrákat és változókat, valamint ezekre vonatkozó hivatkozásokat.
@@ -372,9 +372,9 @@ Megfigyelhető továbbá, hogy a vizsgált tartományban a fordítási idő kör
 
 Bár kizárólag a fordítóból kiindulva a shader generálás történhet akár képkockánként is egy valós idejű alkalmazásban, a teljes shader fordítás része a grafikus illesztőprogram által végrehajtott GLSL fordítás is, melynek költségét (a GeometryGraph egyéb inicializációs költségei mellett) a következő fejezet vizsgálja.
 
-\section{GeometryGraph-re vonatkozó mérések}
+\section{GPU-oldali tesszelláció}
 
-\subsection{GPU-oldali tesszelláció inicializációja}
+\subsection{Inicializáció}
 \label{sec:gpu-tess-init-timing}
 
 Az alábbiakban azt vizsgáljuk, milyen időköltséggel jár egy új, GPU-n tesszellált geometria (parametrikus felület vagy görbe) létrehozása a GeometryGraph könyvtárban. Külön vizsgáljuk egy adott futtatás első, illetve későbbi geometriáinak inicializációs idejét. A mérést esetenként 20 különálló folyamatban ismételtük meg, futtatásonként egy mintát rögzítve. Az ábrákon ezen idők mediánját használjuk az adott eset leírására. Az inicializáció fő lépései rendre a GeometryGraph által végzett Julia-oldali kódmanipuláció\footnote{A könyvtár a felhasználótól érkező kódot először kiegészíti szükséges kódrészletek beszúrásával, mely az implementációs részleteket elrejti a felhasználó elől (például a kiértékelés eredményének pufferbe írása). Ez teljesen a fordítón kívül, Julia környezetben történik.}, az STC által végzett fordítás, majd a grafikus illesztőprogram által végzett tényleges shader fordítás. Mivel a fordító jelenleg kizárólag a standard hibakimenetre (\texttt{stderr}) jelenti a fordítási hibákat, ezért a GeometryGraph a fordítási hívás előtt átirányítja azt, valamint a standard kimenetet (\texttt{stdout}), a fordítás után pedig ellenőrzi, és hiba esetén jelenti azok tartalmát. Ez önmagában viszonylag kevés időköltséggel jár, a kód Julia JIT fordítási ideje azonban jelentős. A mérésekben az ezek által okozott többletköltségre ,,STC hívás többletköltsége''-ként hivatkozunk.
@@ -411,7 +411,7 @@ Tehát a mérések során az STC fordító maga nem válik a valós idejű végr
 
 Összességében, az STC fordítás minden olyan esetben, mikor a grafikus illesztőprogramnak ténylegesen fordítania kell, legalább egy nagyságrenddel (18--39-szer) kevesebb időt vesz igénybe a GLSL fordításánál. Tehát \aref{sec:intro-goals}. fejezetben adott követelmény lista gyorsaságra vonatkozó kritériuma teljesül.
 
-\subsection{GPU-oldali és CPU-oldali tesszelláció összehasonlítása}
+\subsection{Összehasonlítás a CPU-oldali tesszellációval}
 \label{sec:perf-gpu-vs-cpu}
 
 A mért folyamatok egy GeometryGraph színteret jelenítenek meg, mérésenként rögzített felosztás mellett. A folyamat kiváltott képkockáiban \aref{sec:perf-scenes}. fejezetben megadott, színterenként eltérő módszerrel érvénytelenítjük a geometriát. Az első 80 képkocka méréseit eldobjuk (itt történik javarészt a Julia JIT fordítása, illetve a különböző gyorsítótárak feltöltése), majd 20 kiváltott képkocka adatait mérjük (legköltségesebb CPU-oldali méréseknél 10-et, 24 eldobott képkocka után). A méréseket 5 különálló folyamatban ismételjük meg.
@@ -720,6 +720,6 @@ A GPU-oldali tesszellációs módszer tehát kis mintaszámok, és olcsó kiért
 
 \end{tdkonly}
 
-\section{Eredmények}
+\section{A mérések összegzése}
 
 Összességében a GPU-oldali tesszelláció minden vizsgált felület és mintaszám mellett legalább olyan gyors volt, mint a CPU-oldali módszerek, de az átlagos felhasználási esetekre jellemző körülmények mellett felül is múlta azokat. Az új módszer továbbá felületek esetén minden $1000^2$ minta feletti, visszaolvasást nem igénylő esetben legalább 3,5-szeres, de számításigényes felületek esetén akár 343-szoros gyorsítást is elért, a legerősebb vizsgált CPU-oldali módszerhez (16 szálas) viszonyítva.
