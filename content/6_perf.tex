@@ -667,7 +667,7 @@ Amennyiben egy GPU-n tesszellált geometria mintáit egy CPU-n kiértékelt csú
 
 \Aref{fig:perf-sync-latency}. ábra ezen szélsőértékeket kereső színterek késleltetését mutatja. Továbbra is igaz, hogy a GPU-oldali módszer gyorsabb a CPU-oldaliaknál felületek esetén, azonban csökken a nyereség mértéke. $750^2$ mintánál az abszolút szélsőértékek esetén 2,05-ször gyorsabb a GPU (7,4 ms és 15,2 ms), míg a lokális szélsőértékek esetén 1,61-szer (12,9 ms és 20,8 ms). Ez még mindig egy jelentős gyorsulás (lokális szélsőértékek esetén $750^2$ minta mellett csak a GPU-módszer marad a 60 FPS képkockánkénti időkeretén belül), azonban az előző mérésekhez képest jól látható, hogy gyengébben teljesít az új módszer.
 
-\Aref{fig:perf-sync-breakdown}. ábra bemutatja a többletmunka komponenseit. A visszaolvasás $2500^2$ minta esetén már önmagában 31 ms-nyi többletmunkát jelent, mely meghaladja az abszolút értékek keresésével töltött időt. Lokális szélsőértékek keresése esetén az azokat meghatározó algoritmus dominálja a késleltetést, mely időköltsége körülbelül megegyezik a két módszer között.
+\Aref{fig:perf-sync-breakdown}. ábra bemutatja a többletmunka komponenseit. A visszaolvasás $2500^2$ minta esetén már önmagában 31 ms-nyi többletmunkát jelent, mely meghaladja az abszolút értékek keresésével töltött időt. Lokális szélsőértékek keresése esetén az azokat meghatározó algoritmus dominálja a késleltetést, mely időköltsége a két módszernél közel azonos.
 
 Tehát összességében visszaolvasás esetén is a GPU-módszer produkálta a legjobb időket, azonban a színtér frissítésének valós idejű végrehajtása már a mérések sokkal szűkebb körében teljesült, mint az általános esetben. A módszer előnyének mértékére továbbá jelentős kihatással van a CPU-n végzett munka időköltsége is.
 
@@ -684,7 +684,7 @@ Tehát összességében visszaolvasás esetén is a GPU-módszer produkálta a l
 \begin{tikzpicture}
 \begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, log basis x=10,
              xlabel={Minták száma}, ylabel={Késleltetés (ms)}, grid=major,
-             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\scriptsize}]
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\scriptsize}]
   \addplot[route cpu1]  table[x=samples, y=cpu1]  {\crosslat}; \addlegendentry{CPU, 1 szál}
   \addplot[route cpu16] table[x=samples, y=cpu16] {\crosslat}; \addlegendentry{CPU, 16 szál}
   \addplot[route gpu]   table[x=samples, y=gpu]   {\crosslat}; \addlegendentry{GPU}
@@ -699,7 +699,7 @@ Tehát összességében visszaolvasás esetén is a GPU-módszer produkálta a l
 \begin{tikzpicture}
 \begin{axis}[scale only axis, width=0.72\linewidth, height=5cm, xmode=log, log basis x=10, ymode=log,
              xlabel={Minták száma}, ylabel={CPU-idő (ms)}, grid=major,
-             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\scriptsize}]
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=2, font=\scriptsize}]
   \addplot[route cpu1]  table[x=samples, y=cpu1]  {\crossnode}; \addlegendentry{CPU, 1 szál}
   \addplot[route cpu16] table[x=samples, y=cpu16] {\crossnode}; \addlegendentry{CPU, 16 szál}
   \addplot[route gpu]   table[x=samples, y=gpu]   {\crossnode}; \addlegendentry{GPU}
