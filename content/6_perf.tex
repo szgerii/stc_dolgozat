@@ -258,7 +258,7 @@ A \textit{lokális szélsőérték} csúcs akkor tekint egy mintát lokális max
 Az ablakonkénti maximum és minimum értékeket a van Herk, illetve Gil és Werman által bemutatott maximum és minimum szűrő algoritmusok \cite{GilWerman, VanHerk} kétdimenziós változatával számoljuk. Ennek költsége független az ablak méretétől.
 A mérések során $q = 19$ és a lokális minimum és maximum pontok közül legfeljebb 100-100 kerül megjelenítésre.
 
-A színtér a GPU-n tesszellált felületeket CPU-n felhasználó csúcsok esetét vizsgálja, mely a késleltetésre nézve többletköltséggel jár szinkronizáció és adatmozgatás szempontjából is. Az abszolút szélsőértékek keresése olcsó, a lokális szélsőértékek keresése költséges művelet, így azt is vizsgáljuk, hogy miként változik GPU-oldali tesszelláció előnye a CPU-oldali feldolgozás számítási költségének függvényében.
+A színtér a GPU-n tesszellált felületeket CPU-n felhasználó csúcsok esetét vizsgálja, mely a késleltetésre nézve többletköltséggel jár szinkronizáció és adatmozgatás szempontjából is. Az abszolút szélsőértékek keresése olcsó, a lokális szélsőértékek keresése költséges művelet, így azt is vizsgáljuk, hogy miként változik a GPU-oldali tesszelláció előnye a CPU-oldali feldolgozás számítási költségének függvényében.
 
 \paragraph{\textbf{Tóruszcsomó}}
 A tóruszcsomó parametrikus egyenletét adott $p, q \in \mathbb{N}$ relatív prímek mellett a következő módon kapjuk:
@@ -402,7 +402,7 @@ Az alábbiakban azt vizsgáljuk, milyen időköltséggel jár egy új, GPU-n tes
 \label{fig:gpu-init-bars}
 \end{figure}
 
-\Aref{fig:gpu-init-bars}. ábra első két oszlopa a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt az ábra harmadik, későbbi csúcsok inicializációját mutató oszlopai is alátámasztják).\footnote{Megjegyezzük, hogy a Julia kínál lehetőséget ezen idő csökkentésére, ún. előfordításon (precompilation) keresztül. Ez a forráskód bizonyos tulajdonságaitól függően lehet egyszerű, vagy bonyolult és időigényes \cite{DiffEqCompileTimes} Az egyszerűség kedvéért a kód jelenleg kezdetleges mennyiségben végez egyelőre előfordítást, innen erednek a magas JIT fordítási idők a mérésben.} A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,9--40,0\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,5--23,8\%).
+\Aref{fig:gpu-init-bars}. ábra első két oszlopa a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt az ábra harmadik, későbbi csúcsok inicializációját mutató oszlopai is alátámasztják).\footnote{Megjegyezzük, hogy a Julia kínál lehetőséget ezen idő csökkentésére, ún. előfordításon (precompilation) keresztül. Ez a forráskód bizonyos tulajdonságaitól függően lehet egyszerű, vagy bonyolult és időigényes \cite{DiffEqCompileTimes}. Az egyszerűség kedvéért a kód jelenleg kezdetleges mennyiségben végez csak előfordítást, innen erednek a magas JIT fordítási idők a mérésben.} A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,9--40,0\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,5--23,8\%).
 
 A dobmembrán esetén a kódmanipuláció jelentősen kevesebb időt vesz igénybe a többi eset között konzisztens $\sim$25 ms-nál, melynek pontos okát nem tudjuk. Mivel az első geometriánál ez a mérés nagyrészt a JIT fordításból áll, így valószínűleg ezt a gyorsulást a Julia fordító implementációs részletei alapján lehetne megmagyarázni. A többi lépés eredményeire láthatóan nincs kihatással, így ezt a jelenséget nem elemezzük ennél részletesebben.
 
@@ -644,12 +644,12 @@ Bár lehetséges lenne a görbék tesszellációjának további optimalizációj
 \pgfplotstableread[col sep=semicolon]{timings/sync_breakdown.csv}\syncbd
 \begin{tikzpicture}
 \begin{axis}[xbar stacked, bar width=10pt,
-             scale only axis, width=0.6\linewidth, height=4.5cm,
+             scale only axis, width=0.72\linewidth, height=5cm,
              xmin=0, xlabel={Késleltetés (ms)},
              ytick=data,
-             yticklabels={{Abszolút, CPU, 16 szál}, {Abszolút, GPU}, {Lokális, CPU, 16 szál}, {Lokális, GPU}},
-             yticklabel style={font=\footnotesize},
-             legend style={at={(0.5,-0.35)}, anchor=north, legend columns=3, font=\footnotesize},
+             yticklabels={{Abszolút,\\CPU, 16 szál}, {Abszolút,\\GPU}, {Lokális,\\CPU, 16 szál}, {Lokális,\\GPU}},
+             yticklabel style={font=\footnotesize, align=right},
+             legend style={at={(0.5,-0.3)}, anchor=north, legend columns=3, font=\footnotesize},
              grid=major, xmajorgrids, ymajorgrids=false]
   \addplot table[x=eval,     y expr=\coordindex] {\syncbd}; \addlegendentry{kiértékelés}
   \addplot table[x=upload,   y expr=\coordindex] {\syncbd}; \addlegendentry{feltöltés}
@@ -667,7 +667,7 @@ Amennyiben egy GPU-n tesszellált geometria mintáit egy CPU-n kiértékelt csú
 
 \Aref{fig:perf-sync-latency}. ábra ezen szélsőértékeket kereső színterek késleltetését mutatja. Továbbra is igaz, hogy a GPU-oldali módszer gyorsabb a CPU-oldaliaknál felületek esetén, azonban csökken a nyereség mértéke. $750^2$ mintánál az abszolút szélsőértékek esetén 2,05-ször gyorsabb a GPU (7,4 ms és 15,2 ms), míg a lokális szélsőértékek esetén 1,61-szer (12,9 ms és 20,8 ms). Ez még mindig egy jelentős gyorsulás (lokális szélsőértékek esetén $750^2$ minta mellett csak a GPU-módszer marad a 60 FPS képkockánkénti időkeretén belül), azonban az előző mérésekhez képest jól látható, hogy gyengébben teljesít az új módszer.
 
-\Aref{fig:perf-sync-breakdown}. ábra bemutatja a többletmunka komponenseit. A visszaolvasás $2500^2$ minta esetén már önmagában 31 ms-nyi többletmunkát jelent, mely meghaladja az abszolút értékek keresésével töltött időt. Lokális szélsőértékek keresése esetén az azokat meghatározó algoritmus dominálja az késleltetést, azonban
+\Aref{fig:perf-sync-breakdown}. ábra bemutatja a többletmunka komponenseit. A visszaolvasás $2500^2$ minta esetén már önmagában 31 ms-nyi többletmunkát jelent, mely meghaladja az abszolút értékek keresésével töltött időt. Lokális szélsőértékek keresése esetén az azokat meghatározó algoritmus dominálja a késleltetést, mely időköltsége körülbelül megegyezik a két módszer között.
 
 Tehát összességében visszaolvasás esetén is a GPU-módszer produkálta a legjobb időket, azonban a színtér frissítésének valós idejű végrehajtása már a mérések sokkal szűkebb körében teljesült, mint az általános esetben. A módszer előnyének mértékére továbbá jelentős kihatással van a CPU-n végzett munka időköltsége is.
 

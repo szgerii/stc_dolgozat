@@ -23,7 +23,7 @@ A C++ memóriakezelési lehetőségei továbbá lehetővé teszik azt is, hogy m
 
 \subsection{Julia és C++ közötti kommunikáció}
 
-A C++ nyelv választásában lényeges szerepet játszott a Juliával való kétirányú kommunikáció támogatottsága is. A Julia fordító nyújt egy C API-t, amit kifejezetten arra szántak, hogy könnyen lehessen interakcióba lépni a Julia futtatási környezetével C nyelven keresztül. Ez lehetővé teszi C és C++ kódnak nem csak a Julia kód futtatásának lehetőségét, de a Julia környezettel való mélyebb integrációt is. Ezt a felületet a C++-ban írt fordító például fel tudja használni, hogy a Julia által használt felszíni AST-ből kezdje a fordítást, anélkül, hogy Julia kódot kellene hozzá közvetlenül végrehajtania (ezt \aref{sec:julia-ast}. fejezet részletezi).
+A C++ nyelv választásában lényeges szerepet játszott a Juliával való kétirányú kommunikáció támogatottsága is. A Julia fordító nyújt egy C API-t, amit kifejezetten arra szántak, hogy könnyen lehessen interakcióba lépni a Julia futtatási környezetével C nyelven keresztül. Ez lehetővé teszi C és C++ kódnak nem csak a Julia kód futtatását, de a Julia környezettel való mélyebb integrációt is. Ezt a felületet a C++-ban írt fordító például fel tudja használni, hogy a Julia által használt felszíni AST-ből kezdje a fordítást, anélkül, hogy Julia kódot kellene hozzá közvetlenül végrehajtania (ezt \aref{sec:julia-ast}. fejezet részletezi).
 
 Még fontosabb, hogy a másik irányba is nyújt lehetőséget a Julia nyelv az egyszerű kommunikációra. A nyelv a \texttt{ccall} interfészén keresztül egyszerűen használható végpontot biztosít dinamikus linkelésű C könyvtárak függvényeinek meghívására. C++ oldalon pedig a könyvtár API-ját alkotó függvények definiálhatók \mintinline{c++}{extern "C"} segítségével, melynek hatására ezek C linkage formájában kerülnek bele a végső könyvtár binárisba. Ez lehetővé teszi a C függvényként való meghívásukat, amit pedig a \texttt{ccall} tökéletesen tud kezelni.
 
@@ -121,7 +121,7 @@ A régió alapú memóriakezelés, azaz aréna allokátorok használata mindkét
 
 Csökken továbbá az objektumonkénti foglalás időköltsége is: a fordító arénája egy \textit{léptetéses mutatót (bump pointer)} használ, mely mindig a következő szabad bájtra mutat, így egy foglalás egyszerűen a mutató igazítás (alignment) szerinti léptetéséből, illetve az előre lefoglalt memória korlátainak ellenőrzéséből áll. Ez szemben áll általánosabb, és nagyobb memóriaterületet kezelő módszerekkel (például a \texttt{malloc}), melyeknek ennél jelentősen komplexebb adatstruktúrákat kell kezelniük.
 
-A memóriaolvasást is segítheti a megfelelő felhasználás mellett. Az aréna allokátor előnye az objektumonkénti \texttt{new}-hoz képest, hogy garantálja a folytonos memóriafoglalást (az alignment szabályok miatt behozott üres memóriaterületektől eltekintve). Tehát ha két objektum memóriaterülete közvetlen egymás után kerül lefoglalásra, akkor ezek egymás mellett fognak elhelyezkedni a memóriában is. Ha ugyanebben a sorrendben kerülnek olvasásra is, akkor az a memória szempontjából szekvenciális, ami a CPU gyorsítótáraknak a legkedvezőbb minta.
+Az aréna a memóriaolvasást is segítheti a megfelelő felhasználás mellett. Az aréna allokátor előnye az objektumonkénti \texttt{new}-hoz képest, hogy garantálja a folytonos memóriafoglalást (az alignment szabályok miatt behozott üres memóriaterületektől eltekintve). Tehát ha két objektum memóriaterülete közvetlen egymás után kerül lefoglalásra, akkor ezek egymás mellett fognak elhelyezkedni a memóriában is. Ha ugyanebben a sorrendben kerülnek olvasásra is, akkor az a memória szempontjából szekvenciális, ami a CPU gyorsítótáraknak a legkedvezőbb minta.
 
 Továbbá, az aréna lehetővé teszi azt is, hogy a csúcsok a gyerekeikre (okos) mutatók helyett a lefoglalt memóriatömb kezdetétől való távolságukkal hivatkozzanak. Így 64-bites rendszereken is lehetséges 32 biten eltárolni egy másik csúcsra való hivatkozást, amiből egyszerű mutató aritmetikával visszafejthető a csúcs memóriacíme. A típusok is hasonló memóriafoglaló logikát alkalmaznak (ld. \ref{sec:type-system}. fejezet), ezek azonban 16 biten tárolják az azonosítójukat. Ezek a lépések csökkentik az AST csúcsok memóriaigényét, aminek köszönhetően nagyobb részfák férnek el a processzor gyorsítótárában (vagy egy ún. cache line-on belül).
 
@@ -164,7 +164,7 @@ Alkalmazzuk továbbá a következő ,,kvázi-típusokat''. Ezeket feldolgozás s
     \item Beépített típus (egyedi azonosító) 
 \end{itemize}
 
-A beépített típusok egyszerű jelölőként szolgálnak, melyeket nyelvspecifikus típusok leírására használhatnak az AST bejárások (például a Juliabeli \texttt{Nothing} és \texttt{Symbol} típusú kifejezések feldolgozásakor, melyek a shader reprezentációban már nem szerepelnek, de a Julia kód szemantikai elemzéséhez szükségesek).
+A beépített típusok egyszerű jelölőként szolgálnak, melyeket nyelvspecifikus típusok leírására használhatnak az AST bejárások (például a Juliabeli \texttt{Nothing} és \texttt{Symbol} típusú kifejezések feldolgozásakor, melyek a shader reprezentációban már nem szerepelnek, de a Julia kód szemantikus elemzéséhez szükségesek).
 
 \section{Szintaktikai feldolgozás és a Julia AST}
 \label{sec:julia-ast}
@@ -225,9 +225,9 @@ Például egy \texttt{:if} címkével rendelkező kifejezés esetén a gyerekek 
 
 Az ilyen, több nyelvi elemet egy címke alá rendelő esetek kezelése egyrészt hamar nehezen átláthatóvá tudja tenni a feldolgozó kódot, illetve csökkentheti a fordító sebességét is, ha minden fordítási fázis során csúcsonkénti összetett vizsgálatokat kell futtatni, hogy kiderüljön annak pontos fajtája. Könnyen vezethet egyszerű elírásokból következő, azonban nehezen megtalálható hibákhoz is, mivel egy-egy nyelvi konstrukció akár több, egymásra is épülő, a típusok által nem garantált, csupán feltételezett invariáns mögé kerülhet.
 
-\subsection{A fordító által használt AST reprezentáció}
+\subsection{A fordító által használt AST-reprezentáció}
 
-A fentiek következtében a shader fordító által használt C++ oldali AST egy ennél explicitebb fastruktúrát használ. Az ősosztály, amelyből a különböző csúcsok származnak szintén az \texttt{Expr} névvel rendelkezik, azonban itt ez absztrakt osztályként jelenik meg, tehát csupán közös tulajdonságait csoportosítja a csúcsoknak, közvetlenül nem fordul elő az AST-ben. Eltárolja egy adott csúcs típusát (azaz az általa reprezentált Julia kifejezés típusát), a kódbeli előfordulás helyét (fájlnév és sorszám), valamint a kifejezés fajtáját. \Aref{fig:jl-ast-example}. ábra bemutatja, hogyan néz ki \aref{fig:julia-ast-demo}. ábrán látható Julia AST átalakítva az általunk használt AST struktúrára. Az ábrán minden csúcs implicit módon tartalmaz továbbá egy kódbeli pozíciót, illetve egy típust, ami ebben a kezdeti állapotban egy null-értéket vesz fel.
+A fentiek következtében a shader fordító által használt C++ oldali AST egy ennél explicitebb fastruktúrát használ. Az ősosztály, amelyből a különböző csúcsok származnak, szintén az \texttt{Expr} névvel rendelkezik, azonban itt ez absztrakt osztályként jelenik meg, tehát csupán közös tulajdonságait csoportosítja a csúcsoknak, közvetlenül nem fordul elő az AST-ben. Eltárolja egy adott csúcs típusát (azaz az általa reprezentált Julia kifejezés típusát), a kódbeli előfordulás helyét (fájlnév és sorszám), valamint a kifejezés fajtáját. \Aref{fig:jl-ast-example}. ábra bemutatja, hogyan néz ki \aref{fig:julia-ast-demo}. ábrán látható Julia AST átalakítva az általunk használt AST struktúrára. Az ábrán minden csúcs implicit módon tartalmaz továbbá egy kódbeli pozíciót, illetve egy típust, ami ebben a kezdeti állapotban egy null-értéket vesz fel.
 
 \begin{figure}[H]
     \centering
