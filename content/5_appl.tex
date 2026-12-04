@@ -5,10 +5,7 @@
 }
 \label{ch:appl}
 
-Ebben a fejezetben bemutatjuk a fordító integrációját OpenGL-alapú Julia kódbázisokba, végfelhasználótól érkező Julia kód GPU-n történő futtatására, GLSL shaderként.
-Először a GeometryGraph könyvtárban demonstráljuk a fordító által nyújtott lehetőségeket, ahol a fordító lehetővé teszi a parametrikus görbék és felületek GPU-oldali tesszellációját.
-Bevezetjük a szükséges matematikai fogalmakat, melyek a tesszelláció elméleti hátterét nyújtják.
-Bemutatjuk, hogy a fordító használható a grafikus szerelőszalag programozható fázisainak megadására is, egy Shadertoy \cite{Shadertoy} jellegű alkalmazáson keresztül, mely lehetőséget nyújt a fragment shader Julia kódként megadására.
+Ebben a fejezetben a fordító két alkalmazását mutatjuk be. A GeometryGraph könyvtárban a fordító lehetővé teszi, hogy a felhasználó által a CPU-oldali tesszellációhoz is használt Julia függvények változtatás nélkül, a GPU-n kerülhessen mintavételezésre, ezzel egy új, GPU-oldali tesszellációs módszerrel bővítve a könyvtár parametrikus görbék és felületek frissítésére elérhető eszközkészletét. Az integráció demonstrálja továbbá \aref{sec:intro-goals}. fejezetben megfogalmazott magas szintű bemenet követelményét, valamint a GLSL-jelölők használatát is. Ehhez bevezetjük a parametrikus görbék és felületek, valamint a tesszelláció alapfogalmait, majd bemutatjuk az új tesszellációs módszerben az inicializáció és futásidejű állapotfrissítések kezelésére használt modellt. Végül egy Shadertoy \cite{Shadertoy} jellegű programban alkalmazzuk a fordítót, melyen keresztül megmutatjuk, hogy a fordító a grafikus szerelőszalag egyéb programozható fázisainak megadására is alkalmas, a fragment shaderek példáján keresztül.
 
 \section{Tesszelláció a GeometryGraph könyvtárban} % GG
 \label{sec:appl-gg-tess}
@@ -82,7 +79,7 @@ A parametrikus felületeket is hasonlóan közelíti a könyvtár, a két param�
 
 \subsection{A GeometryGraph könyvtár alapjai}
 
-A GeometryGraph a geometriákat azok egymás közötti interakciója szerint egy irányított, körmentes gráfba (directed acyclic graph, DAG) rendezi \cite{LeviTDK}, a könyvtár motivációjaként szolgáló Geomatplot \cite{Geomatplot} által bemutatott megközelítéshez hasonlóan. A gráf segítségével egy geometriában történő változás (például egy pont pozíciójának változása) után az attól közvetlenül, vagy közvetetten függő geometriák egy gráfbejárás segítségével frissíthetőek. Azonban a GeometryGraph nem követeli meg, hogy a gráf egy csúcsa a matematikai értelemben ténylegesen geometriát határozzon meg. A gráf így a geometriák mellett tárolhatja részszámítások eredményét, általános függvényeket, a grafikus felhasználói felület (graphical user interface, GUI) elemeit, stb. Ennek megfelelően innentől a geometria szó helyett az általánosabb \textit{csúcs} fogalmat használjuk.
+A GeometryGraph a geometriákat azok egymás közötti interakciója szerint egy irányított, körmentes gráfba (directed acyclic graph, DAG) rendezi \cite{LeviTDK}, a könyvtár elődjeként szolgáló Geomatplot \cite{Geomatplot} által bemutatott megközelítéshez hasonlóan. A gráf segítségével egy geometriában történő változás (például egy pont pozíciójának változása) után az attól közvetlenül, vagy közvetetten függő geometriák egy gráfbejárás segítségével frissíthetőek. Azonban a GeometryGraph nem követeli meg, hogy a gráf egy csúcsa a matematikai értelemben ténylegesen geometriát határozzon meg. A gráf így a geometriák mellett tárolhatja részszámítások eredményét, általános függvényeket, a grafikus felhasználói felület (graphical user interface, GUI) elemeit, stb. Ennek megfelelően innentől a geometria szó helyett az általánosabb \textit{csúcs} fogalmat használjuk.
 
 Egy csúcs képes eltárolni tetszőleges adatot, azt frissíteni a könyvtár frissítési szabályainak megfelelően, illetve opcionálisan kirajzolni valamit a képernyőre a tárolt adat alapján.
 A csúcsok állapotát, amennyiben nem csak statikus adatot tárolnak, a \textit{kiértékelő függvény} határozza meg.
@@ -99,7 +96,7 @@ A függőségeik alapján a csúcsok egy gráfba, a \textit{függőségi gráfba
 \Aref{fig:example-graph}. ábra egy függőségi gráfot mutat be: pontok ($P_i$), hozzájuk igazodó tóruszok ($T_i$), a $T_2$ és $T_3$ tóruszok metszésgörbéje ($I_1$), valamint az azt megjelenítő görbék ($C_i$). Ha $P_3$ kerül mozgatásra, elegendő a belőle elérhető részgráfot frissíteni; minden más csúcs megtartja a korábbi állapotát.
 \begin{figure}[htb]
   \centering
-  \includegraphics[width=0.75\textwidth]{images/impl1/example_graph.pdf}
+  \includegraphics[width=0.6\textwidth]{images/impl1/example_graph.pdf}
   \caption[Példa függőségi gráf]{Példa függőségi gráfra. $P_i$, $T_i$, $I_i$ és $C_i$ rendre pont, tórusz, metszés és görbe csúcsokat jelölnek, a szövegben bevezetett elrendezés szerint. A függőségi gráf nem kell, hogy összefüggő legyen, állhat több gyengén összefüggő részgráfból. Az is látható, hogy egy csúcs rendelkezhet több szülővel és több gyerekkel, akár egyszerre is.}
   \label{fig:example-graph}
 \end{figure}
@@ -112,7 +109,7 @@ A módszer feltételezi, hogy amennyiben a GPU-oldali tesszelláció lehetséges
 
 A GPU-n való kiértékeléshez a következő feltételek megléte szükséges:
 \begin{enumerate}
-    \item \label{item:gpu-tess-conds-has-transpilation-src} A csúcs rendelkezik forráskód információval. A fordító nem tudja előállítani a szükséges GLSL kódot, ha nem elérhető a kiértékelő függvény AST-je, illetve a csúcs szüleit a forráskódban megjelenő nevüket a gráfbeli azonosítójukhoz kötő lista. A makró konstruktorok\footnote{Ezek az integráció keretei közt implementált, Julia makrókra épülő konstruktorok. Mivel ezek a bemeneteiket AST formában kapják, így automatikusan elmenthető belőlük a megadott kiértékelő függvény AST-je.} ezt az információt automatikusan generálják, és továbbítják a csúcs konstruktorának.
+    \item \label{item:gpu-tess-conds-has-transpilation-src} A csúcs rendelkezik forráskód információval. A fordító nem tudja előállítani a szükséges GLSL kódot, ha nem elérhető a kiértékelő függvény AST-je, illetve a csúcs szüleit a forráskódban megjelenő nevüket a gráfbeli azonosítójukhoz kötő lista. A makró konstruktorok\footnote{Ezek az integráció keretei közt implementált, Julia makrókra épülő konstruktorok. Mivel ezek a bemeneteiket AST formában kapják, így automatikusan elmenthető belőlük a megadott kiértékelő függvény AST-je. Továbbá a függvénytörzsben található szabad változók elemzésén keresztül automatikusan megállapítható belőlük a csúcs függőségeinek listája az egyszerű esetekben, ami a tesszellációtól függetlenül javítja a felhasználói élményt.} ezt az információt automatikusan generálják, és továbbítják a csúcs konstruktorának.
     \item \label{item:gpu-tess-conds-transpilable} A kiértékelő függvény fordítható GLSL kódra. Ez alapvetően azt jelenti, hogy a felhasználó követi \aref{sec:lang-subset}. fejezetben tárgyalt korlátozásokat és szabályokat. Az is következik ebből, hogy ha a fordító hibásan elutasít egy egyébként szabályos esetet, az nem szakítja meg a program futását, csupán kizárja a GPU-oldali tesszelláció lehetőségét.
     \item \label{item:gpu-tess-conds-gpu-compatible-args} A csúcs minden $P$ szülőjére teljesül, hogy $\texttt{typeof}(Proj(P)) \in \mathcal D_{GL}$, azaz a szülő vetített értékének típusa (a kiértékelési függvény egy bemenete) rendelkezik GLSL-ben is megfeleltethető típussal.
 \end{enumerate}
@@ -122,7 +119,7 @@ Az eddigiek alapján tehát a GPU-ra történő inicializálás \aref{fig:gpu-in
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{images/impl1/gpu_init_flowchart.pdf}
+  \includegraphics[width=0.9\textwidth]{images/impl1/gpu_init_flowchart.pdf}
   \caption[GPU-oldali tesszelláció inicializációs lépése.]{GPU-oldali tesszelláció inicializációs lépése. Bármilyen felmerülő probléma esetén, hiba helyett átvált CPU-oldali tesszellációra.}
   \label{fig:gpu-init-flowchart}
 \end{figure}
@@ -161,6 +158,7 @@ Ha a csúcsnak van olyan gyereke, mely a kiértékelés eredményét a CPU-n has
 
 \begin{figure}[H]
 \centering
+\begin{comment}
 \begin{subfigure}{0.45\textwidth}
 \centering
 \includegraphics{images/impl1/sync_injection_before.pdf}
@@ -169,6 +167,8 @@ Ha a csúcsnak van olyan gyereke, mely a kiértékelés eredményét a CPU-n has
 \centering
 \includegraphics{images/impl1/sync_injection_after.pdf}
 \end{subfigure}
+\end{comment}
+\includegraphics[width=0.55\textwidth]{images/impl1/sync_injection.pdf}
 \caption[Szinkronizációs csúcsok helye a gráfban.]{A szinkronizációs csúcsok helye a gráfban. A hagyományos elrendezés egy parametrikus geometria ($P$) és két gyerek csúcsa ($G_1$ és $G_2$) között kiegészül egy köztes $S$ csúccsal.}
 \label{fig:sync-injection}
 \end{figure}
@@ -185,7 +185,7 @@ Ha a csúcsnak van olyan gyereke, mely a kiértékelés eredményét a CPU-n has
 
 A fordító nem csupán compute shaderek generálására alkalmas (mint azt a GeometryGraph könyvtárban történő alkalmazás bemutatta); a grafikus szerelőszalag bármely programozható fázisához lehetséges vele shader kódot generálni. A fordító által felismert beépített globális változók, illetve ezek típusai a GLSL specifikációból \cite{GLSLManual} kerültek kigyűjtésre, így tartalmazzák az összes fázis elérhető változóit.
 
-Ennek bemutatására, és a generált GLSL kimenet validálására implementáltunk egy egyszerű, Shadertoy-szerű \cite{Shadertoy} alkalmazást, mely képes Julia fragment shader kód gyors megjelenítésére egy, a képernyőt lefedő, két háromszögből felépített téglalapra rajzolva. Az alkalmazás a \texttt{ShaderSandbox} elnevezést kapta.
+Ennek bemutatására, és a generált GLSL kimenet validálására implementáltunk egy egyszerű, Shadertoy-szerű \cite{Shadertoy} alkalmazást, mely képes Julia fragment shader kód gyors megjelenítésére egy, a képernyőt lefedő, két háromszögből felépített téglalapra rajzolva. Az alkalmazás a \texttt{ShaderSandbox}\footnote{ShaderSandbox elérhető: \url{https://github.com/ShaderTranspiler/ShaderSandbox.jl}} elnevezést kapta.
 
 Az integráció itt jelentősen kevesebb munkát igényelt, mint a GeometryGraph-beli alkalmazás: az alkalmazás az ImGui-n \cite{ImGui} keresztül megjelenített felhasználói felületén biztosít egy szövegdobozt, melybe a felhasználó Julia kódot gépelhet. A ,,Transpile'' gomb lenyomására átadja a szövegdoboz tartalmát a fordítónak a \mintinline{julia}{ShaderTranspiler.transpile_code} végponton keresztül. A sikeres fordítás esetén keletkező GLSL kódot utána az OpenGL hagyományos shader fordítási és linkelési API-ján keresztül shaderré alakítja, melyre végül lecseréli az aktuálisan használt fragment shadert. Sikertelen fordítás esetén az STC által generált hibaüzenet megjelenik a standard hibakimeneten, az előző shader pedig aktív marad.
 
@@ -203,3 +203,5 @@ A program használatát \aref{sec:user-shader-sandbox}. fejezetben mutatjuk be.
   \label{fig:shader-sandbox}
 \end{figure}
 \end{tdkonly}
+
+A fentiekben bemutatott GeometryGraph könyvtárba történt alkalmazás teljesítményét \aref{ch:perf}. fejezetben vizsgáljuk: mérjük maga a fordítás, továbbá a GPU-oldali tesszellációhoz köthető inicializációs költségeket, és összehasonlítjuk a GPU- és CPU-oldali tesszellációs módszereket.

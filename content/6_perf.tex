@@ -116,7 +116,7 @@ Minden statisztikát (medián, átlag, szórás, 95. percentilis) egyszerűen az
 
   \begin{subfigure}[b]{0.45\textwidth}
     \centering
-    \includegraphics[width=\linewidth]{images/timing_scenes/wave_single.png}
+    \includegraphics[width=\linewidth]{images/timing_scenes/wave_single_no_atlas.png}
     \caption{Dobmembrán rezgése (2D hullámegyenlet, Kelvin--Voigt-modell alapú csillapítással)}
     \label{subfig:perf-scenes-wave}
   \end{subfigure}
@@ -275,7 +275,7 @@ A tóruszcsomó parametrikus egyenletét adott $p, q \in \mathbb{N}$ relatív pr
 Itt is alkalmazunk egy eltolást a görbe képére. A kiváltott képkockák a $p, q$ értékeket módosítják, egy előre definiált, relatív prímekből álló lista alapján.
 A színtér a parametrikus görbék esetét vizsgálja, melyeket a felületekkel ellentétben elegendő egy paraméter mentén mintavételezni.
 
-\section{Fordítási idő}
+\section{Fordítási időre vonatkozó mérések}
 \label{sec:perf-transpile-time}
 
 Először a fordító futási idejét vizsgáljuk, a korábbiakban definiált parametrikus felületek forráskódját tekintve. \Aref{tab:perf-src-meta}. táblázat tartalmazza a vizsgált bemeneti esetek paramétereit. A ,,SLOC'' oszlopban a fordítónak bemenetként adott forráskód sorainak számát közöljük, kommentek és üres sorok eltávolítása után. Az AST csúcsok száma azon teljes fára vonatkozik, melyet megkap a fordító bemenetként; ez tartalmazza a Julia által használt \texttt{LineNumberNode} csúcsokat\footnote{Mivel a fordítónak ezeket is szükséges feldolgoznia a pontos hibaüzenetek érdekében.}. A színterek által kapott bemenetek esetében ez tartalmazza a GeometryGraph által automatikusan generált kiegészítő kódot. A $^\dagger$-tel jelölt bemenetek szintetikusan generált Julia forráskódra mutatnak. Ezek vegyesen tartalmaznak különböző nyelvi elemeket, beleértve ciklusokat, elágazásokat, segédfüggvényeket, struktúrákat és változókat, valamint ezekre vonatkozó hivatkozásokat.
@@ -372,7 +372,7 @@ Megfigyelhető továbbá, hogy a vizsgált tartományban a fordítási idő kör
 
 Bár kizárólag a fordítóból kiindulva a shader generálás történhet akár képkockánként is egy valós idejű alkalmazásban, a teljes shader fordítás része a grafikus illesztőprogram által végrehajtott GLSL fordítás is, melynek költségét (a GeometryGraph egyéb inicializációs költségei mellett) a következő fejezet vizsgálja.
 
-\section{GeometryGraph}
+\section{GeometryGraph-re vonatkozó mérések}
 
 \subsection{GPU-oldali tesszelláció inicializációja}
 \label{sec:gpu-tess-init-timing}
@@ -402,7 +402,7 @@ Az alábbiakban azt vizsgáljuk, milyen időköltséggel jár egy új, GPU-n tes
 \label{fig:gpu-init-bars}
 \end{figure}
 
-\Aref{fig:gpu-init-bars}. ábra első két oszlopa a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt az ábra harmadik, későbbi csúcsok inicializációját mutató oszlopai is alátámasztják). A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,9--40,0\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,5--23,8\%).
+\Aref{fig:gpu-init-bars}. ábra első két oszlopa a folyamat első (GPU-tesszellált) csúcsának inicializációját mutatja. A munka több mint fele Julia oldalon történik, melyet a JIT fordítás által okozott késleltetés magyaráz (ezt az ábra harmadik, későbbi csúcsok inicializációját mutató oszlopai is alátámasztják).\footnote{Megjegyezzük, hogy a Julia kínál lehetőséget ezen idő csökkentésére, ún. előfordításon (precompilation) keresztül. Ez a forráskód bizonyos tulajdonságaitól függően lehet egyszerű, vagy bonyolult és időigényes \cite{DiffEqCompileTimes} Az egyszerűség kedvéért a kód jelenleg kezdetleges mennyiségben végez egyelőre előfordítást, innen erednek a magas JIT fordítási idők a mérésben.} A teljes inicializációs idő 44--79 ms között terjed, melyből a Julia-oldali lépések együtt körülbelül 33--50 ms-ért, tehát 58--82\%-ért felelősek. Az STC fordítás 0,50--0,76 ms, amely az egész folyamat $\sim$1\%-át adja. Az illesztőprogram fordítása új (nem gyorsítótárazott\footnote{Ezt a felhasználó \texttt{AppData/Local} könyvtárán belül található \texttt{NVIDIA/GLCache} mappa törlésével biztosítottuk.}) shader esetén 14--29 ms (21,9--40,0\%), míg gyorsítótárból a bemenettől függetlenül $\sim$10 ms (16,5--23,8\%).
 
 A dobmembrán esetén a kódmanipuláció jelentősen kevesebb időt vesz igénybe a többi eset között konzisztens $\sim$25 ms-nál, melynek pontos okát nem tudjuk. Mivel az első geometriánál ez a mérés nagyrészt a JIT fordításból áll, így valószínűleg ezt a gyorsulást a Julia fordító implementációs részletei alapján lehetne megmagyarázni. A többi lépés eredményeire láthatóan nincs kihatással, így ezt a jelenséget nem elemezzük ennél részletesebben.
 
