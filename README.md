@@ -1,4 +1,4 @@
-# Szakdolgozat
+# Szakdolgozat és TDK
 
 **Téma:** Interaktív tesszelláció automatikus gyorsítása GPU-ra történő kódfordítással
 
